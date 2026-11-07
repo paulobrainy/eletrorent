@@ -91,6 +91,7 @@ export function DashboardPage() {
             <Row label="Total" value={data.motorcycles.total} />
             <Row label="Reservadas" value={data.motorcycles.reserved} />
             <Row label="Locadas" value={data.motorcycles.rented} />
+            <Row label="Disponíveis" value={data.motorcycles.available} />
             <Row label="Manutenção" value={data.motorcycles.maintenance} />
             <Row label="Inativas" value={data.motorcycles.inactive} />
           </dl>

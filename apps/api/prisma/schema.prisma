@@ -73,8 +73,9 @@ model Motorcycle {
   color          String
   plate          String?          @unique
   chassis        String?          @unique
-  dailyRateCents Int
-  status         MotorcycleStatus @default(AVAILABLE)
+  dailyRateCents  Int
+  assetValueCents Int              @default(0)
+  status          MotorcycleStatus @default(AVAILABLE)
   notes          String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt

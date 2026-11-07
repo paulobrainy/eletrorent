@@ -34,6 +34,12 @@
   body {
     background: white;
   }
+
+  .contract-sheet-header,
+  .contract-sheet-total {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 @layer components {

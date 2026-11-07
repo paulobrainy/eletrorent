@@ -1,12 +1,135 @@
-# Decisões arquiteturais
+# Decisões
 
-Registre decisões relevantes e duráveis. Não registre aqui preferências temporárias ou detalhes de implementação sem impacto arquitetural.
+Cada registro é um comportamento durável visto no código ou no `README.md`. A data em que alguém escolheu isso não está no repositório. O código observado está no commit `7005b66`. `README.md` cita `docs/PRODUCAO.md`, mas esse arquivo não está na árvore nem no índice do Git; ele não foi usado como fonte.
 
-## ADR-000 — Estrutura inicial
+Quando não existe comparação de alternativas no repositório, isso é dito no campo correspondente. Nenhuma justificativa foi completada por inferência.
 
-- **Status:** Proposta
-- **Contexto:**
-- **Decisão:**
-- **Alternativas consideradas:**
-- **Consequências:**
-- **Data:**
+## Registro de decisão
+
+- **Identificador:** ADR-001
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** O `package.json` da raiz declara workspaces `apps/*` e `packages/*`.
+- **Decisão:** Três pacotes privados: `@veltroni/web`, `@veltroni/api` e `@veltroni/shared`. O pacote compartilhado exporta TypeScript-fonte (`packages/shared/src/index.ts`) com esquemas Zod e funções de documento, telefone, dinheiro, data e rótulo.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** A página e a rota validam o mesmo esquema. `npm run typecheck` percorre os três pacotes.
+
+## Registro de decisão
+
+- **Identificador:** ADR-002
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `apps/api/prisma/schema.prisma` usa `provider = "postgresql"`. Existe uma migração inicial.
+- **Decisão:** PostgreSQL via Prisma. Desenvolvimento documenta Docker Compose na porta 5432 e, no `README.md`, Postgres embutido na 5433 quando o Docker não sobe.
+- **Alternativas consideradas:** não há registro de outro banco. O README registra o embutido como alternativa operacional ao Docker.
+- **Consequências:** O Compose sobe Postgres 16. `npm run db:deploy` aplica as migrações. A senha do Compose fica restrita à máquina local pelo comentário de `docker-compose.yml`. Não há, nesta árvore, outro documento que descreva o banco de produção.
+
+## Registro de decisão
+
+- **Identificador:** ADR-003
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `signToken` em `apps/api/src/lib/auth.ts` gera JWT de 12 horas. O login grava o cookie `veltroni_session`.
+- **Decisão:** Sessão em cookie `httpOnly`, `SameSite=lax`, `Secure` conforme `COOKIE_SECURE`. O frontend não guarda token em `localStorage`. Em desenvolvimento o proxy do Vite coloca `/api` na mesma origem do painel.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Um token deixa de passar em `jwt.verify` se `JWT_SECRET` mudar. O link de assinatura e o CORS usam `APP_PUBLIC_URL`. Em produção, o cookie `Secure` depende de `COOKIE_SECURE`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-004
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** Campos `dailyRateCents` e `depositCents`. Conversão em `packages/shared/src/money.ts`.
+- **Decisão:** Valores persistidos e validados como inteiros em centavos. A formatação `pt-BR` em reais fica na função `formatBRL`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** O total previsto da locação é dias vezes a diária. A caução é exibida à parte e não entra nessa multiplicação.
+
+## Registro de decisão
+
+- **Identificador:** ADR-005
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `rentalDays` é usada no esquema do contrato, na listagem, no painel, no formulário e no texto.
+- **Decisão:** O período é a diferença de datas `YYYY-MM-DD` à meia-noite UTC. Devolução anterior é inválida. O mesmo dia conta 1. A data de devolução não acrescenta diária.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** A frase correspondente está no formulário de nova locação e no texto gerado por `contractText.ts`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-006
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `issueContract` grava snapshot, hash, locatário, token e expiração. `signContract` recalcula o hash.
+- **Decisão:** O link público mostra o texto já gravado. A assinatura falha se o hash divergir, se nome ou CPF não baterem com o locatário congelado, ou se o token expirou. Uma nova emissão substitui o token e o texto.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Mudança posterior no cadastro do cliente não reescreve um snapshot já emitido. A observação interna não entra em `renderContractText`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-007
+- **Data:** não registrada
+- **Status:** vigente no código e no README
+- **Contexto:** O `README.md` diz que a assinatura é eletrônica simples e não substitui certificado ICP-Brasil.
+- **Decisão:** A assinatura guarda PNG, nome, CPF, data, IP, user-agent e o hash do texto. Não há integração com certificado.
+- **Alternativas consideradas:** não há registro de outro mecanismo no repositório. O código não contém provedor ICP-Brasil.
+- **Consequências:** O token de 32 bytes é a credencial de acesso àquele contrato enquanto for válido.
+
+## Registro de decisão
+
+- **Identificador:** ADR-008
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** Comentário de `apps/api/.env.example` e a frase do `README.md`: sem credenciais, nada é marcado como enviado.
+- **Decisão:** Sem `WHATSAPP_TOKEN` ou `WHATSAPP_PHONE_NUMBER_ID`, nenhuma mensagem é enviada e o registro fica `NOT_CONFIGURED`. Erro da Meta ou de rede fica `FAILED`. `SENT` só após HTTP de sucesso.
+- **Alternativas consideradas:** não há outro provedor de mensagem no repositório.
+- **Consequências:** As credenciais não ficam em `StoreProfile`. A tela de configurações só informa se as duas variáveis estão preenchidas.
+
+## Registro de decisão
+
+- **Identificador:** ADR-009
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `StoreProfile` com id `default`. Emissão chama `profileIsComplete`.
+- **Decisão:** Razão social, nome fantasia, CNPJ, endereço, cidade e telefone vivem nesse registro. Sem eles válidos, a emissão responde 409 `PROFILE_INCOMPLETE` e não grava snapshot. Só `ADMIN` faz `PUT /api/settings`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Atendente abre Configurações e não salva. O primeiro `getStoreProfile` cria nome fantasia `VELTRONI` e o restante vazio.
+
+## Registro de decisão
+
+- **Identificador:** ADR-010
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `createApp` em `apps/api/src/app.ts` serve `apps/web/dist` quando `index.html` existe. `npm start` sobe só o processo da API.
+- **Decisão:** Desenvolvimento separa Vite (5173) e API (3333) com proxy. Produção entrega o frontend compilado pela mesma porta da API.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Sem o build do web, o processo sobe apenas `/api`. O proxy de produção precisa encaminhar o domínio inteiro.
+
+## Registro de decisão
+
+- **Identificador:** ADR-011
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** Enum `Role` e a contagem em `apps/api/src/routes/employees.ts`.
+- **Decisão:** `ADMIN` gere equipe e dados da loja. `ATTENDANT` opera clientes, motos e contratos. A loja não fica sem um administrador ativo.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Não há papel de cliente. A página pública não usa sessão de funcionário.
+
+## Registro de decisão
+
+- **Identificador:** ADR-012
+- **Data:** não registrada
+- **Status:** vigente no código
+- **Contexto:** `createContract` muda a moto para `RESERVED` na mesma transação em que cria o `DRAFT`. `signContract` muda para `RENTED`. `completeContract` e `cancelContract` devolvem a moto para `AVAILABLE` quando ela está reservada ou locada.
+- **Decisão:** A disponibilidade da moto acompanhada de contrato aberto é efeito do contrato, não um status livre no formulário.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** `PATCH` da moto recusa trocar status enquanto ele for `RESERVED` ou `RENTED`. Manutenção e inativa continuam escolhidas pela equipe quando a moto não está presa a esse fluxo.
+
+## Registro de decisão
+
+- **Identificador:** ADR-013
+- **Data:** 2026-11-07
+- **Status:** vigente na árvore de trabalho, ainda não commitado
+- **Contexto:** A tela de contrato e a página pública passaram a montar o documento em `ContractSheet`. A emissão grava o texto de `contractSheetPlainText`.
+- **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. A frase de roubo, furto ou perda total permanece com o valor literal `R$ 22.000,00`, embora a moto tenha o campo `assetValueCents`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Um link emitido com o texto anterior não casa com o documento novo. A página pública recusa a assinatura nesse caso e pede outro link. O detalhe avisa para gerar o link de novo.

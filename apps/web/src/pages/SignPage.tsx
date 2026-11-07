@@ -1,12 +1,14 @@
-import { formatBRL, formatCpf, formatDateBR, formatDateTimeBR, signatureSchema } from "@veltroni/shared";
+import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, signatureSchema, type ContractSheetData } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
 import { BrandLockup } from "../components/BrandLockup";
+import { ContractSheet, signedLine } from "../components/ContractSheet";
 import { Banner, Field, Loading } from "../components/ui";
 import { api, ApiError, zodFields } from "../lib/api";
 
 type PublicContract = {
+  number: number;
   code: string;
   status: "DRAFT" | "AWAITING_SIGNATURE" | "ACTIVE" | "COMPLETED" | "CANCELLED";
   expired: boolean;
@@ -15,8 +17,9 @@ type PublicContract = {
   days: number;
   totalCents: number;
   depositCents: number;
-  lesseeName: string;
-  lesseeCpf: string;
+  lesseeName: string | null;
+  lesseeCpf: string | null;
+  address: string | null;
   terms: string | null;
   tokenExpiresAt: string | null;
   signedAt: string | null;
@@ -41,7 +44,7 @@ export function SignPage() {
     api<PublicContract>(`/api/public/contracts/${token}`)
       .then((data) => {
         setContract(data);
-        setName(data.lesseeName);
+        setName(data.lesseeName ?? "");
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Contrato não encontrado."))
       .finally(() => setLoading(false));
@@ -86,39 +89,33 @@ export function SignPage() {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-ink/10 bg-ink px-4 py-4 text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-[600px] items-center justify-between gap-4">
           <BrandLockup onDark compact />
           <p className="hidden text-sm text-mist sm:block">Sua locação. Sob controle.</p>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <main className="mx-auto w-full max-w-[632px] space-y-4 px-4 py-6">
         {loading ? <Loading /> : null}
         {!loading && error && !contract ? <Banner tone="error">{error}</Banner> : null}
         {contract ? (
           <>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">{contract.code}</p>
-              <h1 className="mt-1 text-2xl font-bold">Contrato de locação</h1>
-              <p className="mt-2 text-sm text-ink/70">
-                {contract.motorcycle.brand} {contract.motorcycle.model} · {formatDateBR(contract.startDate)} a {formatDateBR(contract.expectedEndDate)} · {formatBRL(contract.totalCents)}
-              </p>
-            </div>
             {contract.status === "CANCELLED" ? <Banner>Este contrato foi cancelado pela loja.</Banner> : null}
             {contract.expired && contract.status === "AWAITING_SIGNATURE" ? <Banner tone="error">Este link expirou. Peça um novo link à loja.</Banner> : null}
-            <article className="card p-5">
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-6">{contract.terms}</pre>
-            </article>
+            {contract.status === "AWAITING_SIGNATURE" && sheetStale(contract) ? <Banner tone="error">Este link foi gerado com o texto anterior do contrato. Peça um novo link à loja.</Banner> : null}
+            {contract.signature || contract.signedAt ? <Banner tone="ok">Contrato Assinado</Banner> : null}
+            <ContractSheet data={sheetData(contract)} signedAt={null} />
             {contract.signature ? (
               <section className="card p-5">
-                <Banner tone="ok">Assinatura registrada em {formatDateTimeBR(contract.signature.signedAt)}.</Banner>
-                <p className="mt-4 text-sm font-semibold">{contract.signature.signerName}</p>
-                <p className="text-sm text-ink/70">CPF {formatCpf(contract.lesseeCpf)}</p>
+                <Banner tone="ok">Assinatura registrada.</Banner>
                 <img src={contract.signature.signaturePng} alt="Assinatura" className="mt-3 max-h-32" />
-                <p className="mt-2 text-sm">Caução prevista: {formatBRL(contract.depositCents)}.</p>
-                <button type="button" className="btn-secondary no-print mt-4" onClick={() => window.print()}>Imprimir</button>
               </section>
             ) : null}
-            {contract.status === "AWAITING_SIGNATURE" && !contract.expired ? (
+            {contract.signature?.signedAt || contract.signedAt ? (
+              <p className="text-center text-[15px] font-extrabold leading-6 text-[#117A65]">
+                {signedLine(contract.signature?.signedAt ?? contract.signedAt ?? "")}
+              </p>
+            ) : null}
+            {contract.status === "AWAITING_SIGNATURE" && !contract.expired && !sheetStale(contract) ? (
               <form onSubmit={onSubmit} className="card space-y-4 p-5">
                 <h2 className="font-bold">Assinatura eletrônica</h2>
                 <p className="text-sm leading-6 text-ink/70">
@@ -129,7 +126,7 @@ export function SignPage() {
                   <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
                 </Field>
                 <Field label="CPF" error={fields.signerCpf}>
-                  <input className="field" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder={formatCpf(contract.lesseeCpf)} />
+                  <input className="field" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder={formatCpf(contract.lesseeCpf ?? "")} />
                 </Field>
                 <div role="group" aria-labelledby="assinatura-label">
                   <span className="label" id="assinatura-label">Assinatura</span>
@@ -149,4 +146,19 @@ export function SignPage() {
       </main>
     </div>
   );
+}
+
+function sheetData(contract: PublicContract): ContractSheetData {
+  return {
+    number: contract.number,
+    lesseeName: contract.lesseeName ?? "",
+    lesseeCpf: contract.lesseeCpf ?? "",
+    address: contract.address,
+    equipmentName: contractEquipmentName(contract.motorcycle.brand, contract.motorcycle.model),
+    totalCents: contract.totalCents,
+  };
+}
+
+function sheetStale(contract: PublicContract) {
+  return !contract.terms || !contractSheetMatchesSnapshot(contract.terms, sheetData(contract));
 }
