@@ -1,5 +1,9 @@
-# Notas de entrega
+# Notas de release
 
-Crie uma nota para cada alteração relevante. Inclua data, resumo, arquivos ou componentes afetados, impactos em API/dados/configuração, validações executadas, riscos e observações de implantação.
+## 2026-11-07 — Cartão do contrato
 
-Não afirme que uma mudança está publicada, mesclada ou em produção sem confirmação. Não antecipe número de PR.
+- **Resumo:** A tela de contrato e a página pública passam a mostrar o comprovante com o nome Veltroni Locações. A alteração está só na branch `ajustar_layout_tela_de_contrato` e não foi publicada.
+- **Alterações:** Cartão do contrato, texto congelado correspondente, valor pago no cadastro da moto, item Nova Locação no menu, linha Disponíveis na frota e aviso de assinatura digital na página pública. O botão Imprimir saiu da página pública.
+- **Impactos:** Link já emitido com o texto antigo precisa ser gerado de novo antes da assinatura. Motos existentes ficam com valor pago 0 até alguém preencher o campo. A frase de perda total do contrato continua `R$ 22.000,00`.
+- **Validações:** `npm run typecheck` passou no encerramento. Migração aplicada no Postgres local. Página pública conferida no browser. Painel logado não conferido.
+- **Riscos e observações:** `prisma generate` não concluiu a troca do engine porque o arquivo estava em uso. Nada foi commitado nem enviado ao remoto.

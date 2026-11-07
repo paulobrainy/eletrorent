@@ -88,6 +88,7 @@ export function presentPublicContract(contract: ContractRecord) {
     contract.tokenExpiresAt.getTime() < Date.now();
 
   return {
+    number: contract.number,
     code: contractNumber(contract.number),
     status: contract.status,
     expired,
@@ -99,6 +100,7 @@ export function presentPublicContract(contract: ContractRecord) {
     totalCents: days * contract.dailyRateCents,
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
+    address: contract.customer.address,
     terms: contract.termsSnapshot,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
     signedAt: contract.signedAt?.toISOString() ?? null,

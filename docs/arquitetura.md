@@ -1,22 +1,335 @@
-# Arquitetura do projeto
+# Arquitetura
 
-> Documento inicial. Preencher após a análise do repositório. Registrar somente arquitetura confirmada no código.
+Descrição do comportamento encontrado no código em 2026-11-07. O commit publicado em `main` continua `bc4141f`. As diferenças descritas abaixo em contrato, moto, menu e painel estão na árvore de trabalho da branch `ajustar_layout_tela_de_contrato` e ainda não foram commitadas. Presença no código não significa aceite formal nem deploy.
 
 ## Visão geral
-- Objetivo do sistema:
-- Tecnologias principais:
-- Estrutura de módulos:
+
+O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas. O cliente não tem login. Ele recebe um link `/assinatura/:token`, lê o texto congelado do contrato e assina no navegador.
+
+O sistema é um monorepo npm. O frontend chama a API no mesmo domínio, com cookie de sessão. A API grava tudo no PostgreSQL via Prisma. O único serviço externo implementado é a WhatsApp Cloud API da Meta, e ele fica desligado enquanto as credenciais de ambiente estiverem vazias.
+
+Pontos de entrada:
+
+- Browser: `apps/web/src/main.tsx` monta React, `BrowserRouter` e `AuthProvider`.
+- API: `apps/api/src/index.ts` chama `createApp()` e escuta `PORT`.
+- Banco local alternativo: `scripts/dev-db.mjs`.
+- Primeiro administrador: `apps/api/src/scripts/create-admin.ts`.
+
+## Tecnologias
+
+Versões declaradas nos `package.json`. Não foram publicadas por esta sessão.
+
+| Peça | Onde | Versão declarada |
+|---|---|---|
+| Node | `package.json` da raiz, campo `engines` | `>=20` |
+| React / React DOM | `apps/web/package.json` | `^19.2.0` |
+| React Router | `apps/web/package.json` | `^7.9.5` |
+| Vite | `apps/web/package.json` | `^7.2.1` |
+| Tailwind CSS | `apps/web/package.json` | `^3.4.18` |
+| TypeScript | os três pacotes | `^5.9.3` |
+| Express | `apps/api/package.json` | `^4.21.2` |
+| Prisma / client | `apps/api/package.json` | `^6.18.0` |
+| Zod | API e `packages/shared` | `^3.25.76` |
+| bcryptjs | `apps/api/package.json` | `^2.4.3` |
+| jsonwebtoken | `apps/api/package.json` | `^9.0.2` |
+| express-rate-limit | `apps/api/package.json` | `^7.5.1` |
+| helmet | `apps/api/package.json` | `^8.1.0` |
+| esbuild | devDependency da API | `^0.25.11` |
+| tsx | dependência da API | `^4.20.6` |
+| concurrently | raiz | `^9.2.1` |
+| embedded-postgres | raiz, devDependency | `^18.6.0-beta.19` |
+| Postgres no Compose | `docker-compose.yml` | imagem `postgres:16-alpine` |
+| Manrope | `@fontsource/manrope` `^5.2.8`, importada em `apps/web/src/index.css` | — |
+| Ícones | `lucide-react` `^0.553.0`, usados em `apps/web/src/components/Shell.tsx` | — |
+
+Não há Redux, Zustand, React Query, fila, cache externo nem ORM além do Prisma. O estado da tela fica em `useState` de cada página. A sessão da equipe fica no `AuthContext` de `apps/web/src/lib/auth.tsx`. Não há `localStorage` nem `sessionStorage` no frontend.
+
+## Estrutura de diretórios
+
+```
+package.json              workspaces apps/* e packages/*, scripts de dev, build e banco
+docker-compose.yml        Postgres 16 local na porta 5432
+scripts/dev-db.mjs        Postgres embutido na porta 5433
+README.md                 como subir em desenvolvimento; o link para docs/PRODUCAO.md não tem arquivo correspondente
+brand/                    SVG oficiais e site.webmanifest
+apps/web/                 SPA
+apps/api/                 API Express e Prisma
+packages/shared/          Zod, CPF/CNPJ, telefone, dinheiro, datas, rótulos
+```
+
+Frontend (`apps/web/src`):
+
+- `main.tsx`, `App.tsx` — bootstrap e rotas.
+- `lib/api.ts` — `fetch` com cookie e `ApiError`.
+- `lib/auth.tsx` — sessão em memória.
+- `components/Shell.tsx` — moldura autenticada.
+- `components/ui.tsx` — cabeçalho, banner, campo, estado vazio, pílula de status.
+- `components/BrandLockup.tsx` — marca.
+- `components/SignaturePad.tsx` — canvas da assinatura.
+- `pages/` — uma pasta por tela: login, painel, clientes, motos, contratos, configurações, equipe e assinatura pública.
+- `index.css`, `tailwind.config.js`, `vite.config.ts`, `index.html`.
+
+API (`apps/api/src`):
+
+- `env.ts` — lê `apps/api/.env` e valida com Zod.
+- `app.ts` — middlewares, rotas, estático de produção.
+- `routes/` — HTTP. Uma rota por recurso.
+- `services/contracts.ts` — máquina do contrato.
+- `services/contractText.ts` — texto em português.
+- `services/whatsapp.ts` — chamada à Meta.
+- `services/store.ts` — perfil único da loja.
+- `lib/auth.ts`, `lib/middleware.ts`, `lib/present.ts`, `lib/http.ts`, `lib/prisma.ts`.
+- `prisma/schema.prisma` e `prisma/migrations/20261106012014_init/`.
+
+Compartilhado (`packages/shared/src`): `documents.ts`, `phone.ts`, `money.ts`, `text.ts`, `labels.ts`, `schemas.ts`, reexportados por `index.ts`.
 
 ## Componentes e responsabilidades
 
+O frontend não contém regra de transição de status. Ele envia o pedido e mostra o que a API devolve. A regra de reserva, emissão, assinatura, devolução e cancelamento está em `apps/api/src/services/contracts.ts`.
+
+Validação de formato existe dos dois lados. As páginas importam os esquemas de `@veltroni/shared` antes do `POST`. A API repete o mesmo esquema no middleware `validate` de `apps/api/src/lib/middleware.ts`. CPF, CNPJ, telefone e dias de locação não são reimplementados na API.
+
+`present.ts` monta o JSON. O contrato interno inclui cliente, moto, hash, link, mensagens e, se houver assinatura, nome, CPF, PNG, data, hash e IP. O JSON público (`presentPublicContract`) não inclui IP, user-agent, observação interna nem histórico de WhatsApp. O user-agent fica só na tabela `Signature`.
+
+O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preenche o nome e usa o CPF apenas como placeholder.
+
 ## Fluxos principais
 
-## Integrações e dependências
+### Sessão
 
-## Dados e persistência
+1. `AuthProvider` chama `GET /api/auth/me` ao abrir o app.
+2. Sem cookie válido, `RequireAuth` em `App.tsx` manda para `/login`.
+3. `POST /api/auth/login` procura o e-mail em minúsculas, compara a senha com bcrypt e, se o funcionário está ativo, grava o cookie.
+4. E-mail inexistente e senha errada respondem o mesmo 401: "E-mail ou senha inválidos." Senha certa de funcionário inativo responde 403.
+5. `POST /api/auth/logout` apaga o cookie mesmo sem sessão. O frontend zera o contexto e volta ao login pelo `Shell`.
 
-## Execução, ambientes e implantação
+### Locação
+
+1. `ContractFormPage` carrega clientes e motos `AVAILABLE`. Se um dos dois vier vazio, a tela não abre o formulário.
+2. Escolher a moto copia a diária cadastrada para o campo, editável. A caução começa em `0,00`.
+3. `POST /api/contracts` só cria se a moto ainda estiver `AVAILABLE` dentro da transação. O status da moto passa a `RESERVED` e o contrato nasce `DRAFT`.
+4. O detalhe mostra prévia do texto só quando o perfil da loja passa em `storeProfileSchema`. A prévia não é gravada.
+5. `POST /api/contracts/:id/issue` congela texto, hash, nome, CPF, token e validade. O status vai para `AWAITING_SIGNATURE`. Repetir a emissão nesse status, ou ainda em `DRAFT`, gera outro token e substitui o snapshot.
+6. O checkbox de WhatsApp é opcional. Sem ele, a resposta não traz entrega e a tela diz que nenhuma mensagem foi enviada.
+7. `POST /api/contracts/:id/whatsapp` reenvia o link atual. Não gira o token. Recusa se o status não for `AWAITING_SIGNATURE` ou se `tokenExpiresAt` já passou.
+8. A página pública `GET /api/public/contracts/:token` devolve o snapshot. O formulário só aparece com status `AWAITING_SIGNATURE` e `expired=false`.
+9. `POST /api/public/contracts/:token/sign` grava a assinatura, muda o contrato para `ACTIVE`, preenche `signedAt` e `activatedAt` com o mesmo instante e muda a moto para `RENTED`.
+10. `POST /api/contracts/:id/complete` só aceita `ACTIVE`. Contrato `COMPLETED`, moto `AVAILABLE`.
+11. `POST /api/contracts/:id/cancel` aceita `DRAFT`, `AWAITING_SIGNATURE` e `ACTIVE`, exige motivo de 3 a 300 caracteres, apaga `publicToken` e, se a moto estiver `RESERVED` ou `RENTED`, devolve para `AVAILABLE`.
+
+Contrato `COMPLETED` ou `CANCELLED` não tem emissão, reenvio, devolução nem novo cancelamento.
+
+Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Não existe cálculo de excedente.
+
+O detalhe e a página pública desenham o contrato em `ContractSheet`, com largura máxima de 600px. O nome exibido no cabeçalho é a constante `Veltroni Locações`. O texto congelado na emissão é o de `contractSheetPlainText`, não mais o bloco antigo de sete cláusulas.
+
+### Assinatura desenhada
+
+`SignaturePad` desenha com pointer events num canvas de 160px de altura (`h-40`), traço `#172719`. No `pointerup`, se houve movimento, exporta `image/png` em data-URL e avisa o pai. Um toque sem movimento envia string vazia e `drawn=false`.
+
+O campo não usa o componente `Field`, que renderiza um `<label>`. Ele é um `role="group"`. O canvas e o botão "Limpar assinatura" chamam `preventDefault` e `stopPropagation` no clique. Isso impede que o clique final do desenho acione outro controle.
+
+Antes do Zod, `SignPage` recusa o envio se `drawn` for falso, com a frase "Desenhe a assinatura no campo." O esquema exige ainda nome, CPF válido, `accepted: true` e PNG entre 100 e 700.000 caracteres.
+
+### Cadastros
+
+Clientes e motos têm lista, formulário de criação e o mesmo formulário para edição. A exclusão chama `DELETE` e a API bloqueia quando existe qualquer contrato, em qualquer status.
+
+Código, placa e chassi da moto são gravados em maiúsculas. O cadastro da moto também grava `assetValueCents` (rótulo "Valor pago (R$)"), inteiro positivo até `10_000_000_00`. Motos já existentes recebem `0` pela migração `20261107192400_motorcycle_asset_value`. CPF e telefone de cliente são gravados só com dígitos. E-mail de cliente vazio vira `null`.
+
+Equipe é exclusiva de `ADMIN` na rota e na página. Dá para criar e para alterar nome, papel, ativo e senha. Não há `DELETE`.
+
+## Integrações e comunicação
+
+Desenvolvimento: Vite na porta 5173 (`apps/web/vite.config.ts`) faz proxy de `/api` para `http://localhost:3333`. O browser fala só com a origem 5173, então o cookie da API vale para o painel.
+
+Produção: se `apps/web/dist/index.html` existe, `app.ts` serve esse diretório e devolve `index.html` em `GET`/`HEAD` que não seja arquivo estático. Sem esse build, só a API sobe.
+
+WhatsApp (`apps/api/src/services/whatsapp.ts`):
+
+- URL: `https://graph.facebook.com/{WHATSAPP_API_VERSION}/{WHATSAPP_PHONE_NUMBER_ID}/messages`.
+- `POST` JSON com `messaging_product: whatsapp`, `type: text`, `preview_url: true`.
+- Timeout de 15 segundos. Telefone de destino passa por `toWhatsappNumber`: se já começa com `55` e tem 12 ou 13 dígitos, permanece; senão o prefixo `55` é acrescentado.
+- Sem token ou phone number id, o retorno é `NOT_CONFIGURED`. A linha em `OutboundMessage` guarda o texto "Credenciais da WhatsApp Cloud API não configuradas. Nenhuma mensagem foi enviada."
+- HTTP de erro usa `error.message` da Meta, ou o status HTTP. Falha de rede usa a mensagem da exceção. O campo `error` é cortado em 500 caracteres.
+- HTTP de sucesso grava `SENT` e `providerId` com o id da mensagem, ou string vazia se a Meta não mandar id. Vazio vira `null`.
+- O canal gravado é o default do schema: `whatsapp`.
+- O corpo da mensagem está em `messageBody`: primeiro nome, nome fantasia, número `VL-xxxxx`, URL e validade.
+
+`GET /api/settings` e `GET /api/dashboard` expõem só o booleano `whatsappConfigured`. Eles não testam a Meta.
+
+Não há cliente HTTP de e-mail, pagamento ou certificado.
+
+Formato de erro da API, em `middleware.ts`: `{ error: { code, message, fields? } }`. Validação Zod vira 422 `VALIDATION`. Conflito único do Prisma `P2002` vira 409 `CONFLICT`, com frase específica para CPF, e-mail, código, placa, chassi ou `contractId` ("Este contrato já foi assinado."). JSON inválido vira 400 `BAD_JSON`. O resto vira 500 `INTERNAL`, e o erro é escrito no console.
+
+### Endpoints
+
+Todos os caminhos abaixo existem nos arquivos de rota citados.
+
+| Método e caminho | Autorização | Arquivo |
+|---|---|---|
+| `GET /api/health` | pública; executa `SELECT 1` | `apps/api/src/app.ts` |
+| `POST /api/auth/login` | pública, 20 / 15 min | `apps/api/src/routes/auth.ts` |
+| `POST /api/auth/logout` | pública | `apps/api/src/routes/auth.ts` |
+| `GET /api/auth/me` | sessão | `apps/api/src/routes/auth.ts` |
+| `GET /api/dashboard` | sessão | `apps/api/src/routes/dashboard.ts` |
+| `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id` | sessão | `apps/api/src/routes/customers.ts` |
+| `GET/POST /api/motorcycles`, `GET/PATCH/DELETE /api/motorcycles/:id` | sessão | `apps/api/src/routes/motorcycles.ts` |
+| `GET/POST /api/contracts`, `GET /api/contracts/:id` | sessão | `apps/api/src/routes/contracts.ts` |
+| `POST /api/contracts/:id/issue` | sessão | `apps/api/src/routes/contracts.ts` |
+| `POST /api/contracts/:id/whatsapp` | sessão | `apps/api/src/routes/contracts.ts` |
+| `POST /api/contracts/:id/cancel` | sessão | `apps/api/src/routes/contracts.ts` |
+| `POST /api/contracts/:id/complete` | sessão | `apps/api/src/routes/contracts.ts` |
+| `GET/PUT /api/settings` | sessão; `PUT` exige `ADMIN` | `apps/api/src/routes/settings.ts` |
+| `GET/POST /api/employees`, `PATCH /api/employees/:id` | sessão e `ADMIN` | `apps/api/src/routes/employees.ts` |
+| `GET /api/public/contracts/:token` | pública, 60 / 15 min | `apps/api/src/routes/public.ts` |
+| `POST /api/public/contracts/:token/sign` | pública, mesmo limite | `apps/api/src/routes/public.ts` |
+
+`GET` de clientes aceita `q` (nome, ou CPF e telefone se houver dígito). `GET` de motos aceita `q` (código, marca, modelo, placa) e `status`. `GET` de contratos aceita `status`. Os três limitam a 100 linhas e devolvem `total` e `shown`. O total de clientes e motos é a contagem geral, não a contagem do filtro. O total de contratos também é a contagem geral.
+
+Rotas de API desconhecidas respondem 404 `NOT_FOUND`.
+
+### Telas
+
+| Rota | Arquivo | Quem entra |
+|---|---|---|
+| `/login` | `apps/web/src/pages/LoginPage.tsx` | público; sessão pronta redireciona a `/` |
+| `/` | `DashboardPage.tsx` | sessão |
+| `/clientes`, `/clientes/novo`, `/clientes/:id` | `CustomersPage.tsx`, `CustomerFormPage.tsx` | sessão |
+| `/motos`, `/motos/novo`, `/motos/:id` | `MotorcyclesPage.tsx`, `MotorcycleFormPage.tsx` | sessão |
+| `/contratos`, `/contratos/novo`, `/contratos/:id` | `ContractsPage.tsx`, `ContractFormPage.tsx`, `ContractDetailPage.tsx` | sessão |
+| `/configuracoes` | `SettingsPage.tsx` | sessão; salvar só `ADMIN` |
+| `/equipe` | `TeamPage.tsx` | `ADMIN`; outros voltam a `/` |
+| `/assinatura/:token` | `SignPage.tsx` | público |
+| qualquer outro caminho autenticado | `App.tsx` | redireciona a `/` |
+
+O painel mostra quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu da equipe tem "Nova Locação" abaixo de Clientes, apontando para `/contratos/novo`. A lista de contratos não tem mais o botão "Nova locação". Os seis contratos mais recentes vêm de `findMany` com `take: 6`.
+
+## Modelo de dados
+
+Fonte: `apps/api/prisma/schema.prisma`. Migração: `apps/api/prisma/migrations/20261106012014_init/migration.sql`. Provider: `postgresql`. Ids: `cuid()`, exceto `StoreProfile.id`, fixo em `default`, e `Contract.number`, `autoincrement`.
+
+```
+Employee 1──* Contract        (createdBy)
+Employee 1──* AuditLog
+Customer 1──* Contract
+Motorcycle 1──* Contract
+Contract 1──0..1 Signature    (contractId único)
+Contract 1──* OutboundMessage
+StoreProfile                  registro único
+```
+
+`Employee`: nome, e-mail único, `passwordHash`, papel `ADMIN` ou `ATTENDANT` (default `ATTENDANT`), `active` default true.
+
+`Customer`: nome, CPF único, telefone, e-mail opcional, CNH opcional, validade da CNH em `@db.Date`, endereço opcional. Índice em `name`.
+
+`Motorcycle`: código único, marca, modelo, ano, cor, placa única opcional, chassi único opcional, `dailyRateCents`, `assetValueCents` default 0, status default `AVAILABLE`, notas opcionais.
+
+`Contract`: cliente, moto, autor, `startDate` e `expectedEndDate` em `@db.Date`, diária, caução default 0, notas, status default `DRAFT`, locatário congelado, `termsSnapshot`, `contentHash`, `publicToken` único, `tokenExpiresAt`, `signedAt`, `activatedAt`, `completedAt`, `cancelledAt`, `cancelReason`. Índices em status, cliente e moto.
+
+`Signature`: nome, CPF, PNG, IP opcional, user-agent opcional, hash e `signedAt`.
+
+`OutboundMessage`: canal default `whatsapp`, destino, corpo, status `PENDING | SENT | FAILED | NOT_CONFIGURED`, `providerId`, `error`. O serviço de envio não grava `PENDING`.
+
+`AuditLog`: funcionário opcional, `action`, `entity`, `entityId`, `metadata` JSON, `createdAt`. Não há rota de leitura.
+
+`StoreProfile`: razão social, nome fantasia, CNPJ, endereço, cidade, telefone. `getStoreProfile` cria o registro com nome fantasia `VELTRONI` se ele não existir.
+
+Status de moto: `AVAILABLE`, `RESERVED`, `RENTED`, `MAINTENANCE`, `INACTIVE`. O esquema de escrita só aceita os três que a equipe escolhe: disponível, manutenção e inativa. Com a moto `RESERVED` ou `RENTED`, `PATCH` responde 409 `IN_USE` se o corpo trouxer `status`.
+
+Status de contrato: `DRAFT`, `AWAITING_SIGNATURE`, `ACTIVE`, `COMPLETED`, `CANCELLED`.
+
+Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts` aceita `1.250,50` ou `1250.50` e devolve `null` se o texto não for um valor de até duas casas. Diária máxima no Zod: `100_000_00` centavos. Caução mínima 0 e o mesmo máximo. O total previsto é `rentalDays * dailyRateCents`. A caução não entra nessa soma.
+
+`rentalDays` (`packages/shared/src/text.ts`) exige `YYYY-MM-DD`, interpreta meia-noite UTC, rejeita devolução anterior e devolve no mínimo 1. O mesmo dia vale 1. A data final não soma diária extra. `parseDate` grava `T00:00:00.000Z`. `dateToIso` devolve os dez primeiros caracteres do ISO.
+
+Número exibido: `VL-` + inteiro com cinco dígitos (`contractNumber`).
+
+O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Veltroni Locações, locatário, CPF, endereço, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total ainda traz o literal `R$ 22.000,00`. `assetValueCents` não entra nesse texto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH.
+
+Hash: SHA-256 hex do texto UTF-8. Na assinatura o hash é recalculado e comparado ao valor gravado.
+
+Token do link: `crypto.randomBytes(32)` em base64url. Validade: agora mais `TOKEN_TTL_HOURS`. URL: `APP_PUBLIC_URL` sem barra final + `/assinatura/` + token.
+
+## Autenticação e segurança
+
+`requireAuth` lê o cookie `veltroni_session`, verifica o JWT com `JWT_SECRET` e recarrega o funcionário. Token ausente, inválido, sem `sub`, ou funcionário inexistente/inativo: 401. `requireAdmin`: 403 "Apenas um administrador pode fazer isso."
+
+O JWT leva `sub` = id, e também papel, nome e e-mail. A autorização usa o papel vindo do banco nessa requisição, não o papel antigo do token. Expiração do token: `12h`. Cookie: `httpOnly`, `sameSite: lax`, `path: /`, `maxAge` de 12 horas, `secure` igual a `COOKIE_SECURE`.
+
+Senha nova de funcionário e a do `create-admin` usam bcrypt com custo 12. O esquema exige no mínimo 8 caracteres, uma letra e um número, no máximo 72. O login só exige senha não vazia.
+
+O último administrador ativo não pode ser desativado nem trocado para atendente (`LAST_ADMIN`).
+
+Limites: login 20 por 15 minutos; rotas públicas 60 por 15 minutos. Nenhum dos dois passa um store; permanece o store em memória da biblioteca, por processo.
+
+`app.ts`: Helmet com CSP desligada; CORS com origem `APP_PUBLIC_URL` e `credentials: true`; JSON até 2 MB; em `NODE_ENV=production`, `trust proxy` = 1. O IP gravado na assinatura é `req.ip`.
+
+A página pública não pede sessão. Quem possui o token lê o contrato e, dentro das regras acima, assina. Cancelar zera o token.
+
+Cabeçalhos de segurança adicionais e proteção de branch não estão definidos no código. Trocar `JWT_SECRET` faz `jwt.verify` rejeitar os tokens já emitidos. Em produção, `trust proxy` igual a 1 faz `req.ip` usar o primeiro salto de `X-Forwarded-For`. O código não valida se esse proxy é confiável.
+
+## Execução e implantação
+
+Scripts da raiz (`package.json`):
+
+- `npm run dev` — API com `tsx watch src/index.ts` e Vite, via `concurrently`.
+- `npm run build` — `tsc --noEmit` + Vite no web; esbuild na API.
+- O bundle da API é CJS em `apps/api/dist/index.js`, alvo Node 20, com externos: Prisma Client, bcryptjs, jsonwebtoken, express, cors, helmet, cookie-parser, express-rate-limit, dotenv e zod.
+- `npm start` — `node dist/index.js` da API.
+- `npm run typecheck` — `tsc --noEmit` em shared, API e web.
+- `npm run db:up` — `docker compose up -d`.
+- `npm run db:local` — `node scripts/dev-db.mjs`.
+- `npm run db:migrate` — `prisma migrate dev`.
+- `npm run db:deploy` — `prisma migrate deploy`.
+- `npm run create-admin -- --name --email --password` — cria `ADMIN` se o e-mail não existir.
+
+`scripts/dev-db.mjs` usa o diretório `.data/postgres`, usuário e senha `veltroni`, porta 5433, `persistent: true`, `initdbFlags` `--encoding=UTF8` e `--locale=C`. Inicializa só se não houver `PG_VERSION`. O processo fica aberto de propósito. `.data/` está no `.gitignore`.
+
+Compose: banco `veltroni`, usuário e senha `veltroni`, porta `5432:5432`, volume `veltroni_pg`. O comentário de `docker-compose.yml` pede troca de usuário e senha antes de qualquer uso fora da máquina.
+
+Variáveis em `apps/api/.env.example`:
+
+| Variável | Efeito no código |
+|---|---|
+| `NODE_ENV` | `development`, `test` ou `production`; default `development` |
+| `PORT` | 1–65535; default 3333 |
+| `DATABASE_URL` | obrigatória |
+| `JWT_SECRET` | mínimo 16 caracteres |
+| `APP_PUBLIC_URL` | URL; default `http://localhost:5173` |
+| `COOKIE_SECURE` | `true` ou `false`; default `false` |
+| `TOKEN_TTL_HOURS` | inteiro de 1 a 720; default 72 |
+| `WHATSAPP_TOKEN` | vazio desliga o envio |
+| `WHATSAPP_PHONE_NUMBER_ID` | vazio desliga o envio |
+| `WHATSAPP_API_VERSION` | default `v21.0` |
+
+`env.ts` carrega `apps/api/.env` a partir de `src` ou, no bundle, de `dist`. Valor inválido encerra o processo antes de escutar a porta. O `.env` real não foi lido nesta sessão.
+
+O `README.md` aponta o deploy para `docs/PRODUCAO.md`. Esse arquivo não está no disco nem em `git ls-files`. Os comandos que existem para publicação são `npm run build`, `npm run db:deploy`, `create-admin` e `npm start`. A imagem da assinatura fica na tabela `Signature`. Não há script de backup no repositório.
+
+Marca: `brand/*.svg` e `brand/site.webmanifest`. O Vite usa `publicDir` apontando para `brand/`. `index.html` referencia `/favicon.svg`, `/app-icon.svg` e `/site.webmanifest`. Cores do Tailwind em `apps/web/tailwind.config.js`: `ink #101B24`, `limebrand #B1F36B`, `forest #172719`, `mist #C6D0D8`, `canvas #F3F6F8`. Impressão em `index.css` esconde `.no-print`, `header` e `aside`. `SignPage.tsx` não tem mais o botão Imprimir. Na página pública, se houver assinatura, o aviso "Contrato Assinado" fica acima do cartão e a frase "Assinado digitalmente em" fica abaixo do bloco "Assinatura registrada". No detalhe interno, essa frase continua no fim do `ContractSheet`.
 
 ## Testes e qualidade
 
-## Riscos e limitações conhecidas
+Não há arquivos de teste, configuração de ESLint, Prettier, Vitest ou Jest, nem pasta `.github/` no repositório. A única verificação declarada nos scripts é `npm run typecheck`.
+
+Não há seed do Prisma. O `README.md` diz que não há clientes, motos ou contratos de exemplo. O administrador só existe depois de `create-admin`.
+
+## Riscos e limitações
+
+Confirmados no código ou no `README.md`:
+
+- Sem credencial, o WhatsApp não envia. Com credencial preenchida, o booleano fica verdadeiro mesmo sem um envio de prova.
+- Não há ICP-Brasil, e-mail transacional, gateway de pagamento nem lançamento automático de diária excedente.
+- O link é a credencial daquele contrato até expirar, ser substituído ou o contrato ser cancelado.
+- Listas param em 100. Não há página seguinte.
+- Auditoria não é consultável pela aplicação.
+- Funcionário não é excluído; só desativado.
+- Contrato criado não tem `PATCH`.
+- Limites de taxa não sobrevivem a vários processos.
+- CSP está desligada.
+- Não há recuperação de senha.
+- `embedded-postgres` está numa versão beta.
+- A comparação de atraso no detalhe usa a data local do browser, enquanto as datas do contrato são gravadas como meia-noite UTC.
+
+Não investigado nesta sessão: conteúdo de `apps/api/.env`, processo de banco realmente em execução nesta máquina, existência de deploy, proteção da branch no GitHub e execução de `npm run typecheck` ou do fluxo de assinatura no browser.

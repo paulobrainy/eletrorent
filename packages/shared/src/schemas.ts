@@ -57,6 +57,7 @@ export const motorcycleSchema = z.object({
   plate: optionalText(8),
   chassis: optionalText(30),
   dailyRateCents: z.number().int().positive("Informe a diária").max(100_000_00),
+  assetValueCents: z.number().int().positive("Informe o valor pago").max(10_000_000_00),
   status: z.enum(["AVAILABLE", "MAINTENANCE", "INACTIVE"]).optional(),
   notes: optionalText(1000),
 });

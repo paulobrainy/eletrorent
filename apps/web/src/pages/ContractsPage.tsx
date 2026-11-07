@@ -2,7 +2,7 @@ import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } fro
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { EmptyState, Loading, PageHeader, PrimaryLink, StatusPill } from "../components/ui";
+import { EmptyState, Loading, PageHeader, StatusPill } from "../components/ui";
 
 type Item = {
   id: string;
@@ -45,7 +45,7 @@ export function ContractsPage() {
 
   return (
     <div>
-      <PageHeader title="Contratos" description="Da reserva até a devolução. O cliente assina por um link, sem acessar este painel." action={<PrimaryLink to="/contratos/novo">Nova locação</PrimaryLink>} />
+      <PageHeader title="Contratos" description="Da reserva até a devolução. O cliente assina por um link, sem acessar este painel." />
       <form onSubmit={onSubmit} className="mb-4 flex gap-2">
         <select className="field max-w-xs" value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">Todos os status</option>
@@ -57,7 +57,7 @@ export function ContractsPage() {
       </form>
       {error ? <p className="mb-4 text-sm font-medium">{error}</p> : null}
       {loading ? <Loading /> : null}
-      {!loading && items.length === 0 ? <EmptyState title="Nenhum contrato" text="Abra uma locação quando houver cliente e moto disponível." action={<PrimaryLink to="/contratos/novo">Nova locação</PrimaryLink>} /> : null}
+      {!loading && items.length === 0 ? <EmptyState title="Nenhum contrato" text="Abra uma locação quando houver cliente e moto disponível." /> : null}
       {!loading && items.length > 0 ? (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">

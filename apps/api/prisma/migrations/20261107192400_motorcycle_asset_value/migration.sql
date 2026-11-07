@@ -1,0 +1,1 @@
+ALTER TABLE "Motorcycle" ADD COLUMN "assetValueCents" INTEGER NOT NULL DEFAULT 0;

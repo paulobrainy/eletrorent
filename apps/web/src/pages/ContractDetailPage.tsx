@@ -1,22 +1,27 @@
 import {
+  contractEquipmentName,
+  contractSheetMatchesSnapshot,
   contractStatusLabel,
   formatBRL,
   formatDateBR,
   formatDateTimeBR,
   formatPhone,
   messageStatusLabel,
+  type ContractSheetData,
   type ContractStatus,
   type MessageStatus,
 } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
+import { ContractSheet } from "../components/ContractSheet";
 import { Banner, Loading, PageHeader, StatusPill } from "../components/ui";
 
 type Delivery = { status: MessageStatus; error: string | null } | null;
 
 type Contract = {
   id: string;
+  number: number;
   code: string;
   status: ContractStatus;
   startDate: string;
@@ -26,6 +31,8 @@ type Contract = {
   depositCents: number;
   totalCents: number;
   notes: string | null;
+  lesseeName: string | null;
+  lesseeCpf: string | null;
   termsSnapshot: string | null;
   previewTerms: string | null;
   profileReady: boolean | null;
@@ -35,7 +42,7 @@ type Contract = {
   signedAt: string | null;
   completedAt: string | null;
   cancelReason: string | null;
-  customer: { name: string; phone: string };
+  customer: { name: string; phone: string; cpf: string; address: string | null };
   motorcycle: { code: string; brand: string; model: string };
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
@@ -147,7 +154,8 @@ export function ContractDetailPage() {
   if (loading) return <Loading />;
   if (!contract) return <Banner tone="error">{error || "Contrato não encontrado."}</Banner>;
 
-  const terms = contract.termsSnapshot || contract.previewTerms;
+  const sheet = sheetData(contract);
+  const staleSnapshot = Boolean(contract.termsSnapshot && !contractSheetMatchesSnapshot(contract.termsSnapshot, sheet));
   const late = contract.status === "ACTIVE" && todayIso() > contract.expectedEndDate;
   const canIssue = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE";
   const canOperate = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE" || contract.status === "ACTIVE";
@@ -163,6 +171,11 @@ export function ContractDetailPage() {
       {error ? <Banner tone="error">{error}</Banner> : null}
       {notice ? <Banner tone={notice.includes("recusou") || notice.includes("não está configurado") ? "info" : "ok"}>{notice}</Banner> : null}
       {late ? <Banner>A devolução prevista era {formatDateBR(contract.expectedEndDate)}. Nenhuma diária extra foi lançada automaticamente.</Banner> : null}
+      {contract.status === "AWAITING_SIGNATURE" && staleSnapshot ? (
+        <Banner tone="error">Este link ainda congela o texto anterior. Gere um novo link para que a assinatura use este contrato.</Banner>
+      ) : null}
+      <ContractSheet data={sheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
+      {!contract.termsSnapshot ? <p className="text-center text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
 
       <section className="grid gap-4 md:grid-cols-4">
         <Info label="Retirada" value={formatDateBR(contract.startDate)} />
@@ -181,12 +194,6 @@ export function ContractDetailPage() {
             Cadastre os dados da loja antes de emitir o link. <Link className="font-semibold underline" to="/configuracoes">Abrir configurações</Link>
           </Banner>
         ) : null}
-        {terms ? (
-          <pre className="whitespace-pre-wrap rounded-xl bg-canvas p-4 font-sans text-sm leading-6">{terms}</pre>
-        ) : (
-          <p className="text-sm text-ink/70">A prévia aparece depois que os dados da loja estiverem completos.</p>
-        )}
-        {!contract.termsSnapshot && terms ? <p className="text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
         {contract.contentHash ? <p className="break-all text-xs text-ink/50">SHA-256 {contract.contentHash}</p> : null}
       </section>
 
@@ -273,6 +280,17 @@ export function ContractDetailPage() {
       {contract.completedAt ? <p className="text-sm text-ink/60">Devolvido em {formatDateTimeBR(contract.completedAt)}.</p> : null}
     </div>
   );
+}
+
+function sheetData(contract: Contract): ContractSheetData {
+  return {
+    number: contract.number,
+    lesseeName: contract.lesseeName || contract.customer.name,
+    lesseeCpf: contract.lesseeCpf || contract.customer.cpf,
+    address: contract.customer.address,
+    equipmentName: contractEquipmentName(contract.motorcycle.brand, contract.motorcycle.model),
+    totalCents: contract.totalCents,
+  };
 }
 
 function Info({ label, value }: { label: string; value: string }) {

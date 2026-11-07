@@ -1,4 +1,4 @@
-import { Bike, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
+import { Bike, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabel } from "@veltroni/shared";
@@ -8,6 +8,7 @@ import { BrandLockup } from "./BrandLockup";
 const baseItems = [
   { to: "/", label: "Painel", icon: LayoutDashboard, end: true },
   { to: "/clientes", label: "Clientes", icon: Users, end: false },
+  { to: "/contratos/novo", label: "Nova Locação", icon: FilePlus, end: true },
   { to: "/motos", label: "Motos", icon: Bike, end: false },
   { to: "/contratos", label: "Contratos", icon: FileText, end: false },
 ];
@@ -46,9 +47,12 @@ export function Shell() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${isActive ? "bg-white/10 text-limebrand" : "text-mist hover:bg-white/5 hover:text-white"}`
-              }
+              className={({ isActive }) => {
+                const active = item.to === "/contratos"
+                  ? location.pathname.startsWith("/contratos") && !location.pathname.startsWith("/contratos/novo")
+                  : isActive;
+                return `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${active ? "bg-white/10 text-limebrand" : "text-mist hover:bg-white/5 hover:text-white"}`;
+              }}
             >
               <item.icon size={18} />
               {item.label}
