@@ -1,0 +1,71 @@
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/500.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@media print {
+  .no-print,
+  header,
+  aside {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-limebrand text-forest hover:brightness-95;
+  }
+
+  .btn-secondary {
+    @apply btn border border-ink/10 bg-white text-ink hover:bg-canvas;
+  }
+
+  .btn-ghost {
+    @apply btn text-ink hover:bg-ink/5;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-xl border border-ink/10 bg-white px-3 text-sm outline-none transition focus:border-forest focus:ring-2 focus:ring-limebrand;
+  }
+
+  .area {
+    @apply field h-auto py-3;
+  }
+
+  .card {
+    @apply rounded-2xl border border-ink/10 bg-white shadow-card;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+}

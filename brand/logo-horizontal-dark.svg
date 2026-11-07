@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 72" role="img" aria-label="VELTRONI Rental Management Platform">
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#B1F36B"/>
+  <path fill="#172719" transform="translate(4 4)" d="M36.2 11.2 21.4 34.4h10.1l-4.8 18.4L46.2 28.2H35.1l1.1-17z"/>
+  <text x="84" y="38" fill="#FFFFFF" font-family="Manrope, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="2.4">VELTRONI</text>
+  <text x="86" y="56" fill="#C6D0D8" font-family="Manrope, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="1.6">RENTAL MANAGEMENT PLATFORM</text>
+</svg>

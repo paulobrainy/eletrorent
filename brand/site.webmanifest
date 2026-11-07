@@ -1,0 +1,17 @@
+{
+  "name": "VELTRONI",
+  "short_name": "VELTRONI",
+  "description": "Sua locação. Sob controle.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101B24",
+  "theme_color": "#101B24",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ATTENDANT
+}
+
+enum MotorcycleStatus {
+  AVAILABLE
+  RESERVED
+  RENTED
+  MAINTENANCE
+  INACTIVE
+}
+
+enum ContractStatus {
+  DRAFT
+  AWAITING_SIGNATURE
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  FAILED
+  NOT_CONFIGURED
+}
+
+model Employee {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(ATTENDANT)
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  contracts    Contract[]
+  auditLogs    AuditLog[]
+}
+
+model Customer {
+  id        String     @id @default(cuid())
+  name      String
+  cpf       String     @unique
+  phone     String
+  email     String?
+  cnh       String?
+  cnhExpiry DateTime?  @db.Date
+  address   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  contracts Contract[]
+
+  @@index([name])
+}
+
+model Motorcycle {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  brand          String
+  model          String
+  year           Int
+  color          String
+  plate          String?          @unique
+  chassis        String?          @unique
+  dailyRateCents Int
+  status         MotorcycleStatus @default(AVAILABLE)
+  notes          String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  contracts      Contract[]
+}
+
+model Contract {
+  id               String         @id @default(cuid())
+  number           Int            @unique @default(autoincrement())
+  customerId       String
+  customer         Customer       @relation(fields: [customerId], references: [id])
+  motorcycleId     String
+  motorcycle       Motorcycle     @relation(fields: [motorcycleId], references: [id])
+  createdById      String
+  createdBy        Employee       @relation(fields: [createdById], references: [id])
+  startDate        DateTime       @db.Date
+  expectedEndDate  DateTime       @db.Date
+  dailyRateCents   Int
+  depositCents     Int            @default(0)
+  notes            String?
+  status           ContractStatus @default(DRAFT)
+  lesseeName       String         @default("")
+  lesseeCpf        String         @default("")
+  termsSnapshot    String?
+  contentHash      String?
+  publicToken      String?        @unique
+  tokenExpiresAt   DateTime?
+  signedAt         DateTime?
+  activatedAt      DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  signature        Signature?
+  messages         OutboundMessage[]
+
+  @@index([status])
+  @@index([customerId])
+  @@index([motorcycleId])
+}
+
+model Signature {
+  id           String   @id @default(cuid())
+  contractId   String   @unique
+  contract     Contract @relation(fields: [contractId], references: [id])
+  signerName   String
+  signerCpf    String
+  signaturePng String
+  ip           String?
+  userAgent    String?
+  contentHash  String
+  signedAt     DateTime @default(now())
+}
+
+model OutboundMessage {
+  id         String        @id @default(cuid())
+  contractId String
+  contract   Contract      @relation(fields: [contractId], references: [id])
+  channel    String        @default("whatsapp")
+  to         String
+  body       String
+  status     MessageStatus
+  providerId String?
+  error      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([contractId])
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  employeeId String?
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+  action     String
+  entity     String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+model StoreProfile {
+  id        String   @id @default("default")
+  legalName String   @default("")
+  tradeName String   @default("")
+  cnpj      String   @default("")
+  address   String   @default("")
+  city      String   @default("")
+  phone     String   @default("")
+  updatedAt DateTime @updatedAt
+}

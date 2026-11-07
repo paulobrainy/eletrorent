@@ -1,0 +1,285 @@
+import {
+  contractStatusLabel,
+  formatBRL,
+  formatDateBR,
+  formatDateTimeBR,
+  formatPhone,
+  messageStatusLabel,
+  type ContractStatus,
+  type MessageStatus,
+} from "@veltroni/shared";
+import { FormEvent, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api, ApiError } from "../lib/api";
+import { Banner, Loading, PageHeader, StatusPill } from "../components/ui";
+
+type Delivery = { status: MessageStatus; error: string | null } | null;
+
+type Contract = {
+  id: string;
+  code: string;
+  status: ContractStatus;
+  startDate: string;
+  expectedEndDate: string;
+  days: number;
+  dailyRateCents: number;
+  depositCents: number;
+  totalCents: number;
+  notes: string | null;
+  termsSnapshot: string | null;
+  previewTerms: string | null;
+  profileReady: boolean | null;
+  contentHash: string | null;
+  signingUrl: string | null;
+  tokenExpiresAt: string | null;
+  signedAt: string | null;
+  completedAt: string | null;
+  cancelReason: string | null;
+  customer: { name: string; phone: string };
+  motorcycle: { code: string; brand: string; model: string };
+  createdBy: { name: string };
+  signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
+  messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
+};
+
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function deliveryText(delivery: Delivery) {
+  if (!delivery) return "Link gerado. Nenhuma mensagem foi enviada.";
+  if (delivery.status === "SENT") return "A API do WhatsApp aceitou a mensagem.";
+  if (delivery.status === "NOT_CONFIGURED") return "O link existe, mas o WhatsApp não está configurado. Nenhuma mensagem foi enviada.";
+  return `O WhatsApp recusou o envio. ${delivery.error ?? ""}`.trim();
+}
+
+export function ContractDetailPage() {
+  const { id } = useParams();
+  const [contract, setContract] = useState<Contract | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [sendWhatsapp, setSendWhatsapp] = useState(false);
+  const [reason, setReason] = useState("");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmReturn, setConfirmReturn] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    api<Contract>(`/api/contracts/${id}`)
+      .then(setContract)
+      .catch((err) => setError(err instanceof ApiError ? err.message : "Contrato não encontrado."))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível concluir a operação.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function issue(event: FormEvent) {
+    event.preventDefault();
+    await run(async () => {
+      const result = await api<{ contract: Contract; delivery: Delivery }>(`/api/contracts/${id}/issue`, {
+        method: "POST",
+        body: JSON.stringify({ sendWhatsapp }),
+      });
+      setContract(result.contract);
+      setNotice(deliveryText(result.delivery));
+    });
+  }
+
+  async function resend() {
+    await run(async () => {
+      const result = await api<{ delivery: NonNullable<Delivery> }>(`/api/contracts/${id}/whatsapp`, { method: "POST" });
+      const fresh = await api<Contract>(`/api/contracts/${id}`);
+      setContract(fresh);
+      setNotice(deliveryText(result.delivery));
+    });
+  }
+
+  async function cancel(event: FormEvent) {
+    event.preventDefault();
+    await run(async () => {
+      const next = await api<Contract>(`/api/contracts/${id}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      setContract(next);
+      setConfirmCancel(false);
+      setNotice("Contrato cancelado e motocicleta liberada.");
+    });
+  }
+
+  async function complete() {
+    await run(async () => {
+      const next = await api<Contract>(`/api/contracts/${id}/complete`, { method: "POST" });
+      setContract(next);
+      setConfirmReturn(false);
+      setNotice("Devolução registrada. A motocicleta voltou para disponível.");
+    });
+  }
+
+  async function copyLink() {
+    if (!contract?.signingUrl) return;
+    try {
+      await navigator.clipboard.writeText(contract.signingUrl);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      setError("Não foi possível copiar automaticamente. Selecione o link e copie.");
+    }
+  }
+
+  if (loading) return <Loading />;
+  if (!contract) return <Banner tone="error">{error || "Contrato não encontrado."}</Banner>;
+
+  const terms = contract.termsSnapshot || contract.previewTerms;
+  const late = contract.status === "ACTIVE" && todayIso() > contract.expectedEndDate;
+  const canIssue = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE";
+  const canOperate = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE" || contract.status === "ACTIVE";
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow={contract.code}
+        title={contract.customer.name}
+        description={`${contract.motorcycle.code} · ${contract.motorcycle.brand} ${contract.motorcycle.model}`}
+        action={<StatusPill value={contract.status} label={contractStatusLabel[contract.status]} />}
+      />
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      {notice ? <Banner tone={notice.includes("recusou") || notice.includes("não está configurado") ? "info" : "ok"}>{notice}</Banner> : null}
+      {late ? <Banner>A devolução prevista era {formatDateBR(contract.expectedEndDate)}. Nenhuma diária extra foi lançada automaticamente.</Banner> : null}
+
+      <section className="grid gap-4 md:grid-cols-4">
+        <Info label="Retirada" value={formatDateBR(contract.startDate)} />
+        <Info label="Devolução" value={formatDateBR(contract.expectedEndDate)} />
+        <Info label="Previsto" value={`${contract.days} diária(s) · ${formatBRL(contract.totalCents)}`} />
+        <Info label="Caução" value={formatBRL(contract.depositCents)} />
+      </section>
+
+      <section className="card space-y-3 p-5">
+        <h2 className="font-bold">Contrato</h2>
+        <p className="text-sm text-ink/70">Aberto por {contract.createdBy.name}. WhatsApp do cliente: {formatPhone(contract.customer.phone)}.</p>
+        {contract.notes ? <p className="text-sm">Observação interna: {contract.notes}</p> : null}
+        {contract.cancelReason ? <p className="text-sm">Motivo do cancelamento: {contract.cancelReason}</p> : null}
+        {!contract.profileReady && !contract.termsSnapshot ? (
+          <Banner>
+            Cadastre os dados da loja antes de emitir o link. <Link className="font-semibold underline" to="/configuracoes">Abrir configurações</Link>
+          </Banner>
+        ) : null}
+        {terms ? (
+          <pre className="whitespace-pre-wrap rounded-xl bg-canvas p-4 font-sans text-sm leading-6">{terms}</pre>
+        ) : (
+          <p className="text-sm text-ink/70">A prévia aparece depois que os dados da loja estiverem completos.</p>
+        )}
+        {!contract.termsSnapshot && terms ? <p className="text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
+        {contract.contentHash ? <p className="break-all text-xs text-ink/50">SHA-256 {contract.contentHash}</p> : null}
+      </section>
+
+      {contract.signingUrl ? (
+        <section className="card space-y-3 p-5">
+          <h2 className="font-bold">Link de assinatura</h2>
+          <input className="field" readOnly value={contract.signingUrl} onFocus={(event) => event.currentTarget.select()} />
+          <p className="text-sm text-ink/70">
+            {contract.tokenExpiresAt ? `Disponível até ${formatDateTimeBR(contract.tokenExpiresAt)}.` : null} Gerar outro link invalida o anterior.
+          </p>
+          <button type="button" className="btn-secondary" onClick={() => void copyLink()}>{copied ? "Link copiado" : "Copiar link"}</button>
+        </section>
+      ) : null}
+
+      {contract.signature ? (
+        <section className="card p-5">
+          <h2 className="font-bold">Assinatura</h2>
+          <p className="mt-2 text-sm">{contract.signature.signerName} · {formatDateTimeBR(contract.signature.signedAt)}</p>
+          <img src={contract.signature.signaturePng} alt="Assinatura do locatário" className="mt-3 max-h-32" />
+        </section>
+      ) : null}
+
+      {canIssue ? (
+        <form onSubmit={issue} className="card space-y-3 p-5">
+          <h2 className="font-bold">{contract.status === "DRAFT" ? "Emitir para assinatura" : "Gerar novo link"}</h2>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={sendWhatsapp} onChange={(event) => setSendWhatsapp(event.target.checked)} />
+            <span>Pedir envio pelo WhatsApp. O status só fica como enviado se a API da Meta aceitar a mensagem.</span>
+          </label>
+          <button className="btn-primary" disabled={busy}>{busy ? "Processando" : contract.status === "DRAFT" ? "Gerar link" : "Substituir link"}</button>
+        </form>
+      ) : null}
+
+      {contract.status === "AWAITING_SIGNATURE" ? (
+        <div className="card p-5">
+          <h2 className="font-bold">Reenviar o link atual</h2>
+          <p className="mt-2 text-sm text-ink/70">Usa o mesmo link. Se a integração não estiver configurada, o histórico registra que nada foi enviado.</p>
+          <button className="btn-secondary mt-3" disabled={busy} onClick={() => void resend()}>Enviar pelo WhatsApp</button>
+        </div>
+      ) : null}
+
+      {contract.messages.length > 0 ? (
+        <section className="card p-5">
+          <h2 className="font-bold">Envios</h2>
+          <ul className="mt-3 space-y-3">
+            {contract.messages.map((message) => (
+              <li key={message.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>{formatDateTimeBR(message.createdAt)}</span>
+                <StatusPill value={message.status} label={messageStatusLabel[message.status]} />
+                {message.error ? <span className="w-full text-ink/70">{message.error}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {contract.status === "ACTIVE" ? (
+        <section className="card p-5">
+          <h2 className="font-bold">Devolução</h2>
+          <p className="mt-2 text-sm text-ink/70">Registra o fim da locação e libera a motocicleta.</p>
+          {confirmReturn ? (
+            <button className="btn-primary mt-3" disabled={busy} onClick={() => void complete()}>Confirmar devolução</button>
+          ) : (
+            <button className="btn-secondary mt-3" onClick={() => setConfirmReturn(true)}>Registrar devolução</button>
+          )}
+        </section>
+      ) : null}
+
+      {canOperate ? (
+        <form onSubmit={cancel} className="card space-y-3 p-5">
+          <h2 className="font-bold">Cancelar</h2>
+          {confirmCancel ? (
+            <>
+              <textarea className="area min-h-24" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Motivo" />
+              <button className="btn-secondary" disabled={busy}>Confirmar cancelamento</button>
+            </>
+          ) : (
+            <button type="button" className="btn-secondary" onClick={() => setConfirmCancel(true)}>Cancelar contrato</button>
+          )}
+        </form>
+      ) : null}
+
+      {contract.signedAt ? <p className="text-sm text-ink/60">Assinado em {formatDateTimeBR(contract.signedAt)}.</p> : null}
+      {contract.completedAt ? <p className="text-sm text-ink/60">Devolvido em {formatDateTimeBR(contract.completedAt)}.</p> : null}
+    </div>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <article className="card p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/50">{label}</p>
+      <p className="mt-2 text-sm font-semibold">{value}</p>
+    </article>
+  );
+}

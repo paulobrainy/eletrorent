@@ -1,0 +1,20 @@
+# Banco local de desenvolvimento. Troque usuário e senha antes de qualquer uso fora da sua máquina.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: veltroni
+      POSTGRES_PASSWORD: veltroni
+      POSTGRES_DB: veltroni
+    ports:
+      - "5432:5432"
+    volumes:
+      - veltroni_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veltroni -d veltroni"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  veltroni_pg:
