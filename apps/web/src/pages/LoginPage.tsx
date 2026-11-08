@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -12,7 +12,11 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (ready && employee) return <Navigate to="/" replace />;
+  useEffect(() => {
+    document.title = "Acesso da equipe | VELTRONI";
+  }, []);
+
+  if (ready && employee) return <Navigate to="/painel" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();

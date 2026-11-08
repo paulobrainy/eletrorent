@@ -233,3 +233,13 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Decisão:** O campo e a coluna Diária saem da tela de motos. `dailyRateCents` permanece no banco. Moto nova é gravada com `0`. O valor cobrado na locação continua vindo do pacote.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Contrato já gravado mantém o `dailyRateCents` que tinha na criação.
+
+## Registro de decisão
+
+- **Identificador:** ADR-024
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `criar_pagina_web`, ainda não commitado
+- **Contexto:** A loja passou a ter um site público no mesmo SPA do painel. `/` e `/pacotes` já eram rotas administrativas.
+- **Decisão:** O site público ocupa `/`, `/modelos`, `/pacotes` e `/suporte`. O login da equipe fica em `/acesso-interno` e `/login` e, depois da sessão, abre `/painel`. O cadastro de pacotes fica em `/painel/pacotes`. O site não cria reserva, pagamento nem sessão.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Quem tinha o painel em `/` passa a abri-lo em `/painel`. O link público de assinatura continua em `/assinatura/:token`.

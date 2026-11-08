@@ -1,6 +1,16 @@
 # Arquitetura
 
-O commit desta branch é `93afc80` (merge do PR #3). A branch de trabalho `ajustes_gerais_3` aponta para esse commit e tem alterações não commitadas. As seções de acréscimos descrevem o que mudou em relação à leitura de 2026-11-07. Presença no código não significa aceite formal nem deploy.
+A branch de trabalho é `criar_pagina_web`, sem commit, no mesmo commit de `main` (`61b5408`, merge do PR #4). O site institucional está só na árvore de trabalho. As seções anteriores a esse acréscimo descrevem o que já estava em `main`. Presença no código não significa aceite formal nem deploy.
+
+## Acréscimos de 2026-11-08 — site institucional
+
+Na branch `criar_pagina_web`, sem commit e sem merge. `npm run typecheck` passou no encerramento, nos três pacotes. O banco, o Prisma e a API não foram alterados.
+
+- O mesmo SPA passa a abrir o site público em `/`, `/modelos`, `/pacotes` e `/suporte`, em `apps/web/src/site/`. Não há cadastro, reserva, pagamento nem link de login nesse menu.
+- Cada tela tem um link `https://wa.me/5511942053188` com texto pré-preenchido. O número exibido é `11 94205-3188`.
+- O login da equipe continua em `LoginPage`. As rotas são `/acesso-interno` e `/login`. Com sessão, as duas redirecionam para `/painel`.
+- O painel saiu de `/` para `/painel`. O cadastro de pacotes saiu de `/pacotes` para `/painel/pacotes`. Clientes, motos, contratos, dashboards, equipe e configurações permanecem nos caminhos anteriores. Sem sessão, essas rotas vão para `/login`.
+- As fotos do site ficam em `apps/web/src/site/assets/` e são importadas pelo Vite. A página inicial usa uma foto só, `hero.webp`. A moto do card usa `bike-card.webp`.
 
 ## Acréscimos de 2026-11-08
 
@@ -29,7 +39,7 @@ Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou
 
 ## Visão geral
 
-O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas. O cliente não tem login. Ele recebe um link `/assinatura/:token`, lê o texto congelado do contrato e assina no navegador.
+O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas e, na branch `criar_pagina_web`, também o site público da loja. O cliente não tem login. No site, ele fala com a loja pelo WhatsApp. No contrato, recebe um link `/assinatura/:token`, lê o texto congelado e assina no navegador.
 
 O sistema é um monorepo npm. O frontend chama a API no mesmo domínio, com cookie de sessão. A API grava tudo no PostgreSQL via Prisma. O único serviço externo implementado é a WhatsApp Cloud API da Meta, e ele fica desligado enquanto as credenciais de ambiente estiverem vazias.
 
@@ -221,16 +231,20 @@ Rotas de API desconhecidas respondem 404 `NOT_FOUND`.
 
 | Rota | Arquivo | Quem entra |
 |---|---|---|
-| `/login` | `apps/web/src/pages/LoginPage.tsx` | público; sessão pronta redireciona a `/` |
-| `/` | `DashboardPage.tsx` | sessão |
+| `/login`, `/acesso-interno` | `apps/web/src/pages/LoginPage.tsx` | público; sessão pronta redireciona a `/painel` |
+| `/` | `apps/web/src/site/SiteHomePage.tsx` | público |
+| `/modelos` | `apps/web/src/site/SiteModelsPage.tsx` | público |
+| `/pacotes` | `apps/web/src/site/SitePackagesPage.tsx` | público |
+| `/suporte` | `apps/web/src/site/SiteSupportPage.tsx` | público |
+| `/painel` | `DashboardPage.tsx` | sessão |
 | `/clientes`, `/clientes/novo`, `/clientes/:id` | `CustomersPage.tsx`, `CustomerFormPage.tsx` | sessão |
 | `/motos`, `/motos/novo`, `/motos/:id` | `MotorcyclesPage.tsx`, `MotorcycleFormPage.tsx` | sessão |
 | `/contratos`, `/contratos/novo`, `/contratos/:id` | `ContractsPage.tsx`, `ContractFormPage.tsx`, `ContractDetailPage.tsx` | sessão |
 | `/configuracoes` | `SettingsPage.tsx` | sessão; salvar só `ADMIN` |
-| `/pacotes` | `PackagesPage.tsx` | sessão |
+| `/painel/pacotes` | `PackagesPage.tsx` | sessão |
 | `/equipe` | `TeamPage.tsx` | sessão; o que cada papel vê está no parágrafo do menu |
 | `/assinatura/:token` | `SignPage.tsx` | público |
-| qualquer outro caminho autenticado | `App.tsx` | redireciona a `/` |
+| qualquer outro caminho autenticado | `App.tsx` | redireciona a `/painel` |
 
 O painel descrito a seguir é o de antes da branch `ajustes_gerais_3`. Nessa branch, a faixa e a lista estão no acréscimo "ajustes gerais 3". Antes, o painel mostrava quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu tem "Nova Locação" abaixo de Clientes e "Pacotes" abaixo de Nova Locação. A lista de contratos não tem o botão "Nova locação". No PR #3, a lista do painel era só de contratos ativos. Depois de salvar, um popup com OK aparece. Cliente novo e moto nova, depois do OK, voltam à lista. O OK da devolução abre `/contratos`. Novo usuário, alteração de usuário, pacote e dados da loja permanecem na mesma tela.
 

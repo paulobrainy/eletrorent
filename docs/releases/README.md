@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-08 — Site institucional
+
+- **Resumo:** Site público da Veltroni em Praia Grande, no mesmo frontend do painel. A alteração está só na branch `criar_pagina_web` e não foi publicada.
+- **Alterações:** Páginas de início, modelos, pacotes e suporte. Atendimento pelo WhatsApp `11 94205-3188`. Login da equipe em `/acesso-interno`. Painel em `/painel` e cadastro de pacotes em `/painel/pacotes`.
+- **Impactos:** Quem abria o painel em `/` passa a usar `/painel`. O endereço `/pacotes` deixa de ser o cadastro interno e passa a ser a tabela pública. Não há reserva nem pagamento no site.
+- **Validações:** `npm run typecheck` passou no encerramento. As rotas públicas e a tela de login foram abertas no browser local. Nenhuma senha foi enviada.
+- **Riscos e observações:** Nada foi commitado nem enviado ao remoto. Os preços de 2 e 3 diárias estão abaixo do preço de 1 diária e pedem conferência antes de publicar.
+
 ## 2026-11-08 — Ajustes gerais 3
 
 - **Resumo:** Painel das motos em operação, hora adicional do pacote e cobrança na devolução. A alteração está só na branch `ajustes_gerais_3` e não foi publicada.

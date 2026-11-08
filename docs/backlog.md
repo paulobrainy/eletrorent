@@ -4,9 +4,13 @@ Leitura do código em 2026-11-07, commit `7005b66`. "Presente" significa que a r
 
 Nada aqui foi classificado como pendente só por ausência de nome de pasta. Cada lacuna foi conferida nas rotas, nos serviços, no `README.md` ou no índice do Git.
 
+## Em andamento
+
+- **TASK-042** — Site institucional na branch `criar_pagina_web`, sem commit, a partir de `61b5408`. Telas públicas em `/`, `/modelos`, `/pacotes` e `/suporte`, sem cadastro, reserva ou pagamento. Login em `/acesso-interno` e `/login`. Painel em `/painel`. Cadastro de pacotes em `/painel/pacotes`. No encerramento, `npm run typecheck` passou nos três pacotes. No browser local, a inicial ficou com uma foto, a de modelos mostrou a X13 e o painel, e a de pacotes mostrou tipo, tempo e valor, inclusive `R$ 240,00` e `R$ 800,00`. `/acesso-interno` abriu o login existente e `/painel` sem sessão foi para `/login`. Nenhuma senha foi enviada. Não há aceite formal. Conferir antes de publicar: 2 diárias (`R$ 900,00`) e 3 diárias+ (`R$ 800,00`) estão abaixo de 1 diária (`R$ 1.000,00`), como informado no pedido.
+
 ## Implementadas nesta branch, sem commit
 
-TASK-031 a TASK-041 estão na árvore de trabalho de `ajustes_gerais_3`, a partir de `93afc80`. No encerramento, `npm run typecheck` passou. `npx prisma migrate status` informou 8 migrações e o schema em dia no Postgres local `veltroni` em `127.0.0.1:5433`. O browser logado não foi aberto. Não há aceite formal.
+TASK-031 a TASK-041 entraram em `main` pelo PR #4 (`61b5408`). O texto dos itens abaixo foi escrito antes desse merge.
 
 - **TASK-031** — Na tela Dashboards, os cinco cartões de situação e o botão Atualizar saíram. Data, situação, tipo e os atalhos de período disparam a consulta na hora. `GET /api/reports` ainda devolve `byStatus`.
 - **TASK-032** — Na tela de pacotes, a lista vai do menor valor para o maior. Empate de valor fica em ordem de nome.
