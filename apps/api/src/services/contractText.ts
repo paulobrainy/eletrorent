@@ -1,5 +1,5 @@
 import type { Motorcycle, StoreProfile } from "@prisma/client";
-import { contractEquipmentName, contractSheetPlainText, rentalDays } from "@veltroni/shared";
+import { contractEquipmentName, contractSheetPlainText, contractTotalCents, formatDateAtTime, rentalDays, rentalPackageLabel } from "@veltroni/shared";
 
 export function renderContractText(input: {
   number: number;
@@ -10,9 +10,13 @@ export function renderContractText(input: {
   customerAddress: string | null;
   cnh: string | null;
   cnhExpiry: Date | null;
-  motorcycle: Pick<Motorcycle, "brand" | "model" | "year" | "color" | "code" | "plate">;
+  motorcycle: Pick<Motorcycle, "brand" | "model" | "year" | "color" | "code" | "plate" | "assetValueCents">;
   startDate: string;
   expectedEndDate: string;
+  billingMode: "DAILY" | "HOURS";
+  packageName: string;
+  startTime: string;
+  endTime: string;
   dailyRateCents: number;
   depositCents: number;
   issuedAt: Date;
@@ -24,6 +28,10 @@ export function renderContractText(input: {
     lesseeCpf: input.customerCpf,
     address: input.customerAddress,
     equipmentName: contractEquipmentName(input.motorcycle.brand, input.motorcycle.model),
-    totalCents: days * input.dailyRateCents,
+    totalCents: contractTotalCents(input.billingMode, days, input.dailyRateCents),
+    packageName: rentalPackageLabel(input.packageName, input.billingMode),
+    startsAt: formatDateAtTime(input.startDate, input.startTime),
+    endsAt: formatDateAtTime(input.expectedEndDate, input.endTime),
+    assetValueCents: input.motorcycle.assetValueCents,
   });
 }

@@ -21,12 +21,12 @@ export const employeeSchema = z.object({
   name: z.string().trim().min(3, "Informe o nome").max(120),
   email: z.string().trim().email("E-mail inválido").max(160),
   password: passwordSchema,
-  role: z.enum(["ADMIN", "ATTENDANT"]),
+  role: z.enum(["ADMIN", "GERENTE", "ATTENDANT"]),
 });
 
 export const employeeUpdateSchema = z.object({
   name: z.string().trim().min(3).max(120),
-  role: z.enum(["ADMIN", "ATTENDANT"]),
+  role: z.enum(["ADMIN", "GERENTE", "ATTENDANT"]),
   active: z.boolean(),
   password: passwordSchema.optional().or(z.literal("")),
 });
@@ -62,13 +62,36 @@ export const motorcycleSchema = z.object({
   notes: optionalText(1000),
 });
 
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida");
+
+export const rentalPackageSchema = z
+  .object({
+    name: z.string().trim().min(2, "Informe o nome").max(80),
+    kind: z.enum(["HOURS", "DAILY"]),
+    hours: z.number().int().min(0).max(72),
+    dayBracket: z.number().int().min(1).max(3).nullable().optional(),
+    priceCents: z.number().int().positive("Informe o valor").max(100_000_00),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind === "HOURS" && value.hours < 1) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["hours"], message: "Informe as horas" });
+    }
+    if (value.kind === "DAILY" && value.dayBracket !== 1 && value.dayBracket !== 2 && value.dayBracket !== 3) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dayBracket"], message: "Selecione a faixa" });
+    }
+  });
+
 export const contractSchema = z
   .object({
     customerId: z.string().min(1, "Selecione o cliente"),
     motorcycleId: z.string().min(1, "Selecione a motocicleta"),
+    billingMode: z.enum(["DAILY", "HOURS"]),
+    packageId: z.string().optional().or(z.literal("")),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
     expectedEndDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
-    dailyRateCents: z.number().int().positive("Informe a diária").max(100_000_00),
+    startTime: clockTime.optional().or(z.literal("")),
+    endTime: clockTime.optional().or(z.literal("")),
+    dailyRateCents: z.number().int().positive("Informe o valor").max(100_000_00),
     depositCents: z.number().int().min(0).max(100_000_00),
     notes: optionalText(1000),
   })
@@ -81,6 +104,26 @@ export const contractSchema = z
         path: ["expectedEndDate"],
         message: error instanceof Error ? error.message : "Período inválido",
       });
+    }
+    if (value.billingMode !== "HOURS") return;
+    if (!value.packageId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["packageId"], message: "Selecione o pacote" });
+    }
+    if (!value.startTime) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["startTime"], message: "Informe a hora inicial" });
+    }
+    if (!value.endTime) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endTime"], message: "Informe a hora final" });
+    }
+    if (!value.startTime || !value.endTime) return;
+    const [startHour, startMinute] = value.startTime.split(":").map(Number);
+    const [endHour, endMinute] = value.endTime.split(":").map(Number);
+    const [startYear, startMonth, startDay] = value.startDate.split("-").map(Number);
+    const [endYear, endMonth, endDay] = value.expectedEndDate.split("-").map(Number);
+    const start = Date.UTC(startYear, startMonth - 1, startDay, startHour, startMinute);
+    const end = Date.UTC(endYear, endMonth - 1, endDay, endHour, endMinute);
+    if (end <= start) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endTime"], message: "A hora final precisa ser depois da inicial" });
     }
   });
 

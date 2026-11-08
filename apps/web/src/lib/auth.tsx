@@ -1,3 +1,4 @@
+import type { Role } from "@veltroni/shared";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
 
@@ -5,7 +6,7 @@ export type SessionEmployee = {
   id: string;
   name: string;
   email: string;
-  role: "ADMIN" | "ATTENDANT";
+  role: Role;
 };
 
 type AuthValue = {

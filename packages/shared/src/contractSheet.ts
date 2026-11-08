@@ -17,9 +17,14 @@ export type ContractSheetData = {
   address: string | null;
   equipmentName: string;
   totalCents: number;
+  packageName: string;
+  startsAt: string;
+  endsAt: string;
+  assetValueCents: number;
 };
 
-export const contractRuleSections: ContractRuleSection[] = [
+export function contractRuleSections(assetValueCents: number): ContractRuleSection[] {
+  return [
   {
     title: "1. REGRAS DE USO E SEGURANÇA",
     clauses: [
@@ -46,7 +51,7 @@ export const contractRuleSections: ContractRuleSection[] = [
         { text: ", o " },
         { text: "LOCATÁRIO", strong: true },
         { text: " compromete-se a ressarcir o valor estipulado em " },
-        { text: "R$ 22.000,00", strong: true },
+        { text: formatBRL(assetValueCents), strong: true },
         { text: "." },
       ],
       [
@@ -75,7 +80,8 @@ export const contractRuleSections: ContractRuleSection[] = [
       [{ text: "Fica eleito o foro da comarca de Praia Grande - SP." }],
     ],
   },
-];
+  ];
+}
 
 export function contractEquipmentName(brand: string, model: string): string {
   return [brand, model].join(" ").replace(/\s+/g, " ").trim();
@@ -95,6 +101,11 @@ export function contractSheetPlainText(input: ContractSheetData): string {
     `CPF: ${cpf}`,
     `ENDEREÇO: ${input.address?.trim() ?? ""}`,
     "",
+    "PERÍODO:",
+    `Pacote: ${input.packageName}`,
+    `Início: ${input.startsAt}`,
+    `Fim: ${input.endsAt}`,
+    "",
     "EQUIPAMENTOS:",
     `1x ${input.equipmentName}  ${formatBRL(input.totalCents)}`,
     "",
@@ -102,7 +113,7 @@ export function contractSheetPlainText(input: ContractSheetData): string {
     "",
   ];
 
-  for (const section of contractRuleSections) {
+  for (const section of contractRuleSections(input.assetValueCents)) {
     lines.push(section.title);
     section.clauses.forEach((clause, index) => {
       lines.push(`${index + 1}. ${clausePlain(clause)}`);

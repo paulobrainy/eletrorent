@@ -37,6 +37,13 @@ export function ContractSheet({ data, signedAt }: { data: ContractSheetData; sig
           </div>
         </div>
 
+        <h3 className="pb-1 pt-5 text-[18px] font-extrabold leading-7 text-[#117A65]">PERÍODO:</h3>
+        <div className="border-b border-[#D9E2DE] py-2.5 pl-5">
+          <p><span className="font-extrabold">Pacote: </span>{data.packageName}</p>
+          <p><span className="font-extrabold">Início: </span>{data.startsAt}</p>
+          <p><span className="font-extrabold">Fim: </span>{data.endsAt}</p>
+        </div>
+
         <h3 className="pb-1 pt-5 text-[18px] font-extrabold leading-7 text-[#117A65]">EQUIPAMENTOS:</h3>
         <div className="border-b border-[#D9E2DE] py-2.5 pl-5">
           <div className="flex items-center justify-between gap-4">
@@ -50,7 +57,7 @@ export function ContractSheet({ data, signedAt }: { data: ContractSheetData; sig
           <span className="text-[28px] font-extrabold leading-none text-[#117A65] tabular-nums">{formatBRL(data.totalCents)}</span>
         </div>
 
-        {contractRuleSections.map((section) => (
+        {contractRuleSections(data.assetValueCents).map((section) => (
           <section key={section.title} className="pt-5">
             <h3 className="border-b border-[#D9E2DE] pb-2 text-[18px] font-extrabold leading-7 text-[#117A65]">{section.title}</h3>
             <ol className="mt-2 space-y-2.5 pl-5">

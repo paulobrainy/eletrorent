@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { contractNumber, rentalDays } from "@veltroni/shared";
+import { contractNumber, contractTotalCents, rentalDays } from "@veltroni/shared";
 import { whatsappConfigured } from "../env";
 import { requireAuth } from "../lib/auth";
 import { dateToIso } from "../lib/http";
@@ -40,7 +40,7 @@ router.get(
       prisma.contract.count({ where: { status: "CANCELLED" } }),
       prisma.contract.findMany({
         where: { status: "ACTIVE" },
-        select: { startDate: true, expectedEndDate: true, dailyRateCents: true },
+        select: { startDate: true, expectedEndDate: true, dailyRateCents: true, billingMode: true },
       }),
       prisma.contract.findMany({
         take: 6,
@@ -55,7 +55,7 @@ router.get(
 
     const activeValueCents = activeContracts.reduce((sum, item) => {
       const days = rentalDays(dateToIso(item.startDate), dateToIso(item.expectedEndDate));
-      return sum + days * item.dailyRateCents;
+      return sum + contractTotalCents(item.billingMode, days, item.dailyRateCents);
     }, 0);
 
     res.json({

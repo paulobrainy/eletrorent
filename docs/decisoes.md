@@ -112,7 +112,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Contexto:** Enum `Role` e a contagem em `apps/api/src/routes/employees.ts`.
 - **Decisão:** `ADMIN` gere equipe e dados da loja. `ATTENDANT` opera clientes, motos e contratos. A loja não fica sem um administrador ativo.
 - **Alternativas consideradas:** não há registro no repositório.
-- **Consequências:** Não há papel de cliente. A página pública não usa sessão de funcionário.
+- **Consequências:** Não há papel de cliente. A página pública não usa sessão de funcionário. O papel `GERENTE` e a exclusão de funcionário foram acrescentados depois, na branch `ajustes_gerais`, e estão no ADR-014. Esse acréscimo ainda não foi commitado.
 
 ## Registro de decisão
 
@@ -128,8 +128,28 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-013
 - **Data:** 2026-11-07
-- **Status:** vigente na árvore de trabalho, ainda não commitado
+- **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo está só na branch `ajustes_gerais` e ainda não foi commitada.
 - **Contexto:** A tela de contrato e a página pública passaram a montar o documento em `ContractSheet`. A emissão grava o texto de `contractSheetPlainText`.
-- **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. A frase de roubo, furto ou perda total permanece com o valor literal `R$ 22.000,00`, embora a moto tenha o campo `assetValueCents`.
+- **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. Na branch `ajustes_gerais`, a frase de roubo, furto ou perda total usa `formatBRL` do `assetValueCents` da moto.
 - **Alternativas consideradas:** não há registro no repositório.
-- **Consequências:** Um link emitido com o texto anterior não casa com o documento novo. A página pública recusa a assinatura nesse caso e pede outro link. O detalhe avisa para gerar o link de novo.
+- **Consequências:** Um link emitido com o texto anterior não casa com o documento novo. A página pública pede outro link nesse caso. O detalhe avisa para gerar o link de novo.
+
+## Registro de decisão
+
+- **Identificador:** ADR-014
+- **Data:** 2026-11-07
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Contexto:** A equipe passou a ter o papel `GERENTE`, além de `ADMIN` e `ATTENDANT`.
+- **Decisão:** Administrador vê todos e cria qualquer papel. Gerente vê gerentes e atendentes, não vê administrador e não cria administrador. Atendente vê só o próprio cadastro e não cria acesso. Administrador e gerente excluem funcionário que não abriu contrato, nunca a si mesmos, e nunca o último administrador ativo.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Quem já abriu contrato não é excluído. O acesso dele pode ser desativado.
+
+## Registro de decisão
+
+- **Identificador:** ADR-015
+- **Data:** 2026-11-07
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Contexto:** A locação passou a escolher pacote de horas ou de diárias.
+- **Decisão:** Pacote de horas guarda duração e valor fechado. Pacote de diárias guarda a faixa 1, 2 ou 3 ou mais e o preço de uma diária. Só existe um pacote por faixa. Na diária, o total é dias vezes esse preço. Nas horas, o total é o valor do pacote. O valor da tela só é preenchido depois da escolha do pacote. Na diária, `startTime` e `endTime` recebem a hora local do servidor no momento da criação.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Contrato por horas e por diária compartilham `dailyRateCents`. O significado muda conforme `billingMode`.

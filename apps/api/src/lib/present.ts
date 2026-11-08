@@ -1,5 +1,5 @@
 import type { Customer, OutboundMessage } from "@prisma/client";
-import { contractNumber, rentalDays } from "@veltroni/shared";
+import { contractNumber, contractTotalCents, rentalDays } from "@veltroni/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";
@@ -43,10 +43,14 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     status: contract.status,
     startDate,
     expectedEndDate,
+    billingMode: contract.billingMode,
+    packageName: contract.packageName,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: days * contract.dailyRateCents,
+    totalCents: contractTotalCents(contract.billingMode, days, contract.dailyRateCents),
     notes: contract.notes,
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
@@ -94,10 +98,14 @@ export function presentPublicContract(contract: ContractRecord) {
     expired,
     startDate,
     expectedEndDate,
+    billingMode: contract.billingMode,
+    packageName: contract.packageName,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: days * contract.dailyRateCents,
+    totalCents: contractTotalCents(contract.billingMode, days, contract.dailyRateCents),
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
     address: contract.customer.address,
@@ -111,6 +119,7 @@ export function presentPublicContract(contract: ContractRecord) {
       color: contract.motorcycle.color,
       code: contract.motorcycle.code,
       plate: contract.motorcycle.plate,
+      assetValueCents: contract.motorcycle.assetValueCents,
     },
     signature: contract.signature
       ? {

@@ -2,6 +2,7 @@ import { formatCnpj, formatPhone, storeProfileSchema } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
 type Settings = {
@@ -18,10 +19,10 @@ export function SettingsPage() {
   const [whatsappConfigured, setWhatsappConfigured] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const isAdmin = employee?.role === "ADMIN";
+  const notice = useNotice();
 
   useEffect(() => {
     api<Settings>("/api/settings")
@@ -46,7 +47,7 @@ export function SettingsPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!isAdmin) return;
+    if (!isAdmin || notice.active) return;
     const parsed = storeProfileSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
@@ -54,12 +55,11 @@ export function SettingsPage() {
       return;
     }
     setSaving(true);
-    setSaved(false);
     setError("");
     setFields({});
     try {
       await api("/api/settings", { method: "PUT", body: JSON.stringify(parsed.data) });
-      setSaved(true);
+      notice.open("Os dados foram alterados.");
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -74,10 +74,10 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-5">
+      {notice.dialog}
       <PageHeader title="Configurações" description="Estes dados entram no texto do contrato. O WhatsApp usa credenciais do servidor, não deste formulário." />
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
-        {saved ? <Banner tone="ok">Dados da loja salvos.</Banner> : null}
         {!isAdmin ? <Banner>Somente um administrador altera os dados da loja.</Banner> : null}
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Razão social" error={fields.legalName}><input className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
@@ -87,7 +87,7 @@ export function SettingsPage() {
           <Field label="Endereço" error={fields.address}><input className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
           <Field label="Cidade" error={fields.city}><input className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
         </div>
-        {isAdmin ? <button className="btn-primary" disabled={saving}>{saving ? "Salvando" : "Salvar dados da loja"}</button> : null}
+        {isAdmin ? <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar dados da loja"}</button> : null}
       </form>
       <section className="card p-5">
         <h2 className="font-bold">WhatsApp</h2>

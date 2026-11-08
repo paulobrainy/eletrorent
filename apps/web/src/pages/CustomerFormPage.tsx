@@ -2,6 +2,7 @@ import { customerSchema, formatCpf, formatPhone } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
+import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
 type Customer = {
@@ -28,6 +29,7 @@ export function CustomerFormPage() {
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const notice = useNotice();
 
   useEffect(() => {
     if (!id) return;
@@ -54,6 +56,7 @@ export function CustomerFormPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (notice.active) return;
     const parsed = customerSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
@@ -64,11 +67,12 @@ export function CustomerFormPage() {
     setError("");
     setFields({});
     try {
-      const saved = await api<Customer>(id ? `/api/customers/${id}` : "/api/customers", {
+      await api<Customer>(id ? `/api/customers/${id}` : "/api/customers", {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(parsed.data),
       });
-      navigate(`/clientes/${saved.id}`);
+      if (id) notice.open("Cliente alterado com sucesso.");
+      else notice.open("Cliente cadastrado com sucesso.", { then: () => navigate("/clientes") });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -96,6 +100,7 @@ export function CustomerFormPage() {
 
   return (
     <div>
+      {notice.dialog}
       <PageHeader title={id ? "Cliente" : "Novo cliente"} description="Os dados entram no contrato no momento em que o link de assinatura é gerado." />
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
@@ -124,7 +129,7 @@ export function CustomerFormPage() {
         </Field>
         <p className="text-sm text-ink/70">A CNH pode ficar em branco no cadastro. A cláusula do contrato registra o que estiver preenchido.</p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-primary" disabled={saving}>{saving ? "Salvando" : "Salvar"}</button>
+          <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>
           <Link to="/clientes" className="btn-secondary">Voltar</Link>
           {id && contracts === 0 ? (
             confirmDelete ? (

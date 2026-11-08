@@ -11,6 +11,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MotorcycleFormPage } from "./pages/MotorcycleFormPage";
 import { MotorcyclesPage } from "./pages/MotorcyclesPage";
+import { PackagesPage } from "./pages/PackagesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignPage } from "./pages/SignPage";
 import { TeamPage } from "./pages/TeamPage";
@@ -20,12 +21,6 @@ function RequireAuth() {
   if (!ready) return <Loading full />;
   if (!employee) return <Navigate to="/login" replace />;
   return <Shell />;
-}
-
-function RequireAdmin() {
-  const { employee } = useAuth();
-  if (employee?.role !== "ADMIN") return <Navigate to="/" replace />;
-  return <TeamPage />;
 }
 
 export default function App() {
@@ -43,9 +38,10 @@ export default function App() {
         <Route path="motos/:id" element={<MotorcycleFormPage />} />
         <Route path="contratos" element={<ContractsPage />} />
         <Route path="contratos/novo" element={<ContractFormPage />} />
+        <Route path="pacotes" element={<PackagesPage />} />
         <Route path="contratos/:id" element={<ContractDetailPage />} />
         <Route path="configuracoes" element={<SettingsPage />} />
-        <Route path="equipe" element={<RequireAdmin />} />
+        <Route path="equipe" element={<TeamPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -1,16 +1,17 @@
 # Planejamento
 
-Nenhum prazo ou prioridade foi atribuído pelo repositório. `main` publicada está em `bc4141f`. A branch de trabalho `ajustar_layout_tela_de_contrato` não foi commitada.
+Nenhum prazo ou prioridade foi atribuído pelo repositório. `main` publicada está em `34a6269`. A branch de trabalho `ajustes_gerais` não foi commitada.
 
 ## Ciclo atual
 
 - **Período:** 2026-11-07.
-- **Objetivo:** Ajustar o cartão do contrato ao comprovante pedido, com o nome Veltroni Locações, e os acréscimos pedidos na mesma conversa.
-- **Itens planejados:** TASK-014 a TASK-017 de `docs/backlog.md`.
-- **Entregáveis:** `ContractSheet`, texto congelado correspondente, campo de valor pago da moto, menu Nova Locação, linha Disponíveis na frota.
-- **Critérios de aceite:** o cartão segue o comprovante sem mudar a largura de 600px; o valor pago da moto grava; Nova Locação abre `/contratos/novo` e some da lista de contratos; a frota lista disponíveis abaixo de locadas.
-- **Status:** implementado na árvore de trabalho. Não commitado, não mergeado, não publicado. A frase de perda total ainda não usa `assetValueCents`.
+- **Objetivo:** Popups de confirmação, papéis da equipe, pacotes de locação e o valor da moto na frase de roubo.
+- **Itens planejados:** TASK-018 a TASK-022 de `docs/backlog.md`.
+- **Entregáveis:** `NoticeDialog`, papel `GERENTE`, tela `/pacotes`, período e pacote na nova locação, data com hora no contrato, frase de roubo com `assetValueCents`.
+- **Critérios de aceite:** o popup aparece nas gravações conferidas; cada papel vê só a equipe permitida; o pacote de diária preenche o valor depois de escolhido; o contrato mostra período com hora; a frase de roubo usa o valor pago da moto.
+- **Status:** implementado na árvore de trabalho. Não commitado, não mergeado, não publicado. A hora atual da diária e a frase de roubo não foram abertas no browser depois da alteração.
 
 ## Ciclos anteriores
 
+- **2026-11-07 — Cartão do contrato.** TASK-014 a TASK-017. Depois deste planejamento, o PR #1 foi mergeado em `main` (`34a6269`).
 - **2026-11-07 — Documentação inicial.** Arquitetura, decisões e backlog do código então em `7005b66`, sem feature de produto. Nenhum aceite executado nessa leitura.

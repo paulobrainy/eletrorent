@@ -1,4 +1,4 @@
-import { Bike, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
+import { Bike, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabel } from "@veltroni/shared";
@@ -9,6 +9,7 @@ const baseItems = [
   { to: "/", label: "Painel", icon: LayoutDashboard, end: true },
   { to: "/clientes", label: "Clientes", icon: Users, end: false },
   { to: "/contratos/novo", label: "Nova Locação", icon: FilePlus, end: true },
+  { to: "/pacotes", label: "Pacotes", icon: Clock, end: false },
   { to: "/motos", label: "Motos", icon: Bike, end: false },
   { to: "/contratos", label: "Contratos", icon: FileText, end: false },
 ];
@@ -27,7 +28,7 @@ export function Shell() {
 
   const items = [
     ...baseItems,
-    ...(employee.role === "ADMIN" ? [{ to: "/equipe", label: "Equipe", icon: UserCog, end: false }] : []),
+    { to: "/equipe", label: "Equipe", icon: UserCog, end: false },
     { to: "/configuracoes", label: "Configurações", icon: Settings, end: false },
   ];
 
