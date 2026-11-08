@@ -1,3 +1,4 @@
+import { contractStatusLabel, type ContractStatus } from "@veltroni/shared";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -47,6 +48,24 @@ export function EmptyState({ title, text, action }: { title: string; text: strin
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink/70">{text}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
+  );
+}
+
+const contractFarol: Record<ContractStatus, { chip: string; lamp: string }> = {
+  DRAFT: { chip: "bg-yellow-100 text-yellow-950", lamp: "bg-yellow-400" },
+  AWAITING_SIGNATURE: { chip: "bg-amber-100 text-amber-950", lamp: "bg-amber-500" },
+  ACTIVE: { chip: "bg-green-100 text-green-950", lamp: "bg-green-600" },
+  COMPLETED: { chip: "bg-emerald-100 text-emerald-950", lamp: "bg-emerald-600" },
+  CANCELLED: { chip: "bg-red-100 text-red-900", lamp: "bg-red-600" },
+};
+
+export function ContractStatusPill({ status }: { status: ContractStatus }) {
+  const tone = contractFarol[status];
+  return (
+    <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ${tone.chip}`}>
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone.lamp}`} aria-hidden="true" />
+      {contractStatusLabel[status]}
+    </span>
   );
 }
 

@@ -24,12 +24,37 @@ export const employeeSchema = z.object({
   role: z.enum(["ADMIN", "GERENTE", "ATTENDANT"]),
 });
 
-export const employeeUpdateSchema = z.object({
-  name: z.string().trim().min(3).max(120),
-  role: z.enum(["ADMIN", "GERENTE", "ATTENDANT"]),
-  active: z.boolean(),
-  password: passwordSchema.optional().or(z.literal("")),
-});
+export const employeeUpdateSchema = z
+  .object({
+    name: z.string().trim().min(3).max(120),
+    role: z.enum(["ADMIN", "GERENTE", "ATTENDANT"]),
+    active: z.boolean(),
+    currentPassword: z.string().max(72).optional().or(z.literal("")),
+    password: z.string().max(72).optional().or(z.literal("")),
+    passwordConfirmation: z.string().max(72).optional().or(z.literal("")),
+  })
+  .superRefine((value, ctx) => {
+    const current = value.currentPassword ?? "";
+    const next = value.password ?? "";
+    const confirmation = value.passwordConfirmation ?? "";
+    if (!current && !next && !confirmation) return;
+    if (!current) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["currentPassword"], message: "Informe a senha atual" });
+    }
+    const parsed = passwordSchema.safeParse(next);
+    if (!parsed.success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["password"],
+        message: parsed.error.issues[0]?.message ?? "Senha inválida",
+      });
+    }
+    if (!confirmation) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["passwordConfirmation"], message: "Repita a nova senha" });
+    } else if (next !== confirmation) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["passwordConfirmation"], message: "A confirmação não confere com a nova senha" });
+    }
+  });
 
 export const customerSchema = z.object({
   name: z.string().trim().min(3, "Informe o nome").max(120),

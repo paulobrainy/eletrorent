@@ -8,6 +8,7 @@ import { ContractsPage } from "./pages/ContractsPage";
 import { CustomerFormPage } from "./pages/CustomerFormPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DashboardsPage } from "./pages/DashboardsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MotorcycleFormPage } from "./pages/MotorcycleFormPage";
 import { MotorcyclesPage } from "./pages/MotorcyclesPage";
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/assinatura/:token" element={<SignPage />} />
       <Route element={<RequireAuth />}>
         <Route index element={<DashboardPage />} />
+        <Route path="dashboards" element={<DashboardsPage />} />
         <Route path="clientes" element={<CustomersPage />} />
         <Route path="clientes/novo" element={<CustomerFormPage />} />
         <Route path="clientes/:id" element={<CustomerFormPage />} />

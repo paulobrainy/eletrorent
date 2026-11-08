@@ -27,6 +27,10 @@ export const messageStatusLabel = {
   NOT_CONFIGURED: "Não configurado",
 } as const;
 
+export const SIGNATURE_WINDOW_MINUTES = 10;
+
+export const signatureTimeoutReason = `O tempo de ${SIGNATURE_WINDOW_MINUTES} minutos para assinatura expirou e o contrato não foi assinado.`;
+
 export type ContractStatus = keyof typeof contractStatusLabel;
 export type MotorcycleStatus = keyof typeof motorcycleStatusLabel;
 export type Role = keyof typeof roleLabel;

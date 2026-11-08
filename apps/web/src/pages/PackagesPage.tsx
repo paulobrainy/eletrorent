@@ -1,5 +1,7 @@
 import { formatBRL, maskBRLInput, reaisToCents, rentalPackageSchema } from "@veltroni/shared";
+import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, EmptyState, Field, Loading, PageHeader } from "../components/ui";
@@ -16,6 +18,8 @@ export function PackagesPage() {
   const [items, setItems] = useState<Package[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Package | null>(null);
+  const [removing, setRemoving] = useState<Package | null>(null);
   const notice = useNotice();
 
   async function reload() {
@@ -45,41 +49,135 @@ export function PackagesPage() {
       {items.length === 0 ? (
         <EmptyState title="Nenhum pacote" text="Cadastre o nome, o tipo e o valor. Para diária, escolha a faixa de 1, 2 ou 3 ou mais." />
       ) : (
-        <div className="space-y-4">
-          {items.map((item) => (
-            <PackageForm
-              key={item.id}
-              title={item.name}
-              submitLabel="Salvar alterações"
-              success="Pacote alterado com sucesso."
-              item={item}
-              onSaved={reload}
-              onDeleted={async () => {
-                await reload();
-                notice.open("Pacote excluído com sucesso.");
-              }}
-            />
-          ))}
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-ink/10 text-xs uppercase tracking-wider text-ink/50">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Pacote</th>
+                <th className="px-5 py-3 font-semibold">Tipo</th>
+                <th className="px-5 py-3 font-semibold">Detalhe</th>
+                <th className="px-5 py-3 font-semibold">Valor</th>
+                <th className="px-5 py-3 text-right font-semibold">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id} className="border-b border-ink/5 last:border-0">
+                  <td className="px-5 py-4 font-semibold">{item.name}</td>
+                  <td className="px-5 py-4">{item.kind === "HOURS" ? "Horas" : "Diárias"}</td>
+                  <td className="px-5 py-4">{item.kind === "HOURS" ? `${item.hours}h` : bracketLabel[item.dayBracket ?? 0] ?? "—"}</td>
+                  <td className="px-5 py-4">{formatBRL(item.priceCents)}</td>
+                  <td className="px-5 py-4">
+                    <div className="flex justify-end gap-2">
+                      <button type="button" className="grid h-9 w-9 place-items-center rounded-xl bg-green-100 text-green-700 hover:bg-green-200" aria-label={`Editar ${item.name}`} onClick={() => setEditing(item)}>
+                        <Pencil size={16} />
+                      </button>
+                      <button type="button" className="grid h-9 w-9 place-items-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200" aria-label={`Excluir ${item.name}`} onClick={() => setRemoving(item)}>
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+      {editing ? (
+        <PackageDialog
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await reload();
+            notice.open("Pacote alterado com sucesso.");
+          }}
+        />
+      ) : null}
+      {removing ? (
+        <DeleteDialog
+          item={removing}
+          onClose={() => setRemoving(null)}
+          onDeleted={async () => {
+            setRemoving(null);
+            await reload();
+            notice.open("Pacote excluído com sucesso.");
+          }}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function PackageDialog({ item, onClose, onSaved }: { item: Package; onClose: () => void; onSaved: () => Promise<void> }) {
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="package-dialog-title" className="card w-full max-w-2xl p-6">
+        <PackageForm
+          title="Editar pacote"
+          titleId="package-dialog-title"
+          submitLabel="Salvar alterações"
+          success=""
+          item={item}
+          onSaved={onSaved}
+          onCancel={onClose}
+        />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function DeleteDialog({ item, onClose, onDeleted }: { item: Package; onClose: () => void; onDeleted: () => Promise<void> }) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function remove() {
+    setSaving(true);
+    setError("");
+    try {
+      await api(`/api/packages/${item.id}`, { method: "DELETE" });
+      await onDeleted();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível excluir.");
+      setSaving(false);
+    }
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="package-delete-title" className="card w-full max-w-sm p-6">
+        <h2 id="package-delete-title" className="text-lg font-bold">Excluir pacote</h2>
+        <p className="mt-2 text-sm leading-6 text-ink/70">Excluir {item.name}? Essa ação não pode ser desfeita.</p>
+        {error ? <div className="mt-3"><Banner tone="error">{error}</Banner></div> : null}
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={saving} onClick={onClose}>Cancelar</button>
+          <button type="button" className="inline-flex h-11 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={saving} onClick={() => void remove()}>
+            {saving ? "Excluindo" : "Excluir"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
 function PackageForm({
   title,
+  titleId,
   submitLabel,
   success,
   item,
   onSaved,
-  onDeleted,
+  onCancel,
 }: {
   title: string;
+  titleId?: string;
   submitLabel: string;
   success: string;
   item?: Package;
   onSaved: () => Promise<void>;
-  onDeleted?: () => Promise<void>;
+  onCancel?: () => void;
 }) {
   const [name, setName] = useState(item?.name ?? "");
   const [kind, setKind] = useState<"HOURS" | "DAILY">(item?.kind ?? "HOURS");
@@ -89,11 +187,11 @@ function PackageForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const notice = useNotice();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    event.stopPropagation();
     if (notice.active) return;
     const parsed = rentalPackageSchema.safeParse({
       name,
@@ -123,7 +221,7 @@ function PackageForm({
         setPrice("");
       }
       await onSaved();
-      notice.open(success);
+      if (success) notice.open(success);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -134,23 +232,10 @@ function PackageForm({
     }
   }
 
-  async function remove() {
-    if (!item || notice.active) return;
-    setSaving(true);
-    setError("");
-    try {
-      await api(`/api/packages/${item.id}`, { method: "DELETE" });
-      await onDeleted?.();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível excluir.");
-      setSaving(false);
-    }
-  }
-
   return (
-    <form onSubmit={onSubmit} className="card space-y-4 p-5">
+    <form onSubmit={onSubmit} className={item ? "space-y-4" : "card space-y-4 p-5"}>
       {notice.dialog}
-      <h2 className="font-bold">{title}</h2>
+      <h2 id={titleId} className={item ? "text-lg font-bold" : "font-bold"}>{title}</h2>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Nome do pacote" error={fields.name}>
@@ -180,15 +265,9 @@ function PackageForm({
         </Field>
       </div>
       {kind === "DAILY" ? <p className="text-sm text-ink/70">Este valor é o preço de uma diária quando a locação cai nesta faixa.</p> : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {onCancel ? <button type="button" className="btn-secondary" disabled={saving || notice.active} onClick={onCancel}>Cancelar</button> : null}
         <button className={item ? "btn-secondary" : "btn-primary"} disabled={saving || notice.active}>{saving ? "Salvando" : submitLabel}</button>
-        {item ? (
-          confirmDelete ? (
-            <button type="button" className="btn-secondary" disabled={saving || notice.active} onClick={() => void remove()}>Confirmar exclusão</button>
-          ) : (
-            <button type="button" className="btn-secondary" onClick={() => setConfirmDelete(true)}>Excluir</button>
-          )
-        ) : null}
       </div>
     </form>
   );

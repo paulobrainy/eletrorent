@@ -1,12 +1,12 @@
 import {
   contractEquipmentName,
   contractSheetMatchesSnapshot,
-  contractStatusLabel,
   formatBRL,
   formatDateAtTime,
   formatDateBR,
   formatDateTimeBR,
   rentalPackageLabel,
+  SIGNATURE_WINDOW_MINUTES,
   formatPhone,
   messageStatusLabel,
   type ContractSheetData,
@@ -18,7 +18,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractSheet } from "../components/ContractSheet";
 import { useNotice } from "../components/NoticeDialog";
-import { Banner, Loading, PageHeader, StatusPill } from "../components/ui";
+import { Banner, ContractStatusPill, Loading, PageHeader, StatusPill } from "../components/ui";
 
 type Delivery = { status: MessageStatus; error: string | null } | null;
 
@@ -46,6 +46,7 @@ type Contract = {
   contentHash: string | null;
   signingUrl: string | null;
   tokenExpiresAt: string | null;
+  signatureDueAt: string | null;
   signedAt: string | null;
   completedAt: string | null;
   cancelReason: string | null;
@@ -181,7 +182,7 @@ export function ContractDetailPage() {
         eyebrow={contract.code}
         title={contract.customer.name}
         description={`${contract.motorcycle.code} · ${contract.motorcycle.brand} ${contract.motorcycle.model}`}
-        action={<StatusPill value={contract.status} label={contractStatusLabel[contract.status]} />}
+        action={<ContractStatusPill status={contract.status} />}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       {late ? <Banner>A devolução prevista era {formatDateBR(contract.expectedEndDate)}. Nenhuma diária extra foi lançada automaticamente.</Banner> : null}
@@ -212,12 +213,17 @@ export function ContractDetailPage() {
         {contract.contentHash ? <p className="break-all text-xs text-ink/50">SHA-256 {contract.contentHash}</p> : null}
       </section>
 
-      {contract.signingUrl ? (
+      {contract.status === "AWAITING_SIGNATURE" && contract.signingUrl ? (
         <section className="card space-y-3 p-5">
           <h2 className="font-bold">Link de assinatura</h2>
           <input className="field" readOnly value={contract.signingUrl} onFocus={(event) => event.currentTarget.select()} />
           <p className="text-sm text-ink/70">
-            {contract.tokenExpiresAt ? `Disponível até ${formatDateTimeBR(contract.tokenExpiresAt)}.` : null} Gerar outro link invalida o anterior.
+            {contract.signatureDueAt
+              ? `O cliente tem ${SIGNATURE_WINDOW_MINUTES} minutos para assinar, até ${formatDateTimeBR(contract.signatureDueAt)}. Se esse tempo acabar sem assinatura, o contrato é cancelado e a moto volta a ficar disponível.`
+              : contract.tokenExpiresAt
+                ? `Disponível até ${formatDateTimeBR(contract.tokenExpiresAt)}.`
+                : null}{" "}
+            Gerar outro link invalida o anterior.
           </p>
           <button type="button" className="btn-secondary" onClick={() => void copyLink()}>{copied ? "Link copiado" : "Copiar link"}</button>
         </section>

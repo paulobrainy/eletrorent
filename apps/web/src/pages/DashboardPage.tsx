@@ -1,8 +1,8 @@
-import { formatBRL, contractStatusLabel, type ContractStatus } from "@veltroni/shared";
+import { formatBRL, type ContractStatus } from "@veltroni/shared";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
-import { Banner, Loading, PageHeader, PrimaryLink, StatusPill } from "../components/ui";
+import { Banner, ContractStatusPill, Loading, PageHeader, PrimaryLink } from "../components/ui";
 
 type Dashboard = {
   motorcycles: { available: number; reserved: number; rented: number; maintenance: number; inactive: number; total: number };
@@ -60,13 +60,13 @@ export function DashboardPage() {
       <section className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-            <h2 className="font-bold">Contratos recentes</h2>
+            <h2 className="font-bold">Contratos ativos</h2>
             <Link to="/contratos" className="text-sm font-semibold text-forest">
               Ver todos
             </Link>
           </div>
           {data.recent.length === 0 ? (
-            <p className="px-5 py-10 text-sm text-ink/70">Nenhuma locação registrada ainda.</p>
+            <p className="px-5 py-10 text-sm text-ink/70">Nenhum contrato ativo no momento.</p>
           ) : (
             <ul>
               {data.recent.map((item) => (
@@ -78,7 +78,7 @@ export function DashboardPage() {
                         {item.customerName} · {item.motorcycle}
                       </span>
                     </span>
-                    <StatusPill value={item.status} label={contractStatusLabel[item.status]} />
+                    <ContractStatusPill status={item.status} />
                   </Link>
                 </li>
               ))}

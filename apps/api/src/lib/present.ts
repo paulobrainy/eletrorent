@@ -60,6 +60,7 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     contentHash: contract.contentHash,
     signingUrl: contract.publicToken ? signingUrl(contract.publicToken) : null,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
+    signatureDueAt: contract.signatureDueAt?.toISOString() ?? null,
     signedAt: contract.signedAt?.toISOString() ?? null,
     completedAt: contract.completedAt?.toISOString() ?? null,
     cancelledAt: contract.cancelledAt?.toISOString() ?? null,
@@ -111,6 +112,12 @@ export function presentPublicContract(contract: ContractRecord) {
     address: contract.customer.address,
     terms: contract.termsSnapshot,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
+    signatureDueAt: contract.signatureDueAt?.toISOString() ?? null,
+    signatureSecondsLeft:
+      contract.status === "AWAITING_SIGNATURE" && contract.signatureDueAt
+        ? Math.max(0, Math.ceil((contract.signatureDueAt.getTime() - Date.now()) / 1000))
+        : null,
+    cancelReason: contract.status === "CANCELLED" ? contract.cancelReason : null,
     signedAt: contract.signedAt?.toISOString() ?? null,
     motorcycle: {
       brand: contract.motorcycle.brand,

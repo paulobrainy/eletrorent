@@ -1,4 +1,4 @@
-import { Bike, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
+import { BarChart3, Bike, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabel } from "@veltroni/shared";
@@ -7,6 +7,7 @@ import { BrandLockup } from "./BrandLockup";
 
 const baseItems = [
   { to: "/", label: "Painel", icon: LayoutDashboard, end: true },
+  { to: "/dashboards", label: "Dashboards", icon: BarChart3, end: false },
   { to: "/clientes", label: "Clientes", icon: Users, end: false },
   { to: "/contratos/novo", label: "Nova Locação", icon: FilePlus, end: true },
   { to: "/pacotes", label: "Pacotes", icon: Clock, end: false },

@@ -292,7 +292,7 @@ export function ContractFormPage() {
               </Field>
             </>
           ) : null}
-          <Field label="Valor (R$)" error={fields.dailyRateCents}>
+          <Field label={billingMode === "HOURS" ? "Valor Pacote (R$)" : billingMode === "DAILY" ? "Valor Diária (R$)" : "Valor (R$)"} error={fields.dailyRateCents}>
             <input className="field" value={dailyRate} onChange={(event) => setDailyRate(event.target.value)} />
           </Field>
           <Field label="Caução (R$)" error={fields.depositCents}>

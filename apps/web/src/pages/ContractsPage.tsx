@@ -2,7 +2,7 @@ import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } fro
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { EmptyState, Loading, PageHeader, StatusPill } from "../components/ui";
+import { ContractStatusPill, EmptyState, Loading, PageHeader } from "../components/ui";
 
 type Item = {
   id: string;
@@ -79,7 +79,7 @@ export function ContractsPage() {
                   <td className="px-5 py-4">{item.motorcycle.code} · {item.motorcycle.model}</td>
                   <td className="px-5 py-4">{formatDateBR(item.startDate)} – {formatDateBR(item.expectedEndDate)}</td>
                   <td className="px-5 py-4">{formatBRL(item.totalCents)}</td>
-                  <td className="px-5 py-4"><StatusPill value={item.status} label={contractStatusLabel[item.status]} /></td>
+                  <td className="px-5 py-4"><ContractStatusPill status={item.status} /></td>
                 </tr>
               ))}
             </tbody>

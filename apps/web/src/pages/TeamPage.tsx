@@ -1,5 +1,6 @@
-import { employeeSchema, employeeUpdateSchema, passwordSchema, roleLabel, type Role } from "@veltroni/shared";
+import { employeeSchema, employeeUpdateSchema, roleLabel, type Role } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -125,7 +126,30 @@ function OwnAccess({ employee }: { employee: Employee }) {
         <StatusPill value={employee.active ? "ACTIVE" : "INACTIVE"} label={employee.active ? "Ativo" : "Desativado"} />
       </div>
       <p className="text-sm">{roleLabel[employee.role]}</p>
+      <PasswordChange employee={employee} />
     </section>
+  );
+}
+
+function PasswordChange({ employee }: { employee: Employee }) {
+  const [open, setOpen] = useState(false);
+  const notice = useNotice();
+
+  return (
+    <>
+      <button type="button" className="btn-secondary" disabled={notice.active} onClick={() => setOpen(true)}>Alterar senha</button>
+      {notice.dialog}
+      {open ? (
+        <PasswordDialog
+          employee={employee}
+          onClose={() => setOpen(false)}
+          onChanged={() => {
+            setOpen(false);
+            notice.open("Senha alterada com sucesso.");
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -135,7 +159,6 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
   const [name, setName] = useState(employee.name);
   const [role, setRole] = useState(employee.role);
   const [active, setActive] = useState(employee.active);
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -146,14 +169,7 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (notice.active) return;
-    if (password) {
-      const passwordCheck = passwordSchema.safeParse(password);
-      if (!passwordCheck.success) {
-        setFields({ password: passwordCheck.error.issues[0]?.message ?? "Senha inválida" });
-        return;
-      }
-    }
-    const parsed = employeeUpdateSchema.safeParse({ name, role, active, password });
+    const parsed = employeeUpdateSchema.safeParse({ name, role, active, currentPassword: "", password: "", passwordConfirmation: "" });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
       setError("Verifique os campos.");
@@ -163,12 +179,14 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
     setError("");
     try {
       await api(`/api/employees/${employee.id}`, { method: "PATCH", body: JSON.stringify(parsed.data) });
-      setPassword("");
       const signedOut = me?.id === employee.id && !active;
       if (!signedOut) await onSaved();
       notice.open("Usuário alterado com sucesso.", signedOut ? { then: () => { void logout().then(() => navigate("/login")); } } : undefined);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível salvar.");
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setFields(err.fields ?? {});
+      } else setError("Não foi possível salvar.");
     } finally {
       setSaving(false);
     }
@@ -189,8 +207,8 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
   }
 
   return (
+    <>
     <form onSubmit={onSubmit} className="card space-y-4 p-5">
-      {notice.dialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-bold">{employee.email}</h2>
@@ -208,7 +226,6 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
             ))}
           </select>
         </Field>
-        <Field label="Nova senha" error={fields.password}><input className="field" type="password" value={password} placeholder="Em branco mantém a atual" onChange={(event) => setPassword(event.target.value)} /></Field>
         <label className="mt-7 flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
           Acesso ativo
@@ -216,6 +233,7 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
       </div>
       <div className="flex flex-wrap gap-2">
         <button className="btn-secondary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar alterações"}</button>
+        <PasswordChange employee={employee} />
         {canDelete ? (
           confirmDelete ? (
             <button type="button" className="btn-secondary" disabled={saving || notice.active} onClick={() => void remove()}>Confirmar exclusão</button>
@@ -225,5 +243,89 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
         ) : null}
       </div>
     </form>
+    {notice.dialog}
+    </>
+  );
+}
+
+function PasswordDialog({
+  employee,
+  onClose,
+  onChanged,
+}: {
+  employee: Employee;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    const parsed = employeeUpdateSchema.safeParse({
+      name: employee.name,
+      role: employee.role,
+      active: employee.active,
+      currentPassword,
+      password,
+      passwordConfirmation,
+    });
+    if (!parsed.success) {
+      setFields(zodFields(parsed.error.issues));
+      setError("Verifique os campos.");
+      return;
+    }
+    if (!parsed.data.password) {
+      setFields({
+        currentPassword: "Informe a senha atual",
+        password: "Informe a nova senha",
+        passwordConfirmation: "Repita a nova senha",
+      });
+      setError("Verifique os campos.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await api(`/api/employees/${employee.id}`, { method: "PATCH", body: JSON.stringify(parsed.data) });
+      onChanged();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setFields(err.fields ?? {});
+      } else setError("Não foi possível alterar a senha.");
+      setSaving(false);
+    }
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="password-dialog-title" className="card w-full max-w-md space-y-4 p-6">
+        <div>
+          <h2 id="password-dialog-title" className="text-lg font-bold text-ink">Alterar senha</h2>
+          <p className="mt-2 text-sm leading-6 text-ink/70">Informe a senha atual de {employee.name} e, em seguida, a nova senha duas vezes.</p>
+        </div>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <Field label="1. Senha atual" error={fields.currentPassword}>
+          <input className="field" type="password" autoComplete="current-password" autoFocus value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+        </Field>
+        <Field label="2. Nova senha" error={fields.password}>
+          <input className="field" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        </Field>
+        <Field label="3. Repetir a nova senha" error={fields.passwordConfirmation}>
+          <input className="field" type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={saving} onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={saving}>{saving ? "Salvando" : "Alterar senha"}</button>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }

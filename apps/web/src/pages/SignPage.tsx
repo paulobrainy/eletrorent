@@ -1,5 +1,5 @@
-import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, formatDateAtTime, rentalPackageLabel, signatureSchema, type ContractSheetData } from "@veltroni/shared";
-import { FormEvent, useEffect, useState } from "react";
+import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@veltroni/shared";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
 import { BrandLockup } from "../components/BrandLockup";
@@ -27,6 +27,9 @@ type PublicContract = {
   address: string | null;
   terms: string | null;
   tokenExpiresAt: string | null;
+  signatureDueAt: string | null;
+  signatureSecondsLeft: number | null;
+  cancelReason: string | null;
   signedAt: string | null;
   motorcycle: { brand: string; model: string; code: string; assetValueCents: number };
   signature: { signerName: string; signedAt: string; signaturePng: string } | null;
@@ -46,15 +49,34 @@ export function SignPage() {
   const [saving, setSaving] = useState(false);
   const notice = useNotice();
 
+  const reloading = useRef(false);
+
+  async function reload() {
+    if (reloading.current) return null;
+    reloading.current = true;
+    try {
+      const data = await api<PublicContract>(`/api/public/contracts/${token}`);
+      setContract(data);
+      setName((current) => current || data.lesseeName || "");
+      return data;
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Contrato não encontrado.");
+      return null;
+    } finally {
+      reloading.current = false;
+    }
+  }
+
   useEffect(() => {
-    api<PublicContract>(`/api/public/contracts/${token}`)
-      .then((data) => {
-        setContract(data);
-        setName(data.lesseeName ?? "");
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Contrato não encontrado."))
-      .finally(() => setLoading(false));
+    void reload().finally(() => setLoading(false));
   }, [token]);
+
+  async function onWindowElapsed() {
+    const data = await reload();
+    if (data?.status === "AWAITING_SIGNATURE" && (data.signatureSecondsLeft ?? 0) <= 0) {
+      window.setTimeout(() => void reload(), 1000);
+    }
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -88,6 +110,7 @@ export function SignPage() {
       if (err instanceof ApiError) {
         setError(err.message);
         setFields(err.fields ?? {});
+        if (err.code === "SIGNATURE_WINDOW_EXPIRED") void reload();
       } else setError("Não foi possível registrar a assinatura.");
     } finally {
       setSaving(false);
@@ -108,7 +131,12 @@ export function SignPage() {
         {!loading && error && !contract ? <Banner tone="error">{error}</Banner> : null}
         {contract ? (
           <>
-            {contract.status === "CANCELLED" ? <Banner>Este contrato foi cancelado pela loja.</Banner> : null}
+            {contract.status === "CANCELLED" ? (
+              <Banner tone="error">{contract.cancelReason || "Este contrato foi cancelado pela loja."}</Banner>
+            ) : null}
+            {contract.status === "AWAITING_SIGNATURE" && !contract.expired && !sheetStale(contract) && contract.signatureSecondsLeft != null ? (
+              <SignatureCountdown secondsLeft={contract.signatureSecondsLeft} onElapsed={() => void onWindowElapsed()} />
+            ) : null}
             {contract.expired && contract.status === "AWAITING_SIGNATURE" ? <Banner tone="error">Este link expirou. Peça um novo link à loja.</Banner> : null}
             {contract.status === "AWAITING_SIGNATURE" && sheetStale(contract) ? <Banner tone="error">Este link foi gerado com o texto anterior do contrato. Peça um novo link à loja.</Banner> : null}
             {contract.signature || contract.signedAt ? <Banner tone="ok">Contrato Assinado</Banner> : null}
@@ -153,6 +181,43 @@ export function SignPage() {
           </>
         ) : null}
       </main>
+    </div>
+  );
+}
+
+function SignatureCountdown({ secondsLeft, onElapsed }: { secondsLeft: number; onElapsed: () => void }) {
+  const [remaining, setRemaining] = useState(secondsLeft);
+  const onElapsedRef = useRef(onElapsed);
+  onElapsedRef.current = onElapsed;
+
+  useEffect(() => {
+    const endsAt = Date.now() + secondsLeft * 1000;
+    let fired = false;
+    const tick = () => {
+      const next = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setRemaining(next);
+      if (next <= 0 && !fired) {
+        fired = true;
+        onElapsedRef.current();
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [secondsLeft]);
+
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+  const urgent = remaining <= 60;
+  return (
+    <div className={`sticky top-0 z-10 rounded-2xl border px-4 py-4 text-center ${urgent ? "border-red-200 bg-red-50 text-red-950" : "border-amber-200 bg-amber-50 text-amber-950"}`}>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em]">Tempo para assinar</p>
+      <p className="mt-1 text-4xl font-bold tabular-nums" aria-live="polite">
+        {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
+      </p>
+      <p className="mt-2 text-sm leading-6">
+        O prazo de {SIGNATURE_WINDOW_MINUTES} minutos começou quando a loja gerou este link. Se ele acabar sem assinatura, o contrato é cancelado e a moto é liberada.
+      </p>
     </div>
   );
 }

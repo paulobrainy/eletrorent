@@ -1,6 +1,18 @@
 # Arquitetura
 
-Descrição do comportamento no código em 2026-11-07. `main` publicada está em `34a6269` (merge do PR #1). A branch de trabalho `ajustes_gerais` aponta para o mesmo commit e tem alterações não commitadas. O texto abaixo descreve essa árvore de trabalho. Presença no código não significa aceite formal nem deploy.
+`main` publicada está em `534baee` (merge do PR #2). A branch de trabalho `ajustes_gerais_2` aponta para esse commit e tem alterações não commitadas. A seção "Acréscimos de 2026-11-08" descreve essa diferença. O restante deste arquivo é a leitura de 2026-11-07 e não foi reescrito nesta sessão. Presença no código não significa aceite formal nem deploy.
+
+## Acréscimos de 2026-11-08
+
+Na branch `ajustes_gerais_2`, sem commit e sem merge:
+
+- O status do contrato na lista, no detalhe e nos contratos ativos do painel usa farol: amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada.
+- O painel lista só contratos `ACTIVE`. A consulta do painel deixou de abrir várias contagens em paralelo e repete uma vez se a conexão com o Postgres cair (`P1001` ou `P1017`).
+- A emissão do link grava `signatureDueAt` para dez minutos depois. A página pública mostra o cronômetro. Se o prazo acaba sem assinatura, o contrato é cancelado com o motivo de tempo expirado, o token público permanece e a moto `RESERVED` volta a `AVAILABLE` quando nenhum outro contrato aberto a segura. Um link antigo, com `signatureDueAt` nulo, não entra nessa regra. A migração `20261108003000_signature_due_at` foi aplicada no Postgres local `127.0.0.1:5433`.
+- `GET /api/reports` e a tela `/dashboards` agregam contratos pela data de retirada. O filtro padrão "Faturados" soma `ACTIVE` e `COMPLETED`. A tela também separa horas e diárias, modelo, cliente, pacote e desenha o faturamento por dia, mês ou ano.
+- Na nova locação, o rótulo do valor é "Valor Pacote (R$)" nas horas e "Valor Diária (R$)" na diária.
+- A troca de senha pede a senha atual daquele acesso e a nova senha duas vezes, num popup. Administrador, gerente e atendente podem trocar a própria senha. Atendente não altera papel nem situação do acesso.
+- A lista de pacotes é uma tabela. Editar abre um popup. Excluir pede confirmação.
 
 ## Visão geral
 

@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-08 — Ajustes gerais 2
+
+- **Objetivo:** Farol de status, prazo de assinatura, relatórios, senha, pacotes e o painel.
+- **Alterações realizadas:** Branch `ajustes_gerais_2`, sem commit, a partir de `main` (`534baee`). Farol nas telas de contrato e no painel. Prazo de 10 minutos com cancelamento e liberação da moto. Tela `/dashboards` e `GET /api/reports`, com gráfico de área. Popup de senha para todos os papéis. Pacotes em tabela, com edição em popup. Painel só com contratos ativos. Rótulos de valor na nova locação. Consulta do painel em uma conexão, com uma nova tentativa se o banco cair. Migração `20261108003000_signature_due_at`.
+- **Validações executadas:** `npm run typecheck` passou nas alterações de código desta sessão. O encerramento não mudou código e não rodou o typecheck de novo. `prisma migrate deploy` aplicou a migração nova no Postgres local. `prisma generate` falhou com `EPERM` no engine. No browser: farol da lista, cronômetro e cancelamento de prazo encurtado, rótulos da nova locação, painel depois do erro de banco, popup de senha, Dashboards com filtros e gráfico, contratos ativos e edição de pacote cancelada sem gravar.
+- **Resultados:** O comportamento conferido está na árvore de trabalho. Um atendente temporário foi criado para a prova da senha e excluído pela tela. O contrato do teste de prazo voltou ao estado anterior.
+- **Pendências:** Commit e PR não foram feitos. A confirmação de exclusão de pacote não foi clicada. A falha `P1001` do painel não foi reproduzida depois do ajuste.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-07 — Ajustes gerais
 
 - **Objetivo:** Popup de OK, papéis da equipe, pacotes de horas e de diárias, horário da diária e valor da moto na frase de roubo.

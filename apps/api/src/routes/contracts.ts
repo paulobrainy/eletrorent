@@ -12,6 +12,7 @@ import {
   contractInclude,
   contractPreview,
   createContract,
+  expireUnsignedContracts,
   issueContract,
   sendContractWhatsapp,
 } from "../services/contracts";
@@ -27,6 +28,7 @@ const issueSchema = z.object({
 router.get(
   "/",
   asyncHandler(async (req, res) => {
+    await expireUnsignedContracts();
     const status = String(req.query.status ?? "").trim();
     const allowed = ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE", "COMPLETED", "CANCELLED"];
     const items = await prisma.contract.findMany({
@@ -75,6 +77,7 @@ router.post(
 router.get(
   "/:id",
   asyncHandler(async (req, res) => {
+    await expireUnsignedContracts();
     const contract = await prisma.contract.findUnique({
       where: { id: req.params.id },
       include: contractInclude,

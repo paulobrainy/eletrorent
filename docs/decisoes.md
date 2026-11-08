@@ -153,3 +153,43 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Decisão:** Pacote de horas guarda duração e valor fechado. Pacote de diárias guarda a faixa 1, 2 ou 3 ou mais e o preço de uma diária. Só existe um pacote por faixa. Na diária, o total é dias vezes esse preço. Nas horas, o total é o valor do pacote. O valor da tela só é preenchido depois da escolha do pacote. Na diária, `startTime` e `endTime` recebem a hora local do servidor no momento da criação.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Contrato por horas e por diária compartilham `dailyRateCents`. O significado muda conforme `billingMode`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-016
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Contexto:** O link de assinatura passou a ter um prazo curto, separado de `tokenExpiresAt`.
+- **Decisão:** Na emissão, `signatureDueAt` fica dez minutos à frente. Sem assinatura nesse prazo, o contrato vai para `CANCELLED` com o motivo "O tempo de 10 minutos para assinatura expirou e o contrato não foi assinado." O token público permanece. A moto reservada volta a disponível se nenhum outro contrato aberto a segura.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Um link emitido antes desta coluna, com `signatureDueAt` nulo, não é cancelado por esse prazo. Gerar outro link reinicia os dez minutos.
+
+## Registro de decisão
+
+- **Identificador:** ADR-017
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Contexto:** A lista de contratos, o detalhe e o painel mostram o status do contrato.
+- **Decisão:** O farol usa amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada. O painel lista somente contratos `ACTIVE`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Motos, equipe e mensagens de WhatsApp continuam com a pílula anterior.
+
+## Registro de decisão
+
+- **Identificador:** ADR-018
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Contexto:** A alteração de senha na equipe era um campo opcional, sem a senha atual.
+- **Decisão:** A troca abre um popup e exige a senha atual daquele acesso mais a nova senha repetida. Qualquer papel pode trocar a própria senha. Atendente não altera papel nem acesso ativo.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Senha atual incorreta responde 422 e não grava hash novo. Campos em branco no cartão de dados não trocam a senha.
+
+## Registro de decisão
+
+- **Identificador:** ADR-019
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Contexto:** A loja passou a ter uma tela de relatórios além do painel operacional.
+- **Decisão:** `GET /api/reports` e `/dashboards` filtram pela data de retirada. "Faturados" soma contratos `ACTIVE` e `COMPLETED`. Caução não entra nessa soma. O gráfico agrupa o mesmo recorte por dia, mês ou ano.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Rascunho, aguardando assinatura e cancelada só entram no valor principal quando o filtro de situação muda.
