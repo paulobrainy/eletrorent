@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-08 — Site institucional
+
+- **Objetivo:** Criar o site público da Veltroni em Praia Grande, no mesmo frontend, sem cadastro, reserva ou pagamento.
+- **Alterações realizadas:** Branch `criar_pagina_web`, sem commit, a partir de `61b5408`. Telas em `apps/web/src/site/` para `/`, `/modelos`, `/pacotes` e `/suporte`. Fotos WebP em `apps/web/src/site/assets/`. Login em `/acesso-interno` e `/login`, com destino `/painel` depois da sessão. Cadastro de pacotes em `/painel/pacotes`. A inicial ficou com uma foto, `hero.webp`; a segunda foto da moto, que tinha sido sobreposta, saiu. O banco e a API não foram alterados.
+- **Validações executadas:** `npm run typecheck` passou no encerramento, nos três pacotes. No browser em `http://localhost:5173`: a inicial, modelos e pacotes foram reabertos depois da retirada da foto sobreposta; em pacotes, as células de `R$ 240,00` e do valor da última linha estavam dentro da largura de 1440 px. `/acesso-interno` mostrou o login existente. `/painel` sem sessão abriu `/login`. Nenhuma senha foi enviada.
+- **Resultados:** O site está na árvore de trabalho. Não há aceite formal. A página de suporte não foi alterada neste encerramento.
+- **Pendências:** Commit e PR não foram feitos. Conferir antes de publicar os valores de 2 diárias (`R$ 900,00`) e 3 diárias+ (`R$ 800,00`), menores que 1 diária (`R$ 1.000,00`). O painel logado não foi aberto depois da troca de rota. `docs/PRODUCAO.md` continua ausente.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-08 — Ajustes gerais 3
 
 - **Objetivo:** Deixar o painel como controle das motos em operação e permitir cobrar atraso e retirada na devolução.

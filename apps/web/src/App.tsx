@@ -16,6 +16,11 @@ import { PackagesPage } from "./pages/PackagesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignPage } from "./pages/SignPage";
 import { TeamPage } from "./pages/TeamPage";
+import { SiteHomePage } from "./site/SiteHomePage";
+import { SiteLayout } from "./site/SiteLayout";
+import { SiteModelsPage } from "./site/SiteModelsPage";
+import { SitePackagesPage } from "./site/SitePackagesPage";
+import { SiteSupportPage } from "./site/SiteSupportPage";
 
 function RequireAuth() {
   const { employee, ready } = useAuth();
@@ -28,9 +33,17 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/acesso-interno" element={<LoginPage />} />
       <Route path="/assinatura/:token" element={<SignPage />} />
+      <Route element={<SiteLayout />}>
+        <Route index element={<SiteHomePage />} />
+        <Route path="modelos" element={<SiteModelsPage />} />
+        <Route path="pacotes" element={<SitePackagesPage />} />
+        <Route path="suporte" element={<SiteSupportPage />} />
+      </Route>
       <Route element={<RequireAuth />}>
-        <Route index element={<DashboardPage />} />
+        <Route path="painel" element={<DashboardPage />} />
+        <Route path="painel/pacotes" element={<PackagesPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
         <Route path="clientes" element={<CustomersPage />} />
         <Route path="clientes/novo" element={<CustomerFormPage />} />
@@ -40,11 +53,10 @@ export default function App() {
         <Route path="motos/:id" element={<MotorcycleFormPage />} />
         <Route path="contratos" element={<ContractsPage />} />
         <Route path="contratos/novo" element={<ContractFormPage />} />
-        <Route path="pacotes" element={<PackagesPage />} />
         <Route path="contratos/:id" element={<ContractDetailPage />} />
         <Route path="configuracoes" element={<SettingsPage />} />
         <Route path="equipe" element={<TeamPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/painel" replace />} />
       </Route>
     </Routes>
   );

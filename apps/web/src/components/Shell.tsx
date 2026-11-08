@@ -6,11 +6,11 @@ import { useAuth } from "../lib/auth";
 import { BrandLockup } from "./BrandLockup";
 
 const baseItems = [
-  { to: "/", label: "Painel", icon: LayoutDashboard, end: true },
+  { to: "/painel", label: "Painel", icon: LayoutDashboard, end: true },
   { to: "/dashboards", label: "Dashboards", icon: BarChart3, end: false },
   { to: "/clientes", label: "Clientes", icon: Users, end: false },
   { to: "/contratos/novo", label: "Nova Locação", icon: FilePlus, end: true },
-  { to: "/pacotes", label: "Pacotes", icon: Clock, end: false },
+  { to: "/painel/pacotes", label: "Pacotes", icon: Clock, end: false },
   { to: "/motos", label: "Motos", icon: Bike, end: false },
   { to: "/contratos", label: "Contratos", icon: FileText, end: false },
 ];
@@ -24,6 +24,10 @@ export function Shell() {
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    document.title = "VELTRONI";
+  }, []);
 
   if (!employee) return null;
 
