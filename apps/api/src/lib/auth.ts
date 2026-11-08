@@ -9,7 +9,7 @@ export type AuthEmployee = {
   id: string;
   name: string;
   email: string;
-  role: "ADMIN" | "ATTENDANT";
+  role: "ADMIN" | "GERENTE" | "ATTENDANT";
 };
 
 declare global {

@@ -16,6 +16,7 @@ export const motorcycleStatusLabel = {
 
 export const roleLabel = {
   ADMIN: "Administrador",
+  GERENTE: "Gerente",
   ATTENDANT: "Atendente",
 } as const;
 

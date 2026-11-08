@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-07 — Ajustes gerais
+
+- **Objetivo:** Popup de OK, papéis da equipe, pacotes de horas e de diárias, horário da diária e valor da moto na frase de roubo.
+- **Alterações realizadas:** Branch `ajustes_gerais`, sem commit, no mesmo commit de `main` (`34a6269`). `NoticeDialog`. Papel `GERENTE` e regras de visão e exclusão em `employees.ts`. Pacotes, faixa de diárias, período na nova locação, data com hora no contrato e `assetValueCents` na frase de roubo. Migrações `20261107212000_employee_manager_role`, `20261107223000_rental_packages` e `20261107224500_package_daily_bracket`.
+- **Validações executadas:** `npm run typecheck` passou depois da última alteração de código. `prisma migrate deploy` aplicou as três migrações no Postgres local `127.0.0.1:5433`. `prisma generate` falhou com `EPERM` ao trocar o engine, com o arquivo em uso. No browser: popups de cliente, moto, equipe, configurações, pacote e devolução; o OK da devolução abriu `/contratos`; os três papéis da equipe; ordem, rótulos, moeda e faixa dos pacotes; valor vazio até escolher o pacote; período iniciando em "Selecione".
+- **Resultados:** O comportamento conferido está na árvore de trabalho. A hora atual da diária e a frase de roubo com o valor da moto não foram abertas no browser. Uma locação de teste por horas foi cancelada pela API; a limpeza seguinte no banco foi interrompida, então o cliente, a moto e o contrato desse teste podem continuar no Postgres local.
+- **Pendências:** Commit e PR não foram feitos. Conferir no browser a hora da diária e a frase de roubo. Limpar, se ainda existirem, os registros locais do teste interrompido.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-07 — Cartão do contrato
 
 - **Objetivo:** Deixar a tela de contrato no formato do comprovante enviado, com o nome Veltroni Locações, e aplicar os ajustes pedidos em seguida na mesma branch.

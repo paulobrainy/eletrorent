@@ -84,12 +84,25 @@ export async function createContract(employeeId: string, input: ContractInput) {
     }
 
     rentalDays(input.startDate, input.expectedEndDate);
+    const packageId = input.packageId?.trim() || null;
+    const selectedPackage = packageId ? await tx.rentalPackage.findUnique({ where: { id: packageId } }) : null;
+    if (input.billingMode === "HOURS" && !selectedPackage) {
+      throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
+    }
+    if (packageId && !selectedPackage) {
+      throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
+    }
+    if (selectedPackage && selectedPackage.kind !== input.billingMode) {
+      throw new AppError(409, "INVALID_PACKAGE", "Este pacote não corresponde ao período escolhido.");
+    }
     const reserved = await tx.motorcycle.updateMany({
       where: { id: motorcycle.id, status: "AVAILABLE" },
       data: { status: "RESERVED" },
     });
     if (reserved.count !== 1) throw new AppError(409, "UNAVAILABLE", "Esta motocicleta não está disponível.");
 
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const contract = await tx.contract.create({
       data: {
         customerId: customer.id,
@@ -97,6 +110,11 @@ export async function createContract(employeeId: string, input: ContractInput) {
         createdById: employeeId,
         startDate: parseDate(input.startDate),
         expectedEndDate: parseDate(input.expectedEndDate),
+        billingMode: input.billingMode,
+        packageId: selectedPackage?.id ?? null,
+        packageName: selectedPackage?.name ?? "",
+        startTime: input.billingMode === "HOURS" ? input.startTime || "" : currentTime,
+        endTime: input.billingMode === "HOURS" ? input.endTime || "" : currentTime,
         dailyRateCents: input.dailyRateCents,
         depositCents: input.depositCents,
         notes: emptyToNull(input.notes),
@@ -149,6 +167,10 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
       motorcycle: contract.motorcycle,
       startDate,
       expectedEndDate,
+      billingMode: contract.billingMode,
+      packageName: contract.packageName,
+      startTime: contract.startTime,
+      endTime: contract.endTime,
       dailyRateCents: contract.dailyRateCents,
       depositCents: contract.depositCents,
       issuedAt,
@@ -349,6 +371,10 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     motorcycle: contract.motorcycle,
     startDate: dateToIso(contract.startDate),
     expectedEndDate: dateToIso(contract.expectedEndDate),
+    billingMode: contract.billingMode,
+    packageName: contract.packageName,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
     issuedAt: new Date(),

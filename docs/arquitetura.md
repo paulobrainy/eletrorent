@@ -1,6 +1,6 @@
 # Arquitetura
 
-Descrição do comportamento encontrado no código em 2026-11-07. O commit publicado em `main` continua `bc4141f`. As diferenças descritas abaixo em contrato, moto, menu e painel estão na árvore de trabalho da branch `ajustar_layout_tela_de_contrato` e ainda não foram commitadas. Presença no código não significa aceite formal nem deploy.
+Descrição do comportamento no código em 2026-11-07. `main` publicada está em `34a6269` (merge do PR #1). A branch de trabalho `ajustes_gerais` aponta para o mesmo commit e tem alterações não commitadas. O texto abaixo descreve essa árvore de trabalho. Presença no código não significa aceite formal nem deploy.
 
 ## Visão geral
 
@@ -66,7 +66,8 @@ Frontend (`apps/web/src`):
 - `components/ui.tsx` — cabeçalho, banner, campo, estado vazio, pílula de status.
 - `components/BrandLockup.tsx` — marca.
 - `components/SignaturePad.tsx` — canvas da assinatura.
-- `pages/` — uma pasta por tela: login, painel, clientes, motos, contratos, configurações, equipe e assinatura pública.
+- `components/NoticeDialog.tsx` — popup com botão OK.
+- `pages/` — login, painel, clientes, motos, contratos, pacotes, configurações, equipe e assinatura pública.
 - `index.css`, `tailwind.config.js`, `vite.config.ts`, `index.html`.
 
 API (`apps/api/src`):
@@ -79,7 +80,7 @@ API (`apps/api/src`):
 - `services/whatsapp.ts` — chamada à Meta.
 - `services/store.ts` — perfil único da loja.
 - `lib/auth.ts`, `lib/middleware.ts`, `lib/present.ts`, `lib/http.ts`, `lib/prisma.ts`.
-- `prisma/schema.prisma` e `prisma/migrations/20261106012014_init/`.
+- `prisma/schema.prisma` e as migrações em `prisma/migrations/`, inclusive papel `GERENTE`, pacotes de locação e faixa de diárias. Essas três migrações novas foram aplicadas com `prisma migrate deploy` no Postgres local `127.0.0.1:5433`. `prisma generate` falhou com `EPERM` ao trocar o engine do Windows, porque o arquivo estava em uso; os tipos do client foram atualizados mesmo assim.
 
 Compartilhado (`packages/shared/src`): `documents.ts`, `phone.ts`, `money.ts`, `text.ts`, `labels.ts`, `schemas.ts`, reexportados por `index.ts`.
 
@@ -105,8 +106,8 @@ O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preen
 
 ### Locação
 
-1. `ContractFormPage` carrega clientes e motos `AVAILABLE`. Se um dos dois vier vazio, a tela não abre o formulário.
-2. Escolher a moto copia a diária cadastrada para o campo, editável. A caução começa em `0,00`.
+1. `ContractFormPage` carrega clientes, motos `AVAILABLE` e pacotes. Se cliente ou moto vier vazio, a tela não abre o formulário. O período começa em "Selecione".
+2. O pacote fica ao lado do período. A lista mostra só pacotes do tipo escolhido, do menor para o maior (horas ou faixa de diárias). O valor em reais só é preenchido depois que um pacote é escolhido. Na diária, com as duas datas e um pacote já escolhido, a faixa 1, 2 ou 3 ou mais escolhe o pacote correspondente e o valor de uma diária. O total da diária continua sendo dias vezes esse valor. Nas horas, o pacote preenche o valor fechado e a hora final. A caução começa em `0,00`.
 3. `POST /api/contracts` só cria se a moto ainda estiver `AVAILABLE` dentro da transação. O status da moto passa a `RESERVED` e o contrato nasce `DRAFT`.
 4. O detalhe mostra prévia do texto só quando o perfil da loja passa em `storeProfileSchema`. A prévia não é gravada.
 5. `POST /api/contracts/:id/issue` congela texto, hash, nome, CPF, token e validade. O status vai para `AWAITING_SIGNATURE`. Repetir a emissão nesse status, ou ainda em `DRAFT`, gera outro token e substitui o snapshot.
@@ -181,7 +182,8 @@ Todos os caminhos abaixo existem nos arquivos de rota citados.
 | `POST /api/contracts/:id/cancel` | sessão | `apps/api/src/routes/contracts.ts` |
 | `POST /api/contracts/:id/complete` | sessão | `apps/api/src/routes/contracts.ts` |
 | `GET/PUT /api/settings` | sessão; `PUT` exige `ADMIN` | `apps/api/src/routes/settings.ts` |
-| `GET/POST /api/employees`, `PATCH /api/employees/:id` | sessão e `ADMIN` | `apps/api/src/routes/employees.ts` |
+| `GET/POST/PATCH/DELETE /api/employees` e `DELETE /api/employees/:id` | sessão; criar e excluir exigem `ADMIN` ou `GERENTE` | `apps/api/src/routes/employees.ts` |
+| `GET/POST /api/packages`, `PATCH/DELETE /api/packages/:id` | sessão | `apps/api/src/routes/packages.ts` |
 | `GET /api/public/contracts/:token` | pública, 60 / 15 min | `apps/api/src/routes/public.ts` |
 | `POST /api/public/contracts/:token/sign` | pública, mesmo limite | `apps/api/src/routes/public.ts` |
 
@@ -199,11 +201,12 @@ Rotas de API desconhecidas respondem 404 `NOT_FOUND`.
 | `/motos`, `/motos/novo`, `/motos/:id` | `MotorcyclesPage.tsx`, `MotorcycleFormPage.tsx` | sessão |
 | `/contratos`, `/contratos/novo`, `/contratos/:id` | `ContractsPage.tsx`, `ContractFormPage.tsx`, `ContractDetailPage.tsx` | sessão |
 | `/configuracoes` | `SettingsPage.tsx` | sessão; salvar só `ADMIN` |
-| `/equipe` | `TeamPage.tsx` | `ADMIN`; outros voltam a `/` |
+| `/pacotes` | `PackagesPage.tsx` | sessão |
+| `/equipe` | `TeamPage.tsx` | sessão; o que cada papel vê está no parágrafo do menu |
 | `/assinatura/:token` | `SignPage.tsx` | público |
 | qualquer outro caminho autenticado | `App.tsx` | redireciona a `/` |
 
-O painel mostra quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu da equipe tem "Nova Locação" abaixo de Clientes, apontando para `/contratos/novo`. A lista de contratos não tem mais o botão "Nova locação". Os seis contratos mais recentes vêm de `findMany` com `take: 6`.
+O painel mostra quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu tem "Nova Locação" abaixo de Clientes e "Pacotes" abaixo de Nova Locação. A lista de contratos não tem o botão "Nova locação". Os seis contratos mais recentes vêm de `findMany` com `take: 6`. Depois de salvar, um popup com OK aparece. Cliente novo e moto nova, depois do OK, voltam à lista. O OK da devolução abre `/contratos`. Novo usuário, alteração de usuário, pacote e dados da loja permanecem na mesma tela.
 
 ## Modelo de dados
 
@@ -219,13 +222,15 @@ Contract 1──* OutboundMessage
 StoreProfile                  registro único
 ```
 
-`Employee`: nome, e-mail único, `passwordHash`, papel `ADMIN` ou `ATTENDANT` (default `ATTENDANT`), `active` default true.
+`Employee`: nome, e-mail único, `passwordHash`, papel `ADMIN`, `GERENTE` ou `ATTENDANT` (default `ATTENDANT`), `active` default true. `ADMIN` vê toda a equipe e cria qualquer papel. `GERENTE` vê gerentes e atendentes, não vê administrador, e não cria administrador. `ATTENDANT` vê só o próprio cadastro e não cria acesso. Exclusão existe para administrador e gerente, não para o próprio usuário, não para o último administrador ativo e não para quem já abriu contrato.
 
 `Customer`: nome, CPF único, telefone, e-mail opcional, CNH opcional, validade da CNH em `@db.Date`, endereço opcional. Índice em `name`.
 
 `Motorcycle`: código único, marca, modelo, ano, cor, placa única opcional, chassi único opcional, `dailyRateCents`, `assetValueCents` default 0, status default `AVAILABLE`, notas opcionais.
 
-`Contract`: cliente, moto, autor, `startDate` e `expectedEndDate` em `@db.Date`, diária, caução default 0, notas, status default `DRAFT`, locatário congelado, `termsSnapshot`, `contentHash`, `publicToken` único, `tokenExpiresAt`, `signedAt`, `activatedAt`, `completedAt`, `cancelledAt`, `cancelReason`. Índices em status, cliente e moto.
+`RentalPackage`: nome, `kind` `HOURS` ou `DAILY`, `hours`, `dayBracket` opcional (1, 2 ou 3) e `priceCents`. Só pode haver um pacote de diária por faixa. O valor na tela de pacotes é digitado como moeda `R$`.
+
+`Contract`: cliente, moto, autor, `startDate` e `expectedEndDate` em `@db.Date`, `billingMode` `DAILY` ou `HOURS`, pacote opcional, `packageName`, `startTime`, `endTime`, valor, caução default 0, notas, status default `DRAFT`, locatário congelado, `termsSnapshot`, `contentHash`, `publicToken` único, `tokenExpiresAt`, `signedAt`, `activatedAt`, `completedAt`, `cancelledAt`, `cancelReason`. Na diária, `createContract` grava a hora local do servidor nos dois horários. Nas horas, grava as horas enviadas pelo formulário. Índices em status, cliente, moto e pacote.
 
 `Signature`: nome, CPF, PNG, IP opcional, user-agent opcional, hash e `signedAt`.
 
@@ -239,13 +244,13 @@ Status de moto: `AVAILABLE`, `RESERVED`, `RENTED`, `MAINTENANCE`, `INACTIVE`. O 
 
 Status de contrato: `DRAFT`, `AWAITING_SIGNATURE`, `ACTIVE`, `COMPLETED`, `CANCELLED`.
 
-Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts` aceita `1.250,50` ou `1250.50` e devolve `null` se o texto não for um valor de até duas casas. Diária máxima no Zod: `100_000_00` centavos. Caução mínima 0 e o mesmo máximo. O total previsto é `rentalDays * dailyRateCents`. A caução não entra nessa soma.
+Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts` aceita `1.250,50` ou `1250.50` e devolve `null` se o texto não for um valor de até duas casas. Diária máxima no Zod: `100_000_00` centavos. Caução mínima 0 e o mesmo máximo. Na diária, o total previsto é `rentalDays * dailyRateCents`. Nas horas, o total é o valor do pacote, sem multiplicar pelos dias. A caução não entra nessa soma.
 
 `rentalDays` (`packages/shared/src/text.ts`) exige `YYYY-MM-DD`, interpreta meia-noite UTC, rejeita devolução anterior e devolve no mínimo 1. O mesmo dia vale 1. A data final não soma diária extra. `parseDate` grava `T00:00:00.000Z`. `dateToIso` devolve os dez primeiros caracteres do ISO.
 
 Número exibido: `VL-` + inteiro com cinco dígitos (`contractNumber`).
 
-O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Veltroni Locações, locatário, CPF, endereço, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total ainda traz o literal `R$ 22.000,00`. `assetValueCents` não entra nesse texto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH.
+O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Veltroni Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total usa `formatBRL(assetValueCents)` da moto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
 
 Hash: SHA-256 hex do texto UTF-8. Na assinatura o hash é recalculado e comparado ao valor gravado.
 
@@ -259,7 +264,7 @@ O JWT leva `sub` = id, e também papel, nome e e-mail. A autorização usa o pap
 
 Senha nova de funcionário e a do `create-admin` usam bcrypt com custo 12. O esquema exige no mínimo 8 caracteres, uma letra e um número, no máximo 72. O login só exige senha não vazia.
 
-O último administrador ativo não pode ser desativado nem trocado para atendente (`LAST_ADMIN`).
+O último administrador ativo não pode ser desativado, rebaixado nem excluído (`LAST_ADMIN`).
 
 Limites: login 20 por 15 minutos; rotas públicas 60 por 15 minutos. Nenhum dos dois passa um store; permanece o store em memória da biblioteca, por processo.
 
@@ -324,7 +329,7 @@ Confirmados no código ou no `README.md`:
 - O link é a credencial daquele contrato até expirar, ser substituído ou o contrato ser cancelado.
 - Listas param em 100. Não há página seguinte.
 - Auditoria não é consultável pela aplicação.
-- Funcionário não é excluído; só desativado.
+- Funcionário que abriu contrato não é excluído; o acesso pode ser desativado. Quem não abriu contrato pode ser excluído por administrador ou gerente, com as restrições do último administrador e do próprio usuário.
 - Contrato criado não tem `PATCH`.
 - Limites de taxa não sobrevivem a vários processos.
 - CSP está desligada.
@@ -332,4 +337,4 @@ Confirmados no código ou no `README.md`:
 - `embedded-postgres` está numa versão beta.
 - A comparação de atraso no detalhe usa a data local do browser, enquanto as datas do contrato são gravadas como meia-noite UTC.
 
-Não investigado nesta sessão: conteúdo de `apps/api/.env`, processo de banco realmente em execução nesta máquina, existência de deploy, proteção da branch no GitHub e execução de `npm run typecheck` ou do fluxo de assinatura no browser.
+Nesta sessão de 2026-11-07, `npm run typecheck` passou depois da última alteração de código. O browser local conferiu popups, papéis da equipe, pacotes, ordem, rótulos e o valor só depois do pacote. Não foi conferido no browser o horário atual da diária nem a frase de roubo com o valor da moto. O conteúdo de `apps/api/.env`, deploy e proteção da branch `main` não foram investigados.

@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  GERENTE
   ATTENDANT
 }
 
@@ -26,6 +27,16 @@ enum ContractStatus {
   ACTIVE
   COMPLETED
   CANCELLED
+}
+
+enum BillingMode {
+  DAILY
+  HOURS
+}
+
+enum PackageKind {
+  HOURS
+  DAILY
 }
 
 enum MessageStatus {
@@ -82,6 +93,18 @@ model Motorcycle {
   contracts      Contract[]
 }
 
+model RentalPackage {
+  id         String      @id @default(cuid())
+  name       String
+  kind       PackageKind @default(HOURS)
+  hours      Int         @default(0)
+  dayBracket Int?
+  priceCents Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  contracts  Contract[]
+}
+
 model Contract {
   id               String         @id @default(cuid())
   number           Int            @unique @default(autoincrement())
@@ -93,6 +116,12 @@ model Contract {
   createdBy        Employee       @relation(fields: [createdById], references: [id])
   startDate        DateTime       @db.Date
   expectedEndDate  DateTime       @db.Date
+  billingMode      BillingMode    @default(DAILY)
+  packageId        String?
+  package          RentalPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName      String         @default("")
+  startTime        String         @default("00:00")
+  endTime          String         @default("23:59")
   dailyRateCents   Int
   depositCents     Int            @default(0)
   notes            String?
@@ -116,6 +145,7 @@ model Contract {
   @@index([status])
   @@index([customerId])
   @@index([motorcycleId])
+  @@index([packageId])
 }
 
 model Signature {

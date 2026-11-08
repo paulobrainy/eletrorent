@@ -6,20 +6,26 @@ Nada aqui foi classificado como pendente só por ausência de nome de pasta. Cad
 
 ## Em andamento
 
-Nenhuma implementação além do que está na branch `ajustar_layout_tela_de_contrato` e ainda não foi commitado. O valor de roubo no texto do contrato continua o literal `R$ 22.000,00`; `assetValueCents` é gravado na moto e não entra nessa frase.
+- **TASK-018** — Branch `ajustes_gerais`, no mesmo commit de `main` (`34a6269`), ainda não commitada. Popup com OK nas inclusões e alterações conferidas. Cliente novo e moto nova voltam à lista depois do OK. O OK da devolução abre `/contratos`. Equipe, pacote e configurações permanecem na mesma tela.
+- **TASK-019** — Papel `GERENTE`. Administrador vê todos. Gerente vê gerentes e atendentes, não vê administrador. Atendente vê só a si e não vê o formulário de novo acesso. Conferido no browser e na API.
+- **TASK-020** — Pacotes em `/pacotes`, abaixo de Nova Locação. Tipo horas ou diárias, faixa 1, 2 ou 3 ou mais, valor em `R$`. Na locação, o período começa vazio, o pacote fica depois do período e a lista vai do menor para o maior. O valor só entra depois do pacote. Na diária, as datas escolhem a faixa se o pacote já estiver escolhido.
+- **TASK-021** — Contrato mostra pacote, início e fim com data e hora. Na diária, o código grava a hora local do servidor nos dois horários. Essa gravação não foi conferida num contrato criado depois da alteração.
+- **TASK-022** — A frase de roubo usa `assetValueCents` da moto. `npm run typecheck` passou. O browser não foi aberto nessa frase.
+
+TASK-014 a TASK-017 estão em `main` pelo merge do PR #1.
 
 ## Inventário presente
 
 Estes fluxos têm endpoint e tela:
 
-- Login, logout e sessão para `ADMIN` e `ATTENDANT`.
+- Login, logout e sessão para `ADMIN`, `GERENTE` e `ATTENDANT`.
 - Painel com contagens, valor das locações ativas e seis contratos recentes.
 - Cliente: busca, criação, edição e exclusão bloqueada se houver contrato.
 - Moto: busca, filtro por status, criação, edição e exclusão bloqueada se houver contrato. Código, placa e chassi em maiúsculas.
 - Contrato: rascunho que reserva a moto, prévia, emissão de link, substituição de link, cópia do link, reenvio WhatsApp, cancelamento com motivo e devolução.
 - Página pública com o cartão do contrato, desenho da assinatura e aceite. Não há botão Imprimir.
 - Configurações da loja, com gravação só de administrador, e aviso do estado das credenciais de WhatsApp.
-- Equipe: criar e editar, inclusive senha, papel e ativo. O último administrador ativo é protegido.
+- Equipe: criar, editar e excluir, com a visibilidade e os bloqueios descritos em TASK-019. O último administrador ativo é protegido.
 - WhatsApp Cloud API com registro `SENT`, `FAILED` ou `NOT_CONFIGURED`.
 - `AuditLog` gravado nas operações de login, cadastro, contrato, equipe e loja.
 
@@ -54,7 +60,7 @@ Nenhuma foi priorizada. O repositório não traz ordem de entrega. Os débitos a
 - **TASK-001** — Não há testes automatizados. Busca por `*.test.*` e `*.spec.*` não achou arquivos, e não há script de teste nos `package.json`.
 - **TASK-002** — Não há pasta `.github/` nem configuração de ESLint ou Prettier.
 - **TASK-003** — `AuditLog` é só escrita.
-- **TASK-004** — Não há exclusão de funcionário. Há desativação.
+- **TASK-004** — Funcionário que abriu contrato não é excluído. Há desativação. Quem não abriu contrato pode ser excluído por administrador ou gerente.
 - **TASK-005** — Não há `PATCH` de contrato. Datas, diária, caução, cliente, moto e observação ficam como na criação.
 - **TASK-006** — Listagens limitadas a 100, sem paginação.
 - **TASK-007** — `MessageStatus.PENDING` não é usado pelo envio.
@@ -70,7 +76,7 @@ Nenhuma foi priorizada. O repositório não traz ordem de entrega. Os débitos a
 Nada desta branch foi commitado, mergeado ou publicado.
 
 - **TASK-014** — Cartão do contrato na branch `ajustar_layout_tela_de_contrato`: cabeçalho Veltroni Locações, locatário, equipamentos, total, três seções, linhas sob os títulos e aviso de assinatura na página pública. Conferido no browser em um contrato público já existente. Não é aceite formal.
-- **TASK-015** — Campo "Valor pago (R$)" no cadastro da moto, coluna `assetValueCents` e migração `20261107192400_motorcycle_asset_value`. A frase do contrato não usa esse valor.
+- **TASK-015** — Campo "Valor pago (R$)" no cadastro da moto, coluna `assetValueCents` e migração `20261107192400_motorcycle_asset_value`. Na branch `ajustes_gerais`, a frase de roubo usa esse valor. Isso ainda não foi commitado.
 - **TASK-016** — Item "Nova Locação" no menu, abaixo de Clientes, para `/contratos/novo`. Botão "Nova locação" removido da lista de contratos.
 - **TASK-017** — Linha "Disponíveis" na frota do painel, abaixo de Locadas. A contagem já existia na API. A tela logada não foi aberta nesta verificação.
 

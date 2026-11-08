@@ -1,3 +1,34 @@
+export function contractTotalCents(billingMode: "DAILY" | "HOURS", days: number, rateCents: number): number {
+  return billingMode === "HOURS" ? rateCents : days * rateCents;
+}
+
+export function rentalPackageLabel(name: string, billingMode: "DAILY" | "HOURS"): string {
+  const trimmed = name.trim();
+  if (trimmed) return trimmed;
+  return billingMode === "HOURS" ? "Horas" : "Diária";
+}
+
+export function formatDateAtTime(date: string, time: string): string {
+  return `${formatDateBR(date)} às ${time}`;
+}
+
+export function addHours(date: string, time: string, hours: number): { date: string; time: string } {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day, hour, minute + hours * 60));
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return {
+    date: `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`,
+    time: `${pad(next.getUTCHours())}:${pad(next.getUTCMinutes())}`,
+  };
+}
+
+export function dailyBracket(days: number): 1 | 2 | 3 {
+  if (days <= 1) return 1;
+  if (days === 2) return 2;
+  return 3;
+}
+
 export function rentalDays(start: string, end: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
     throw new Error("Data inválida");

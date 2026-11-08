@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { cancelSchema, contractNumber, contractSchema, rentalDays } from "@veltroni/shared";
+import { cancelSchema, contractNumber, contractSchema, contractTotalCents, rentalDays } from "@veltroni/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -53,7 +53,7 @@ router.get(
           startDate,
           expectedEndDate,
           days,
-          totalCents: days * item.dailyRateCents,
+          totalCents: contractTotalCents(item.billingMode, days, item.dailyRateCents),
           customer: item.customer,
           motorcycle: item.motorcycle,
           createdAt: item.createdAt.toISOString(),

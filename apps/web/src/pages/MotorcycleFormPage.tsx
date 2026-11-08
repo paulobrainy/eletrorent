@@ -2,6 +2,7 @@ import { centsToInput, motorcycleSchema, motorcycleStatusLabel, reaisToCents } f
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
+import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
 type Motorcycle = {
@@ -33,6 +34,7 @@ export function MotorcycleFormPage() {
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const notice = useNotice();
 
   useEffect(() => {
     if (!id) return;
@@ -64,6 +66,7 @@ export function MotorcycleFormPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (notice.active) return;
     const dailyRateCents = reaisToCents(form.dailyRate);
     const assetValueCents = reaisToCents(form.assetValue);
     const payload = {
@@ -89,11 +92,12 @@ export function MotorcycleFormPage() {
     setError("");
     setFields({});
     try {
-      const saved = await api<Motorcycle>(id ? `/api/motorcycles/${id}` : "/api/motorcycles", {
+      await api<Motorcycle>(id ? `/api/motorcycles/${id}` : "/api/motorcycles", {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(parsed.data),
       });
-      navigate(`/motos/${saved.id}`);
+      if (id) notice.open("Moto alterada com sucesso.");
+      else notice.open("Moto cadastrada com sucesso.", { then: () => navigate("/motos") });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -120,6 +124,7 @@ export function MotorcycleFormPage() {
 
   return (
     <div>
+      {notice.dialog}
       <PageHeader title={id ? "Motocicleta" : "Nova moto"} description="O status Locada e Reservada é definido pelo contrato, não por este formulário." />
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
@@ -144,7 +149,7 @@ export function MotorcycleFormPage() {
         {lockedStatus ? <p className="text-sm text-ink/70">Esta moto está presa a um contrato aberto. O status volta a ficar editável depois da devolução ou do cancelamento.</p> : null}
         <Field label="Observações" error={fields.notes}><textarea className="area min-h-24" value={form.notes} onChange={(event) => set("notes", event.target.value)} /></Field>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-primary" disabled={saving}>{saving ? "Salvando" : "Salvar"}</button>
+          <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>
           <Link to="/motos" className="btn-secondary">Voltar</Link>
           {id && contracts === 0 && !lockedStatus ? (
             confirmDelete ? (
