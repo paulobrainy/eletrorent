@@ -17,7 +17,6 @@ function clean(body: {
   color: string;
   plate?: string;
   chassis?: string;
-  dailyRateCents: number;
   assetValueCents: number;
   status?: "AVAILABLE" | "MAINTENANCE" | "INACTIVE";
   notes?: string;
@@ -30,7 +29,6 @@ function clean(body: {
     color: body.color,
     plate: emptyToNull(body.plate)?.toUpperCase() ?? null,
     chassis: emptyToNull(body.chassis)?.toUpperCase() ?? null,
-    dailyRateCents: body.dailyRateCents,
     assetValueCents: body.assetValueCents,
     notes: emptyToNull(body.notes),
     status: body.status,
@@ -72,7 +70,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = clean(req.body);
     const motorcycle = await prisma.motorcycle.create({
-      data: { ...data, status: data.status ?? "AVAILABLE" },
+      data: { ...data, dailyRateCents: 0, status: data.status ?? "AVAILABLE" },
     });
     await prisma.auditLog.create({
       data: {

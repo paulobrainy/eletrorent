@@ -1,5 +1,5 @@
 import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } from "@veltroni/shared";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractStatusPill, EmptyState, Loading, PageHeader } from "../components/ui";
@@ -15,50 +15,127 @@ type Item = {
   motorcycle: { code: string; model: string };
 };
 
+type MotorcycleOption = { id: string; code: string; brand: string; model: string };
+
+type Filters = {
+  code: string;
+  customer: string;
+  motorcycle: string;
+  date: string;
+  value: string;
+  status: string;
+};
+
+const emptyFilters: Filters = { code: "", customer: "", motorcycle: "", date: "", value: "", status: "" };
+
 export function ContractsPage() {
-  const [status, setStatus] = useState("");
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [motorcycles, setMotorcycles] = useState<MotorcycleOption[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  async function load(nextStatus = status) {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await api<{ items: Item[] }>(`/api/contracts${nextStatus ? `?status=${nextStatus}` : ""}`);
-      setItems(data.items);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível carregar os contratos.");
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    let ignore = false;
+    api<{ items: MotorcycleOption[] }>("/api/motorcycles")
+      .then((data) => {
+        if (!ignore) setMotorcycles(data.items);
+      })
+      .catch(() => {
+        if (!ignore) setMotorcycles([]);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
+    setFilters((current) => ({ ...current, [key]: value }));
   }
 
   useEffect(() => {
-    void load("");
-  }, []);
+    let ignore = false;
+    setLoading(true);
+    setError("");
+    const params = new URLSearchParams();
+    if (filters.code.trim()) params.set("code", filters.code.trim());
+    if (filters.customer.trim()) params.set("customer", filters.customer.trim());
+    if (filters.motorcycle.trim()) params.set("motorcycle", filters.motorcycle.trim());
+    if (filters.date) params.set("date", filters.date);
+    if (filters.value.trim()) params.set("value", filters.value.trim());
+    if (filters.status) params.set("status", filters.status);
+    const query = params.toString();
+    api<{ items: Item[] }>(`/api/contracts${query ? `?${query}` : ""}`)
+      .then((data) => {
+        if (!ignore) setItems(data.items);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setItems([]);
+          setError(err instanceof ApiError ? err.message : "Não foi possível carregar os contratos.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [filters]);
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void load();
-  }
+  const filtering = Object.values(filters).some((value) => value.trim() !== "");
 
   return (
     <div>
       <PageHeader title="Contratos" description="Da reserva até a devolução. O cliente assina por um link, sem acessar este painel." />
-      <form onSubmit={onSubmit} className="mb-4 flex gap-2">
-        <select className="field max-w-xs" value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">Todos os status</option>
-          {Object.entries(contractStatusLabel).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <button className="btn-secondary">Filtrar</button>
-      </form>
+      <section className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <label className="block">
+          <span className="label">Contrato</span>
+          <input className="field" value={filters.code} onChange={(event) => setFilter("code", event.target.value)} placeholder="VL-00001" />
+        </label>
+        <label className="block">
+          <span className="label">Cliente</span>
+          <input className="field" value={filters.customer} onChange={(event) => setFilter("customer", event.target.value)} placeholder="Nome do cliente" />
+        </label>
+        <label className="block">
+          <span className="label">Moto</span>
+          <select className="field" value={filters.motorcycle} onChange={(event) => setFilter("motorcycle", event.target.value)}>
+            <option value="">Todas as motos</option>
+            {motorcycles.map((moto) => (
+              <option key={moto.id} value={moto.id}>{moto.code} · {moto.brand} {moto.model}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Data</span>
+          <input className="field" type="date" value={filters.date} onChange={(event) => setFilter("date", event.target.value)} />
+        </label>
+        <label className="block">
+          <span className="label">Valor</span>
+          <input className="field" inputMode="decimal" value={filters.value} onChange={(event) => setFilter("value", event.target.value)} placeholder="240,00" />
+        </label>
+        <label className="block">
+          <span className="label">Status</span>
+          <select className="field" value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
+            <option value="">Todos os status</option>
+            {Object.entries(contractStatusLabel).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-end">
+          <button type="button" className="btn-secondary" disabled={!filtering} onClick={() => setFilters(emptyFilters)}>Limpar</button>
+        </div>
+      </section>
       {error ? <p className="mb-4 text-sm font-medium">{error}</p> : null}
-      {loading ? <Loading /> : null}
-      {!loading && items.length === 0 ? <EmptyState title="Nenhum contrato" text="Abra uma locação quando houver cliente e moto disponível." /> : null}
-      {!loading && items.length > 0 ? (
+      {loading && items.length === 0 && !error ? <Loading /> : null}
+      {!loading && !error && items.length === 0 ? (
+        <EmptyState
+          title={filtering ? "Nenhum contrato encontrado" : "Nenhum contrato"}
+          text={filtering ? "Nenhum contrato corresponde a esses filtros." : "Abra uma locação quando houver cliente e moto disponível."}
+        />
+      ) : null}
+      {!error && items.length > 0 ? (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-ink/10 text-xs uppercase tracking-wider text-ink/50">

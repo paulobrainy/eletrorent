@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-08 — Ajustes gerais 3
+
+- **Resumo:** Painel das motos em operação, hora adicional do pacote e cobrança na devolução. A alteração está só na branch `ajustes_gerais_3` e não foi publicada.
+- **Alterações:** A lista do painel passa a incluir reservada e aguardando assinatura, com saída, devolução, atraso e WhatsApp. Devolver abre o contrato ativo. O pacote ganha hora adicional proporcional aos minutos completos. A devolução pergunta se existe cobrança e só então abre atraso ou retirada. Dashboards atualiza ao mudar o filtro. Contratos ganham filtro imediato. A diária sai da tela de motos. A equipe fica em uma linha.
+- **Impactos:** Pacote antigo não cobra atraso até o campo ser preenchido. Moto nova grava diária zero; o valor da locação vem do pacote. O aviso do detalhe continua sem lançar diária extra sozinho.
+- **Validações:** `npm run typecheck` passou no encerramento. O Prisma informou o schema local em dia, com 8 migrações. O browser logado não foi aberto.
+- **Riscos e observações:** Nada foi commitado nem enviado ao remoto. A hora de atraso é recalculada na gravação a partir do pacote atual, não de uma cópia antiga.
+
 ## 2026-11-08 — Ajustes gerais 2
 
 - **Resumo:** Farol de status, prazo de dez minutos para assinar, relatórios, troca de senha e lista de pacotes. A alteração está só na branch `ajustes_gerais_2` e não foi publicada.

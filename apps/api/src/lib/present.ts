@@ -45,6 +45,13 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     expectedEndDate,
     billingMode: contract.billingMode,
     packageName: contract.packageName,
+    extraHourCents: contract.package?.extraHourCents ?? null,
+    chargeDescription: contract.chargeDescription,
+    charges: contract.charges.map((charge) => ({
+      id: charge.id,
+      reason: charge.reason,
+      amountCents: charge.amountCents,
+    })),
     startTime: contract.startTime,
     endTime: contract.endTime,
     days,

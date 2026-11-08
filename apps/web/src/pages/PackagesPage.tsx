@@ -6,7 +6,7 @@ import { api, ApiError, zodFields } from "../lib/api";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, EmptyState, Field, Loading, PageHeader } from "../components/ui";
 
-type Package = { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number };
+type Package = { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number; extraHourCents: number | null };
 
 const bracketLabel: Record<number, string> = {
   1: "1 Diária",
@@ -18,6 +18,7 @@ export function PackagesPage() {
   const [items, setItems] = useState<Package[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Package | null>(null);
   const [removing, setRemoving] = useState<Package | null>(null);
   const notice = useNotice();
@@ -35,18 +36,20 @@ export function PackagesPage() {
 
   if (loading) return <Loading />;
 
+  const ordered = [...items].sort(
+    (left, right) => left.priceCents - right.priceCents || left.name.localeCompare(right.name, "pt-BR"),
+  );
+
   return (
     <div className="space-y-5">
       {notice.dialog}
-      <PageHeader title="Pacotes" description="Pacotes de horas e de diárias. Na locação por diária, o valor segue a faixa de 1, 2 ou 3 ou mais diárias." />
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <PackageForm
-        title="Novo pacote"
-        submitLabel="Cadastrar"
-        success="Pacote cadastrado com sucesso."
-        onSaved={reload}
+      <PageHeader
+        title="Pacotes"
+        description="Pacotes de horas e de diárias. Na locação por diária, o valor segue a faixa de 1, 2 ou 3 ou mais diárias."
+        action={<button type="button" className="btn-primary" onClick={() => setCreating(true)}>Cadastrar Pacote</button>}
       />
-      {items.length === 0 ? (
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      {ordered.length === 0 ? (
         <EmptyState title="Nenhum pacote" text="Cadastre o nome, o tipo e o valor. Para diária, escolha a faixa de 1, 2 ou 3 ou mais." />
       ) : (
         <div className="card overflow-x-auto">
@@ -57,16 +60,18 @@ export function PackagesPage() {
                 <th className="px-5 py-3 font-semibold">Tipo</th>
                 <th className="px-5 py-3 font-semibold">Detalhe</th>
                 <th className="px-5 py-3 font-semibold">Valor</th>
+                <th className="px-5 py-3 font-semibold">Hora adicional</th>
                 <th className="px-5 py-3 text-right font-semibold">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {ordered.map((item) => (
                 <tr key={item.id} className="border-b border-ink/5 last:border-0">
                   <td className="px-5 py-4 font-semibold">{item.name}</td>
                   <td className="px-5 py-4">{item.kind === "HOURS" ? "Horas" : "Diárias"}</td>
                   <td className="px-5 py-4">{item.kind === "HOURS" ? `${item.hours}h` : bracketLabel[item.dayBracket ?? 0] ?? "—"}</td>
                   <td className="px-5 py-4">{formatBRL(item.priceCents)}</td>
+                  <td className="px-5 py-4">{item.extraHourCents == null ? "—" : formatBRL(item.extraHourCents)}</td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
                       <button type="button" className="grid h-9 w-9 place-items-center rounded-xl bg-green-100 text-green-700 hover:bg-green-200" aria-label={`Editar ${item.name}`} onClick={() => setEditing(item)}>
@@ -83,6 +88,16 @@ export function PackagesPage() {
           </table>
         </div>
       )}
+      {creating ? (
+        <PackageDialog
+          onClose={() => setCreating(false)}
+          onSaved={async () => {
+            setCreating(false);
+            await reload();
+            notice.open("Pacote cadastrado com sucesso.");
+          }}
+        />
+      ) : null}
       {editing ? (
         <PackageDialog
           item={editing}
@@ -109,14 +124,15 @@ export function PackagesPage() {
   );
 }
 
-function PackageDialog({ item, onClose, onSaved }: { item: Package; onClose: () => void; onSaved: () => Promise<void> }) {
+function PackageDialog({ item, onClose, onSaved }: { item?: Package; onClose: () => void; onSaved: () => Promise<void> }) {
+  const titleId = item ? "package-dialog-title" : "package-create-title";
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="package-dialog-title" className="card w-full max-w-2xl p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="card w-full max-w-2xl p-6">
         <PackageForm
-          title="Editar pacote"
-          titleId="package-dialog-title"
-          submitLabel="Salvar alterações"
+          title={item ? "Editar pacote" : "Novo pacote"}
+          titleId={titleId}
+          submitLabel={item ? "Salvar alterações" : "Cadastrar"}
           success=""
           item={item}
           onSaved={onSaved}
@@ -184,6 +200,7 @@ function PackageForm({
   const [hours, setHours] = useState(item && item.kind === "HOURS" ? String(item.hours) : "");
   const [dayBracket, setDayBracket] = useState(item?.dayBracket ? String(item.dayBracket) : "1");
   const [price, setPrice] = useState(item ? formatBRL(item.priceCents) : "");
+  const [extraHour, setExtraHour] = useState(item?.extraHourCents == null ? "" : formatBRL(item.extraHourCents));
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -199,6 +216,7 @@ function PackageForm({
       hours: kind === "HOURS" ? Number(hours) : 0,
       dayBracket: kind === "DAILY" ? Number(dayBracket) : null,
       priceCents: reaisToCents(price) ?? -1,
+      extraHourCents: reaisToCents(extraHour) ?? -1,
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
@@ -219,6 +237,7 @@ function PackageForm({
         setHours("");
         setDayBracket("1");
         setPrice("");
+        setExtraHour("");
       }
       await onSaved();
       if (success) notice.open(success);
@@ -233,9 +252,9 @@ function PackageForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className={item ? "space-y-4" : "card space-y-4 p-5"}>
+    <form onSubmit={onSubmit} className="space-y-4">
       {notice.dialog}
-      <h2 id={titleId} className={item ? "text-lg font-bold" : "font-bold"}>{title}</h2>
+      <h2 id={titleId} className="text-lg font-bold">{title}</h2>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Nome do pacote" error={fields.name}>
@@ -260,8 +279,12 @@ function PackageForm({
             </select>
           </Field>
         )}
+        <div className="hidden md:block" />
         <Field label={kind === "HOURS" ? "Valor Hora (R$)" : "Valor Diária (R$)"} error={fields.priceCents}>
           <input className="field" inputMode="numeric" value={price} onChange={(event) => setPrice(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
+        </Field>
+        <Field label="Valor Hora Adicional (R$)" error={fields.extraHourCents}>
+          <input className="field" inputMode="numeric" value={extraHour} onChange={(event) => setExtraHour(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
         </Field>
       </div>
       {kind === "DAILY" ? <p className="text-sm text-ink/70">Este valor é o preço de uma diária quando a locação cai nesta faixa.</p> : null}

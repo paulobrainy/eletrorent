@@ -1,14 +1,16 @@
+import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
-import { cancelSchema, contractNumber, contractSchema, contractTotalCents, rentalDays } from "@veltroni/shared";
+import { cancelSchema, contractChargesSchema, contractNumber, contractSchema, contractTotalCents, reaisToCents, rentalDays } from "@veltroni/shared";
 import { requireAuth } from "../lib/auth";
-import { AppError, dateToIso } from "../lib/http";
+import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { presentContract } from "../lib/present";
 import { prisma } from "../lib/prisma";
 import {
   cancelContract,
   completeContract,
+  saveContractCharges,
   contractInclude,
   contractPreview,
   createContract,
@@ -29,22 +31,39 @@ router.get(
   "/",
   asyncHandler(async (req, res) => {
     await expireUnsignedContracts();
+    const code = String(req.query.code ?? "").trim();
+    const customer = String(req.query.customer ?? "").trim();
+    const motorcycle = String(req.query.motorcycle ?? "").trim();
+    const date = String(req.query.date ?? "").trim();
+    const value = String(req.query.value ?? "").trim();
     const status = String(req.query.status ?? "").trim();
     const allowed = ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE", "COMPLETED", "CANCELLED"];
-    const items = await prisma.contract.findMany({
-      where: status && allowed.includes(status) ? { status: status as "DRAFT" } : undefined,
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new AppError(422, "VALIDATION", "Data inválida.");
+    const valueCents = value ? reaisToCents(value) : null;
+    if (value && valueCents == null) throw new AppError(422, "VALIDATION", "Valor inválido.");
+    if (status && !allowed.includes(status)) throw new AppError(422, "VALIDATION", "Status inválido.");
+
+    const where: Prisma.ContractWhereInput = {};
+    if (status) where.status = status as "DRAFT";
+    if (customer) where.customer = { name: { contains: customer, mode: "insensitive" } };
+    if (motorcycle) where.motorcycleId = motorcycle;
+    if (date) {
+      const day = parseDate(date);
+      where.startDate = { lte: day };
+      where.expectedEndDate = { gte: day };
+    }
+
+    const rows = await prisma.contract.findMany({
+      where,
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         motorcycle: { select: { id: true, code: true, brand: true, model: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 100,
     });
-    const total = await prisma.contract.count();
-    res.json({
-      total,
-      shown: items.length,
-      items: items.map((item) => {
+    const needle = code.toLowerCase();
+    const matched = rows
+      .map((item) => {
         const startDate = dateToIso(item.startDate);
         const expectedEndDate = dateToIso(item.expectedEndDate);
         const days = rentalDays(startDate, expectedEndDate);
@@ -60,7 +79,15 @@ router.get(
           motorcycle: item.motorcycle,
           createdAt: item.createdAt.toISOString(),
         };
-      }),
+      })
+      .filter((item) => (needle ? item.code.toLowerCase().includes(needle) : true))
+      .filter((item) => (valueCents == null ? true : item.totalCents === valueCents));
+    const items = matched.slice(0, 100);
+    const total = await prisma.contract.count();
+    res.json({
+      total,
+      shown: items.length,
+      items,
     });
   }),
 );
@@ -127,6 +154,15 @@ router.post(
   "/:id/complete",
   asyncHandler(async (req, res) => {
     const contract = await completeContract(req.params.id, req.employee!.id);
+    res.json(presentContract(contract));
+  }),
+);
+
+router.post(
+  "/:id/charges",
+  validate(contractChargesSchema),
+  asyncHandler(async (req, res) => {
+    const contract = await saveContractCharges(req.params.id, req.employee!.id, req.body);
     res.json(presentContract(contract));
   }),
 );

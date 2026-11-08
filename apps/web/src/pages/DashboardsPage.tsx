@@ -1,5 +1,5 @@
 import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } from "@veltroni/shared";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractStatusPill, Loading, PageHeader } from "../components/ui";
@@ -57,8 +57,7 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 ];
 
 export function DashboardsPage() {
-  const [draft, setDraft] = useState<Filters>(defaultFilters);
-  const [applied, setApplied] = useState<Filters>(defaultFilters);
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -68,10 +67,10 @@ export function DashboardsPage() {
     setLoading(true);
     setError("");
     const params = new URLSearchParams();
-    if (applied.from) params.set("from", applied.from);
-    if (applied.to) params.set("to", applied.to);
-    params.set("status", applied.status);
-    if (applied.billingMode) params.set("billingMode", applied.billingMode);
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+    params.set("status", filters.status);
+    if (filters.billingMode) params.set("billingMode", filters.billingMode);
     api<Report>(`/api/reports?${params.toString()}`)
       .then((data) => {
         if (!ignore) setReport(data);
@@ -85,19 +84,9 @@ export function DashboardsPage() {
     return () => {
       ignore = true;
     };
-  }, [applied]);
+  }, [filters]);
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setApplied(draft);
-  }
-
-  function applyPreset(next: Filters) {
-    setDraft(next);
-    setApplied(next);
-  }
-
-  const headline = applied.status === "BILLED" ? "Faturamento" : applied.status === "ALL" ? "Valor no filtro" : contractStatusLabel[applied.status];
+  const headline = filters.status === "BILLED" ? "Faturamento" : filters.status === "ALL" ? "Valor no filtro" : contractStatusLabel[filters.status];
 
   return (
     <div className="space-y-6">
@@ -107,26 +96,26 @@ export function DashboardsPage() {
         description="Faturamento, quantidade e distribuição das locações. O período usa a data de retirada."
       />
 
-      <form onSubmit={onSubmit} className="card space-y-4 p-5">
+      <section className="card space-y-4 p-5">
         <div className="flex flex-wrap gap-2">
-          <Preset onClick={() => applyPreset({ ...draft, ...thisMonth() })}>Este mês</Preset>
-          <Preset onClick={() => applyPreset({ ...draft, ...lastDays(7) })}>7 dias</Preset>
-          <Preset onClick={() => applyPreset({ ...draft, ...lastDays(30) })}>30 dias</Preset>
-          <Preset onClick={() => applyPreset({ ...draft, ...thisYear() })}>Este ano</Preset>
-          <Preset onClick={() => applyPreset({ ...draft, from: "", to: "" })}>Tudo</Preset>
+          <Preset onClick={() => setFilters({ ...filters, ...thisMonth() })}>Este mês</Preset>
+          <Preset onClick={() => setFilters({ ...filters, ...lastDays(7) })}>7 dias</Preset>
+          <Preset onClick={() => setFilters({ ...filters, ...lastDays(30) })}>30 dias</Preset>
+          <Preset onClick={() => setFilters({ ...filters, ...thisYear() })}>Este ano</Preset>
+          <Preset onClick={() => setFilters({ ...filters, from: "", to: "" })}>Tudo</Preset>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label className="block">
             <span className="label">De</span>
-            <input className="field" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
+            <input className="field" type="date" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} />
           </label>
           <label className="block">
             <span className="label">Até</span>
-            <input className="field" type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
+            <input className="field" type="date" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} />
           </label>
           <label className="block">
             <span className="label">Situação</span>
-            <select className="field" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as StatusFilter })}>
+            <select className="field" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value as StatusFilter })}>
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
@@ -134,25 +123,22 @@ export function DashboardsPage() {
           </label>
           <label className="block">
             <span className="label">Tipo</span>
-            <select className="field" value={draft.billingMode} onChange={(event) => setDraft({ ...draft, billingMode: event.target.value as ModeFilter })}>
+            <select className="field" value={filters.billingMode} onChange={(event) => setFilters({ ...filters, billingMode: event.target.value as ModeFilter })}>
               <option value="">Horas e diárias</option>
               <option value="HOURS">Horas</option>
               <option value="DAILY">Diárias</option>
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-2xl text-sm leading-6 text-ink/70">
-            Faturados reúne locações em andamento e devolvidas. As faixas de situação continuam mostrando o período inteiro.
-          </p>
-          <button className="btn-primary" disabled={loading}>{loading ? "Atualizando" : "Atualizar"}</button>
-        </div>
-      </form>
+        <p className="max-w-2xl text-sm leading-6 text-ink/70">
+          Faturados reúne locações em andamento e devolvidas.
+        </p>
+      </section>
 
       {error ? <p className="rounded-2xl border border-ink bg-ink px-4 py-3 text-sm text-white">{error}</p> : null}
       {loading && !report ? <Loading /> : null}
 
-      {report ? (
+      {report && !error ? (
         <>
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article className="rounded-2xl bg-ink p-5 text-white shadow-card sm:col-span-2 xl:col-span-1">
@@ -163,16 +149,6 @@ export function DashboardsPage() {
             <Metric label="Quantidade" value={String(report.summary.count)} hint={countLabel(report.summary.count)} />
             <Metric label="Ticket médio" value={formatBRL(report.summary.averageTicketCents)} hint="Valor dividido pela quantidade" />
             <Metric label="Caução" value={formatBRL(report.summary.depositCents)} hint="Soma informada, fora do faturamento" />
-          </section>
-
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            {report.byStatus.map((item) => (
-              <article key={item.status} className="card p-4">
-                <ContractStatusPill status={item.status} />
-                <p className="mt-3 text-xl font-bold">{formatBRL(item.cents)}</p>
-                <p className="mt-1 text-sm text-ink/60">{countLabel(item.count)}</p>
-              </article>
-            ))}
           </section>
 
           <RevenueChart contracts={report.contracts} from={report.from} to={report.to} />
