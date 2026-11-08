@@ -5,7 +5,7 @@ import { AppError } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { presentPublicContract } from "../lib/present";
 import { prisma } from "../lib/prisma";
-import { contractInclude, signContract } from "../services/contracts";
+import { contractInclude, expireUnsignedContracts, signContract } from "../services/contracts";
 
 const router = Router();
 
@@ -22,6 +22,7 @@ router.use(publicLimiter);
 router.get(
   "/contracts/:token",
   asyncHandler(async (req, res) => {
+    await expireUnsignedContracts();
     const contract = await prisma.contract.findUnique({
       where: { publicToken: req.params.token },
       include: contractInclude,

@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-08 — Ajustes gerais 2
+
+- **Resumo:** Farol de status, prazo de dez minutos para assinar, relatórios, troca de senha e lista de pacotes. A alteração está só na branch `ajustes_gerais_2` e não foi publicada.
+- **Alterações:** Status colorido na lista e no detalhe. Painel só com contratos ativos. Cronômetro na página pública, com cancelamento e liberação da moto. Tela Dashboards, com filtros e gráfico. Popup de senha para qualquer papel. Pacotes em linha, com editar e excluir.
+- **Impactos:** Link antigo não recebe o prazo de dez minutos até ser gerado de novo. Quem troca a senha precisa saber a senha atual daquele acesso. O faturamento padrão soma só locação em andamento e devolvida.
+- **Validações:** `npm run typecheck` passou durante a sessão. Migração aplicada no Postgres local. Os fluxos citados no histórico de 2026-11-08 foram abertos no browser, com as exceções registradas lá.
+- **Riscos e observações:** `prisma generate` não concluiu a troca do engine porque o arquivo estava em uso. Nada foi commitado nem enviado ao remoto.
+
 ## 2026-11-07 — Ajustes gerais
 
 - **Resumo:** Popups de confirmação, papel de gerente, pacotes de locação e valor da moto na frase de roubo. A alteração está só na branch `ajustes_gerais` e não foi publicada.

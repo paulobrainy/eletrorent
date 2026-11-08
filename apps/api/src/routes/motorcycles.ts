@@ -4,6 +4,7 @@ import { requireAuth } from "../lib/auth";
 import { AppError, emptyToNull } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { prisma } from "../lib/prisma";
+import { expireUnsignedContracts } from "../services/contracts";
 
 const router = Router();
 router.use(requireAuth);
@@ -39,6 +40,7 @@ function clean(body: {
 router.get(
   "/",
   asyncHandler(async (req, res) => {
+    await expireUnsignedContracts();
     const q = String(req.query.q ?? "").trim();
     const status = String(req.query.status ?? "").trim();
     const allowed = ["AVAILABLE", "RESERVED", "RENTED", "MAINTENANCE", "INACTIVE"];

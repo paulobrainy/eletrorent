@@ -6,6 +6,8 @@ import {
   normalizeName,
   onlyDigits,
   rentalDays,
+  SIGNATURE_WINDOW_MINUTES,
+  signatureTimeoutReason,
   type ContractInput,
   type SignatureInput,
 } from "@veltroni/shared";
@@ -30,12 +32,67 @@ function hashText(text: string): string {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function messageBody(name: string, tradeName: string, number: number, url: string, expiresAt: Date): string {
+function messageBody(
+  name: string,
+  tradeName: string,
+  number: number,
+  url: string,
+  expiresAt: Date,
+  signatureDueAt: Date | null,
+): string {
   const first = name.trim().split(/\s+/)[0] || name;
+  const deadline = signatureDueAt
+    ? `Você tem ${SIGNATURE_WINDOW_MINUTES} minutos para assinar, até ${formatDateTimeBR(signatureDueAt.toISOString())}. Sem assinatura nesse prazo, a locação é cancelada.`
+    : `O link fica disponível até ${formatDateTimeBR(expiresAt.toISOString())}.`;
   return [
     `Olá, ${first}. A ${tradeName} enviou o contrato ${contractNumber(number)} para assinatura eletrônica: ${url}`,
-    `O link fica disponível até ${formatDateTimeBR(expiresAt.toISOString())}.`,
+    deadline,
   ].join("\n");
+}
+
+type ContractDb = Prisma.TransactionClient | typeof prisma;
+
+async function expireUnsignedOn(db: ContractDb, now: Date) {
+  const due = await db.contract.findMany({
+    where: { status: "AWAITING_SIGNATURE", signatureDueAt: { lte: now } },
+    select: { id: true, motorcycleId: true },
+  });
+  for (const item of due) {
+    const cancelled = await db.contract.updateMany({
+      where: { id: item.id, status: "AWAITING_SIGNATURE", signatureDueAt: { lte: now } },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: now,
+        cancelReason: signatureTimeoutReason,
+      },
+    });
+    if (cancelled.count !== 1) continue;
+    const stillHolding = await db.contract.count({
+      where: {
+        motorcycleId: item.motorcycleId,
+        id: { not: item.id },
+        status: { in: ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE"] },
+      },
+    });
+    if (stillHolding === 0) {
+      await db.motorcycle.updateMany({
+        where: { id: item.motorcycleId, status: "RESERVED" },
+        data: { status: "AVAILABLE" },
+      });
+    }
+    await db.auditLog.create({
+      data: { action: "contract.signature_expired", entity: "Contract", entityId: item.id },
+    });
+  }
+}
+
+export async function expireUnsignedContracts(db?: Prisma.TransactionClient) {
+  const now = new Date();
+  if (db) {
+    await expireUnsignedOn(db, now);
+    return;
+  }
+  await prisma.$transaction((tx) => expireUnsignedOn(tx, now));
 }
 
 async function recordSend(contractId: string, to: string, body: string) {
@@ -74,6 +131,7 @@ async function recordSend(contractId: string, to: string, body: string) {
 }
 
 export async function createContract(employeeId: string, input: ContractInput) {
+  await expireUnsignedContracts();
   return prisma.$transaction(async (tx) => {
     const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
     const motorcycle = await tx.motorcycle.findUnique({ where: { id: input.motorcycleId } });
@@ -131,6 +189,7 @@ export async function createContract(employeeId: string, input: ContractInput) {
 }
 
 export async function issueContract(id: string, employeeId: string, sendWhatsapp: boolean) {
+  await expireUnsignedContracts();
   const profile = await getStoreProfile();
   if (!profileIsComplete(profile)) {
     throw new AppError(
@@ -146,13 +205,17 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
       include: { customer: true, motorcycle: true },
     });
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    if (contract.status === "CANCELLED" && contract.cancelReason === signatureTimeoutReason) {
+      throw new AppError(409, "SIGNATURE_WINDOW_EXPIRED", signatureTimeoutReason);
+    }
     if (contract.status !== "DRAFT" && contract.status !== "AWAITING_SIGNATURE") {
       throw new AppError(409, "INVALID_STATE", "Este contrato não pode receber um novo link.");
     }
 
     const token = crypto.randomBytes(32).toString("base64url");
-    const expiresAt = new Date(Date.now() + env.TOKEN_TTL_HOURS * 60 * 60 * 1000);
     const issuedAt = new Date();
+    const expiresAt = new Date(issuedAt.getTime() + env.TOKEN_TTL_HOURS * 60 * 60 * 1000);
+    const signatureDueAt = new Date(issuedAt.getTime() + SIGNATURE_WINDOW_MINUTES * 60 * 1000);
     const startDate = dateToIso(contract.startDate);
     const expectedEndDate = dateToIso(contract.expectedEndDate);
     const terms = renderContractText({
@@ -186,13 +249,14 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
         contentHash: hashText(terms),
         publicToken: token,
         tokenExpiresAt: expiresAt,
+        signatureDueAt,
       },
       include: contractInclude,
     });
     await tx.auditLog.create({
       data: { employeeId, action: "contract.issued", entity: "Contract", entityId: id },
     });
-    return { contract: updated, token, expiresAt };
+    return { contract: updated, token, expiresAt, signatureDueAt };
   });
 
   let delivery = null;
@@ -203,6 +267,7 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
       issued.contract.number,
       signingUrl(issued.token),
       issued.expiresAt,
+      issued.signatureDueAt,
     );
     delivery = await recordSend(issued.contract.id, issued.contract.customer.phone, body);
     await prisma.auditLog.create({
@@ -220,11 +285,15 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
 }
 
 export async function sendContractWhatsapp(id: string, employeeId: string) {
+  await expireUnsignedContracts();
   const [contract, profile] = await Promise.all([
     prisma.contract.findUnique({ where: { id }, include: { customer: true } }),
     getStoreProfile(),
   ]);
   if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  if (contract.status === "CANCELLED" && contract.cancelReason === signatureTimeoutReason) {
+    throw new AppError(409, "SIGNATURE_WINDOW_EXPIRED", signatureTimeoutReason);
+  }
   if (contract.status !== "AWAITING_SIGNATURE" || !contract.publicToken || !contract.tokenExpiresAt) {
     throw new AppError(409, "INVALID_STATE", "Gere o link de assinatura antes de enviar.");
   }
@@ -238,6 +307,7 @@ export async function sendContractWhatsapp(id: string, employeeId: string) {
     contract.number,
     signingUrl(contract.publicToken),
     contract.tokenExpiresAt,
+    contract.signatureDueAt,
   );
   const delivery = await recordSend(contract.id, contract.customer.phone, body);
   await prisma.auditLog.create({
@@ -304,29 +374,50 @@ export async function completeContract(id: string, employeeId: string) {
 }
 
 export async function signContract(token: string, input: SignatureInput, meta: { ip: string; userAgent: string }) {
-  return prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
+    await expireUnsignedContracts(tx);
     const contract = await tx.contract.findUnique({ where: { publicToken: token } });
     if (!contract || !contract.termsSnapshot || !contract.contentHash) {
-      throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+      return { ok: false as const, error: new AppError(404, "NOT_FOUND", "Contrato não encontrado.") };
     }
     if (contract.status === "ACTIVE" || contract.status === "COMPLETED") {
-      throw new AppError(409, "ALREADY_SIGNED", "Este contrato já foi assinado.");
+      return { ok: false as const, error: new AppError(409, "ALREADY_SIGNED", "Este contrato já foi assinado.") };
     }
     if (contract.status !== "AWAITING_SIGNATURE") {
-      throw new AppError(409, "INVALID_STATE", "Este contrato não está disponível para assinatura.");
+      if (contract.cancelReason === signatureTimeoutReason) {
+        return { ok: false as const, error: new AppError(409, "SIGNATURE_WINDOW_EXPIRED", signatureTimeoutReason) };
+      }
+      return { ok: false as const, error: new AppError(409, "INVALID_STATE", "Este contrato não está disponível para assinatura.") };
     }
     if (!contract.tokenExpiresAt || contract.tokenExpiresAt.getTime() < Date.now()) {
-      throw new AppError(409, "TOKEN_EXPIRED", "O link de assinatura expirou. Peça um novo link à loja.");
+      return { ok: false as const, error: new AppError(409, "TOKEN_EXPIRED", "O link de assinatura expirou. Peça um novo link à loja.") };
     }
     if (
       onlyDigits(input.signerCpf) !== contract.lesseeCpf ||
       normalizeName(input.signerName) !== normalizeName(contract.lesseeName)
     ) {
-      throw new AppError(422, "SIGNER_MISMATCH", "Nome ou CPF não conferem com o contrato.");
+      return { ok: false as const, error: new AppError(422, "SIGNER_MISMATCH", "Nome ou CPF não conferem com o contrato.") };
     }
     const hash = hashText(contract.termsSnapshot);
     if (hash !== contract.contentHash) {
-      throw new AppError(409, "HASH_MISMATCH", "O texto do contrato não confere. Peça um novo link à loja.");
+      return { ok: false as const, error: new AppError(409, "HASH_MISMATCH", "O texto do contrato não confere. Peça um novo link à loja.") };
+    }
+
+    const signedAt = new Date();
+    const claimed = await tx.contract.updateMany({
+      where: {
+        id: contract.id,
+        status: "AWAITING_SIGNATURE",
+        OR: [{ signatureDueAt: null }, { signatureDueAt: { gt: signedAt } }],
+      },
+      data: { status: "ACTIVE", signedAt, activatedAt: signedAt },
+    });
+    if (claimed.count !== 1) {
+      const current = await tx.contract.findUnique({ where: { id: contract.id } });
+      if (current?.status === "ACTIVE" || current?.status === "COMPLETED") {
+        return { ok: false as const, error: new AppError(409, "ALREADY_SIGNED", "Este contrato já foi assinado.") };
+      }
+      return { ok: false as const, error: new AppError(409, "SIGNATURE_WINDOW_EXPIRED", signatureTimeoutReason) };
     }
 
     await tx.signature.create({
@@ -340,10 +431,6 @@ export async function signContract(token: string, input: SignatureInput, meta: {
         contentHash: hash,
       },
     });
-    await tx.contract.update({
-      where: { id: contract.id },
-      data: { status: "ACTIVE", signedAt: new Date(), activatedAt: new Date() },
-    });
     await tx.motorcycle.update({
       where: { id: contract.motorcycleId },
       data: { status: "RENTED" },
@@ -351,8 +438,13 @@ export async function signContract(token: string, input: SignatureInput, meta: {
     await tx.auditLog.create({
       data: { action: "contract.signed", entity: "Contract", entityId: contract.id },
     });
-    return tx.contract.findUniqueOrThrow({ where: { id: contract.id }, include: contractInclude });
+    return { ok: true as const, contract: await tx.contract.findUniqueOrThrow({ where: { id: contract.id }, include: contractInclude }) };
   });
+  if (!outcome.ok) {
+    if (outcome.error.code === "SIGNATURE_WINDOW_EXPIRED") await expireUnsignedContracts();
+    throw outcome.error;
+  }
+  return outcome.contract;
 }
 
 export async function contractPreview(contract: ContractRecord): Promise<string | null> {

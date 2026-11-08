@@ -117,6 +117,15 @@ router.patch(
     }
 
     const password = typeof req.body.password === "string" ? req.body.password : "";
+    const currentPassword = typeof req.body.currentPassword === "string" ? req.body.currentPassword : "";
+    if (password) {
+      const matches = await bcrypt.compare(currentPassword, existing.passwordHash);
+      if (!matches) {
+        throw new AppError(422, "VALIDATION", "A senha atual não confere.", {
+          currentPassword: "A senha atual não confere.",
+        });
+      }
+    }
     const employee = await prisma.employee.update({
       where: { id: existing.id },
       data: {

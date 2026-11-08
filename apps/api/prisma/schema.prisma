@@ -132,6 +132,7 @@ model Contract {
   contentHash      String?
   publicToken      String?        @unique
   tokenExpiresAt   DateTime?
+  signatureDueAt   DateTime?
   signedAt         DateTime?
   activatedAt      DateTime?
   completedAt      DateTime?
@@ -146,6 +147,7 @@ model Contract {
   @@index([customerId])
   @@index([motorcycleId])
   @@index([packageId])
+  @@index([signatureDueAt])
 }
 
 model Signature {
