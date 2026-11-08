@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { contractNumber, contractTotalCents, rentalDays } from "@veltroni/shared";
+import { contractNumber } from "@veltroni/shared";
 import { whatsappConfigured } from "../env";
 import { requireAuth } from "../lib/auth";
 import { dateToIso } from "../lib/http";
@@ -21,24 +21,21 @@ function databaseDropped(error: unknown) {
 
 async function loadDashboard() {
   await expireUnsignedContracts();
-  const [motorcycles, contracts, activeContracts, recent] = await prisma.$transaction(async (tx) => {
+  const [motorcycles, contracts, recent] = await prisma.$transaction(async (tx) => {
     const motorcycleRows = await tx.motorcycle.groupBy({ by: ["status"], _count: { _all: true } });
     const contractRows = await tx.contract.groupBy({ by: ["status"], _count: { _all: true } });
-    const activeRows = await tx.contract.findMany({
-      where: { status: "ACTIVE" },
-      select: { startDate: true, expectedEndDate: true, dailyRateCents: true, billingMode: true },
-    });
     const recentRows = await tx.contract.findMany({
-      where: { status: "ACTIVE" },
-      orderBy: { createdAt: "desc" },
+      where: { status: { in: ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE"] } },
+      orderBy: [{ expectedEndDate: "asc" }, { endTime: "asc" }],
       include: {
-        customer: { select: { name: true } },
-        motorcycle: { select: { code: true, model: true } },
+        customer: { select: { name: true, phone: true } },
+        motorcycle: { select: { code: true, model: true, plate: true } },
+        package: { select: { extraHourCents: true } },
       },
     });
-    return [motorcycleRows, contractRows, activeRows, recentRows] as const;
+    return [motorcycleRows, contractRows, recentRows] as const;
   });
-  return { motorcycles, contracts, activeContracts, recent, profile: await getStoreProfile() };
+  return { motorcycles, contracts, recent, profile: await getStoreProfile() };
 }
 
 router.get(
@@ -49,7 +46,7 @@ router.get(
       if (!databaseDropped(error)) throw error;
       return loadDashboard();
     });
-    const { motorcycles: motorcycleRows, contracts: contractRows, activeContracts, recent, profile } = snapshot;
+    const { motorcycles: motorcycleRows, contracts: contractRows, recent, profile } = snapshot;
     const available = countOf(motorcycleRows, "AVAILABLE");
     const reserved = countOf(motorcycleRows, "RESERVED");
     const rented = countOf(motorcycleRows, "RENTED");
@@ -61,11 +58,6 @@ router.get(
     const completed = countOf(contractRows, "COMPLETED");
     const cancelled = countOf(contractRows, "CANCELLED");
 
-    const activeValueCents = activeContracts.reduce((sum, item) => {
-      const days = rentalDays(dateToIso(item.startDate), dateToIso(item.expectedEndDate));
-      return sum + contractTotalCents(item.billingMode, days, item.dailyRateCents);
-    }, 0);
-
     res.json({
       motorcycles: {
         available,
@@ -76,7 +68,6 @@ router.get(
         total: available + reserved + rented + maintenance + inactive,
       },
       contracts: { draft, awaiting, active, completed, cancelled },
-      activeValueCents,
       profileReady: profileIsComplete(profile),
       whatsappConfigured: whatsappConfigured(),
       recent: recent.map((item) => ({
@@ -84,8 +75,16 @@ router.get(
         code: contractNumber(item.number),
         status: item.status,
         customerName: item.customer.name,
+        customerPhone: item.customer.phone,
         motorcycle: `${item.motorcycle.code} · ${item.motorcycle.model}`,
-        createdAt: item.createdAt.toISOString(),
+        plate: item.motorcycle.plate,
+        packageName: item.packageName,
+        extraHourCents: item.package?.extraHourCents ?? null,
+        startDate: dateToIso(item.startDate),
+        expectedEndDate: dateToIso(item.expectedEndDate),
+        startTime: item.startTime,
+        endTime: item.endTime,
+        signatureDueAt: item.signatureDueAt?.toISOString() ?? null,
       })),
     });
   }),

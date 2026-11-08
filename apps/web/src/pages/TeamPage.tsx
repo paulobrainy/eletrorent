@@ -1,11 +1,12 @@
 import { employeeSchema, employeeUpdateSchema, roleLabel, type Role } from "@veltroni/shared";
+import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
-import { Banner, Field, Loading, PageHeader, StatusPill } from "../components/ui";
+import { Banner, EmptyState, Field, Loading, PageHeader, StatusPill } from "../components/ui";
 
 type Employee = {
   id: string;
@@ -18,10 +19,16 @@ type Employee = {
 const managedRoles: Role[] = ["ATTENDANT", "GERENTE"];
 
 export function TeamPage() {
-  const { employee: me } = useAuth();
+  const { employee: me, logout } = useAuth();
+  const navigate = useNavigate();
   const [items, setItems] = useState<Employee[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [removing, setRemoving] = useState<Employee | null>(null);
+  const [passwordFor, setPasswordFor] = useState<Employee | null>(null);
+  const notice = useNotice();
   const canManage = me?.role === "ADMIN" || me?.role === "GERENTE";
   const roleOptions: Role[] = me?.role === "ADMIN" ? [...managedRoles, "ADMIN"] : managedRoles;
 
@@ -40,35 +47,120 @@ export function TeamPage() {
 
   return (
     <div className="space-y-5">
+      {notice.dialog}
       <PageHeader
         title="Equipe"
         description={canManage ? "Quem opera o painel. O cliente não recebe usuário aqui." : "Seus dados de acesso. Outras pessoas da equipe não aparecem aqui."}
+        action={canManage ? <button type="button" className="btn-primary" onClick={() => setCreating(true)}>Novo funcionário</button> : undefined}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {canManage ? <CreateEmployee roles={roleOptions} onCreated={reload} /> : null}
-      <div className="space-y-4">
-        {items.map((employee) => (
-          canManage ? (
-            <EmployeeCard key={employee.id} employee={employee} roles={roleOptions} onSaved={reload} />
-          ) : (
-            <OwnAccess key={employee.id} employee={employee} />
-          )
-        ))}
-      </div>
+      {items.length === 0 ? (
+        <EmptyState title="Nenhuma pessoa na equipe" text="Cadastre quem opera o painel." />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-ink/10 text-xs uppercase tracking-wider text-ink/50">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Nome</th>
+                <th className="px-5 py-3 font-semibold">E-mail</th>
+                <th className="px-5 py-3 font-semibold">Papel</th>
+                <th className="px-5 py-3 font-semibold">Situação</th>
+                <th className="px-5 py-3 text-right font-semibold">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((employee) => (
+                <tr key={employee.id} className="border-b border-ink/5 last:border-0">
+                  <td className="px-5 py-4 font-semibold">{employee.name}</td>
+                  <td className="px-5 py-4">{employee.email}</td>
+                  <td className="px-5 py-4">{roleLabel[employee.role]}</td>
+                  <td className="px-5 py-4">
+                    <StatusPill value={employee.active ? "ACTIVE" : "INACTIVE"} label={employee.active ? "Ativo" : "Desativado"} />
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className="grid h-9 w-9 place-items-center rounded-xl bg-green-100 text-green-700 hover:bg-green-200"
+                        aria-label={canManage ? `Editar ${employee.name}` : `Alterar senha de ${employee.name}`}
+                        onClick={() => (canManage ? setEditing(employee) : setPasswordFor(employee))}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      {canManage && me?.id !== employee.id ? (
+                        <button
+                          type="button"
+                          className="grid h-9 w-9 place-items-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200"
+                          aria-label={`Excluir ${employee.name}`}
+                          onClick={() => setRemoving(employee)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {creating ? (
+        <CreateEmployee
+          roles={roleOptions}
+          onClose={() => setCreating(false)}
+          onCreated={async () => {
+            setCreating(false);
+            await reload();
+            notice.open("Novo usuário cadastrado com sucesso.");
+          }}
+        />
+      ) : null}
+      {editing ? (
+        <EmployeeDialog
+          employee={editing}
+          roles={roleOptions}
+          onClose={() => setEditing(null)}
+          onSaved={async (signedOut) => {
+            setEditing(null);
+            if (!signedOut) await reload();
+            notice.open("Usuário alterado com sucesso.", signedOut ? { then: () => { void logout().then(() => navigate("/login")); } } : undefined);
+          }}
+        />
+      ) : null}
+      {removing ? (
+        <DeleteEmployeeDialog
+          employee={removing}
+          onClose={() => setRemoving(null)}
+          onDeleted={async () => {
+            setRemoving(null);
+            await reload();
+            notice.open("Pessoa excluída com sucesso.");
+          }}
+        />
+      ) : null}
+      {passwordFor ? (
+        <PasswordDialog
+          employee={passwordFor}
+          onClose={() => setPasswordFor(null)}
+          onChanged={() => {
+            setPasswordFor(null);
+            notice.open("Senha alterada com sucesso.");
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
-function CreateEmployee({ roles, onCreated }: { roles: Role[]; onCreated: () => Promise<void> }) {
+function CreateEmployee({ roles, onClose, onCreated }: { roles: Role[]; onClose: () => void; onCreated: () => Promise<void> }) {
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "ATTENDANT" });
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const notice = useNotice();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (notice.active) return;
     const parsed = employeeSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
@@ -79,55 +171,40 @@ function CreateEmployee({ roles, onCreated }: { roles: Role[]; onCreated: () => 
     setError("");
     try {
       await api("/api/employees", { method: "POST", body: JSON.stringify(parsed.data) });
-      setForm({ name: "", email: "", password: "", role: "ATTENDANT" });
-      setFields({});
       await onCreated();
-      notice.open("Novo usuário cadastrado com sucesso.");
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
         setFields(err.fields ?? {});
       }
-    } finally {
       setSaving(false);
     }
   }
 
-  return (
-    <form onSubmit={onSubmit} className="card space-y-4 p-5">
-      {notice.dialog}
-      <h2 className="font-bold">Novo funcionário</h2>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Nome" error={fields.name}><input className="field" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
-        <Field label="E-mail" error={fields.email}><input className="field" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-        <Field label="Senha" error={fields.password}><input className="field" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
-        <Field label="Papel" error={fields.role}>
-          <select className="field" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
-            {roles.map((role) => (
-              <option key={role} value={role}>{roleLabel[role]}</option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Criar acesso"}</button>
-    </form>
-  );
-}
-
-function OwnAccess({ employee }: { employee: Employee }) {
-  return (
-    <section className="card space-y-3 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="font-bold">{employee.name}</h2>
-          <p className="text-sm text-ink/60">{employee.email}</p>
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="employee-create-title" className="card w-full max-w-2xl space-y-4 p-6">
+        <h2 id="employee-create-title" className="text-lg font-bold">Novo funcionário</h2>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Nome" error={fields.name}><input className="field" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
+          <Field label="E-mail" error={fields.email}><input className="field" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
+          <Field label="Senha" error={fields.password}><input className="field" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+          <Field label="Papel" error={fields.role}>
+            <select className="field" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+              {roles.map((role) => (
+                <option key={role} value={role}>{roleLabel[role]}</option>
+              ))}
+            </select>
+          </Field>
         </div>
-        <StatusPill value={employee.active ? "ACTIVE" : "INACTIVE"} label={employee.active ? "Ativo" : "Desativado"} />
-      </div>
-      <p className="text-sm">{roleLabel[employee.role]}</p>
-      <PasswordChange employee={employee} />
-    </section>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={saving} onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={saving}>{saving ? "Salvando" : "Criar acesso"}</button>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }
 
@@ -153,22 +230,28 @@ function PasswordChange({ employee }: { employee: Employee }) {
   );
 }
 
-function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles: Role[]; onSaved: () => Promise<void> }) {
-  const { employee: me, logout } = useAuth();
-  const navigate = useNavigate();
+function EmployeeDialog({
+  employee,
+  roles,
+  onClose,
+  onSaved,
+}: {
+  employee: Employee;
+  roles: Role[];
+  onClose: () => void;
+  onSaved: (signedOut: boolean) => Promise<void>;
+}) {
+  const { employee: me } = useAuth();
   const [name, setName] = useState(employee.name);
   const [role, setRole] = useState(employee.role);
   const [active, setActive] = useState(employee.active);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const notice = useNotice();
-  const canDelete = me?.id !== employee.id;
+  const roleChoices = roles.includes(employee.role) ? roles : [employee.role, ...roles];
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (notice.active) return;
     const parsed = employeeUpdateSchema.safeParse({ name, role, active, currentPassword: "", password: "", passwordConfirmation: "" });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
@@ -179,72 +262,80 @@ function EmployeeCard({ employee, roles, onSaved }: { employee: Employee; roles:
     setError("");
     try {
       await api(`/api/employees/${employee.id}`, { method: "PATCH", body: JSON.stringify(parsed.data) });
-      const signedOut = me?.id === employee.id && !active;
-      if (!signedOut) await onSaved();
-      notice.open("Usuário alterado com sucesso.", signedOut ? { then: () => { void logout().then(() => navigate("/login")); } } : undefined);
+      await onSaved(me?.id === employee.id && !active);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
         setFields(err.fields ?? {});
       } else setError("Não foi possível salvar.");
-    } finally {
       setSaving(false);
     }
   }
 
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="employee-edit-title" className="card w-full max-w-2xl space-y-4 p-6">
+        <div>
+          <h2 id="employee-edit-title" className="text-lg font-bold">Editar {employee.name}</h2>
+          <p className="mt-1 text-sm text-ink/60">{employee.email}</p>
+        </div>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Nome" error={fields.name}><input className="field" value={name} onChange={(event) => setName(event.target.value)} /></Field>
+          <Field label="Papel" error={fields.role}>
+            <select className="field" value={role} onChange={(event) => setRole(event.target.value as Role)}>
+              {roleChoices.map((option) => (
+                <option key={option} value={option}>{roleLabel[option]}</option>
+              ))}
+            </select>
+          </Field>
+          <label className="mt-7 flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
+            Acesso ativo
+          </label>
+        </div>
+        <PasswordChange employee={employee} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={saving} onClick={onClose}>Cancelar</button>
+          <button className="btn-secondary" disabled={saving}>{saving ? "Salvando" : "Salvar alterações"}</button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  );
+}
+
+function DeleteEmployeeDialog({ employee, onClose, onDeleted }: { employee: Employee; onClose: () => void; onDeleted: () => Promise<void> }) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
   async function remove() {
-    if (notice.active) return;
     setSaving(true);
     setError("");
     try {
       await api(`/api/employees/${employee.id}`, { method: "DELETE" });
-      await onSaved();
-      notice.open("Pessoa excluída com sucesso.");
+      await onDeleted();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Não foi possível excluir.");
       setSaving(false);
     }
   }
 
-  return (
-    <>
-    <form onSubmit={onSubmit} className="card space-y-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="font-bold">{employee.email}</h2>
-          <p className="text-sm text-ink/60">{roleLabel[employee.role]}</p>
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="employee-delete-title" className="card w-full max-w-sm p-6">
+        <h2 id="employee-delete-title" className="text-lg font-bold">Excluir pessoa</h2>
+        <p className="mt-2 text-sm leading-6 text-ink/70">Excluir {employee.name}? Essa ação não pode ser desfeita.</p>
+        {error ? <div className="mt-3"><Banner tone="error">{error}</Banner></div> : null}
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={saving} onClick={onClose}>Cancelar</button>
+          <button type="button" className="inline-flex h-11 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={saving} onClick={() => void remove()}>
+            {saving ? "Excluindo" : "Excluir"}
+          </button>
         </div>
-        <StatusPill value={active ? "ACTIVE" : "INACTIVE"} label={active ? "Ativo" : "Desativado"} />
       </div>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Nome" error={fields.name}><input className="field" value={name} onChange={(event) => setName(event.target.value)} /></Field>
-        <Field label="Papel" error={fields.role}>
-          <select className="field" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-            {roles.map((option) => (
-              <option key={option} value={option}>{roleLabel[option]}</option>
-            ))}
-          </select>
-        </Field>
-        <label className="mt-7 flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-          Acesso ativo
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-secondary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar alterações"}</button>
-        <PasswordChange employee={employee} />
-        {canDelete ? (
-          confirmDelete ? (
-            <button type="button" className="btn-secondary" disabled={saving || notice.active} onClick={() => void remove()}>Confirmar exclusão</button>
-          ) : (
-            <button type="button" className="btn-secondary" onClick={() => setConfirmDelete(true)}>Excluir</button>
-          )
-        ) : null}
-      </div>
-    </form>
-    {notice.dialog}
-    </>
+    </div>,
+    document.body,
   );
 }
 

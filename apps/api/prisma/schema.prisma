@@ -29,6 +29,11 @@ enum ContractStatus {
   CANCELLED
 }
 
+enum ChargeReason {
+  LATE_RETURN
+  PICKUP
+}
+
 enum BillingMode {
   DAILY
   HOURS
@@ -94,15 +99,16 @@ model Motorcycle {
 }
 
 model RentalPackage {
-  id         String      @id @default(cuid())
-  name       String
-  kind       PackageKind @default(HOURS)
-  hours      Int         @default(0)
-  dayBracket Int?
-  priceCents Int
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-  contracts  Contract[]
+  id             String      @id @default(cuid())
+  name           String
+  kind           PackageKind @default(HOURS)
+  hours          Int         @default(0)
+  dayBracket     Int?
+  priceCents     Int
+  extraHourCents Int?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  contracts      Contract[]
 }
 
 model Contract {
@@ -136,18 +142,32 @@ model Contract {
   signedAt         DateTime?
   activatedAt      DateTime?
   completedAt      DateTime?
-  cancelledAt      DateTime?
-  cancelReason     String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  signature        Signature?
-  messages         OutboundMessage[]
+  cancelledAt       DateTime?
+  cancelReason      String?
+  chargeDescription String         @default("")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  signature         Signature?
+  messages          OutboundMessage[]
+  charges           ContractCharge[]
 
   @@index([status])
   @@index([customerId])
   @@index([motorcycleId])
   @@index([packageId])
   @@index([signatureDueAt])
+}
+
+model ContractCharge {
+  id          String       @id @default(cuid())
+  contractId  String
+  contract    Contract     @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  reason      ChargeReason
+  amountCents Int
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+
+  @@index([contractId])
 }
 
 model Signature {

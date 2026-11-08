@@ -1,4 +1,4 @@
-import { formatBRL, motorcycleStatusLabel, type MotorcycleStatus } from "@veltroni/shared";
+import { motorcycleStatusLabel, type MotorcycleStatus } from "@veltroni/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -11,7 +11,6 @@ type Motorcycle = {
   model: string;
   plate: string | null;
   status: MotorcycleStatus;
-  dailyRateCents: number;
 };
 
 export function MotorcyclesPage() {
@@ -70,7 +69,6 @@ export function MotorcyclesPage() {
                 <th className="px-5 py-3 font-semibold">Código</th>
                 <th className="px-5 py-3 font-semibold">Moto</th>
                 <th className="px-5 py-3 font-semibold">Placa</th>
-                <th className="px-5 py-3 font-semibold">Diária</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
               </tr>
             </thead>
@@ -80,7 +78,6 @@ export function MotorcyclesPage() {
                   <td className="px-5 py-4 font-semibold"><Link to={`/motos/${moto.id}`}>{moto.code}</Link></td>
                   <td className="px-5 py-4">{moto.brand} {moto.model}</td>
                   <td className="px-5 py-4">{moto.plate || "—"}</td>
-                  <td className="px-5 py-4">{formatBRL(moto.dailyRateCents)}</td>
                   <td className="px-5 py-4"><StatusPill value={moto.status} label={motorcycleStatusLabel[moto.status]} /></td>
                 </tr>
               ))}

@@ -8,7 +8,7 @@ import { prisma } from "../lib/prisma";
 const router = Router();
 router.use(requireAuth);
 
-function present(item: { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number }) {
+function present(item: { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number; extraHourCents: number | null }) {
   return {
     id: item.id,
     name: item.name,
@@ -16,6 +16,7 @@ function present(item: { id: string; name: string; kind: "HOURS" | "DAILY"; hour
     hours: item.hours,
     dayBracket: item.dayBracket,
     priceCents: item.priceCents,
+    extraHourCents: item.extraHourCents,
   };
 }
 
@@ -51,6 +52,7 @@ router.post(
         hours: kind === "HOURS" ? req.body.hours : 0,
         dayBracket,
         priceCents: req.body.priceCents,
+        extraHourCents: req.body.extraHourCents,
       },
     });
     await prisma.auditLog.create({
@@ -77,6 +79,7 @@ router.patch(
         hours: kind === "HOURS" ? req.body.hours : 0,
         dayBracket,
         priceCents: req.body.priceCents,
+        extraHourCents: req.body.extraHourCents,
       },
     });
     await prisma.auditLog.create({

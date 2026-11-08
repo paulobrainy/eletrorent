@@ -1,10 +1,13 @@
 import {
   contractEquipmentName,
   contractSheetMatchesSnapshot,
+  extraHourChargeCents,
   formatBRL,
   formatDateAtTime,
   formatDateBR,
   formatDateTimeBR,
+  maskBRLInput,
+  reaisToCents,
   rentalPackageLabel,
   SIGNATURE_WINDOW_MINUTES,
   formatPhone,
@@ -13,14 +16,17 @@ import {
   type ContractStatus,
   type MessageStatus,
 } from "@veltroni/shared";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractSheet } from "../components/ContractSheet";
 import { useNotice } from "../components/NoticeDialog";
-import { Banner, ContractStatusPill, Loading, PageHeader, StatusPill } from "../components/ui";
+import { Banner, ContractStatusPill, Field, Loading, PageHeader, StatusPill } from "../components/ui";
 
 type Delivery = { status: MessageStatus; error: string | null } | null;
+type ChargeReason = "LATE_RETURN" | "PICKUP";
+type ChargeLine = { key: string; reason: "" | ChargeReason; amount: string };
 
 type Contract = {
   id: string;
@@ -31,6 +37,9 @@ type Contract = {
   expectedEndDate: string;
   billingMode: "DAILY" | "HOURS";
   packageName: string;
+  extraHourCents: number | null;
+  chargeDescription: string;
+  charges: { id: string; reason: ChargeReason; amountCents: number }[];
   startTime: string;
   endTime: string;
   days: number;
@@ -84,7 +93,7 @@ export function ContractDetailPage() {
   const [sendWhatsapp, setSendWhatsapp] = useState(false);
   const [reason, setReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [confirmReturn, setConfirmReturn] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -140,18 +149,6 @@ export function ContractDetailPage() {
       setContract(next);
       setConfirmCancel(false);
       return { message: "Contrato cancelado e motocicleta liberada." };
-    });
-  }
-
-  async function complete() {
-    await run(async () => {
-      const next = await api<Contract>(`/api/contracts/${id}/complete`, { method: "POST" });
-      setContract(next);
-      setConfirmReturn(false);
-      return {
-        message: "Devolução registrada. A motocicleta voltou para disponível.",
-        after: () => navigate("/contratos"),
-      };
     });
   }
 
@@ -275,12 +272,20 @@ export function ContractDetailPage() {
         <section className="card p-5">
           <h2 className="font-bold">Devolução</h2>
           <p className="mt-2 text-sm text-ink/70">Registra o fim da locação e libera a motocicleta.</p>
-          {confirmReturn ? (
-            <button className="btn-primary mt-3" disabled={busy || notice.active} onClick={() => void complete()}>Confirmar devolução</button>
-          ) : (
-            <button className="btn-secondary mt-3" onClick={() => setConfirmReturn(true)}>Registrar devolução</button>
-          )}
+          <button className="btn-secondary mt-3" disabled={busy || notice.active} onClick={() => setReturnOpen(true)}>Registrar devolução</button>
         </section>
+      ) : null}
+      {returnOpen ? (
+        <ReturnDialog
+          contract={contract}
+          locked={busy || notice.active}
+          onClose={() => setReturnOpen(false)}
+          onDone={(next) => {
+            setContract(next);
+            setReturnOpen(false);
+            notice.open("Devolução registrada. A motocicleta voltou para disponível.", { then: () => navigate("/contratos") });
+          }}
+        />
       ) : null}
 
       {canOperate ? (
@@ -316,6 +321,277 @@ function sheetData(contract: Contract): ContractSheetData {
     endsAt: formatDateAtTime(contract.expectedEndDate, contract.endTime),
     assetValueCents: contract.motorcycle.assetValueCents,
   };
+}
+
+function ReturnDialog({
+  contract,
+  locked,
+  onClose,
+  onDone,
+}: {
+  contract: Contract;
+  locked: boolean;
+  onClose: () => void;
+  onDone: (next: Contract) => void;
+}) {
+  const [step, setStep] = useState<"ask" | "form">("ask");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function finishWithoutCharges() {
+    if (locked || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
+      onDone(next);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
+      setSaving(false);
+    }
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="return-dialog-title"
+        className={step === "ask" ? "card w-full max-w-md p-6" : "card max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto p-6"}
+      >
+        {step === "ask" ? (
+          <div className="space-y-4">
+            <h2 id="return-dialog-title" className="text-lg font-bold">Existe cobrança adicional?</h2>
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn-secondary" disabled={locked || saving} onClick={onClose}>Cancelar</button>
+              <button type="button" className="btn-secondary" disabled={locked || saving} onClick={() => void finishWithoutCharges()}>
+                {saving ? "Registrando" : "Não"}
+              </button>
+              <button type="button" className="btn-primary" disabled={locked || saving} onClick={() => setStep("form")}>Sim</button>
+            </div>
+          </div>
+        ) : (
+          <ReturnForm contract={contract} locked={locked || saving} onClose={onClose} onDone={onDone} />
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function ReturnForm({
+  contract,
+  locked,
+  onClose,
+  onDone,
+}: {
+  contract: Contract;
+  locked: boolean;
+  onClose: () => void;
+  onDone: (next: Contract) => void;
+}) {
+  const [lines, setLines] = useState<ChargeLine[]>(() => initialLines(contract));
+  const [description, setDescription] = useState(contract.chargeDescription);
+  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const delay = delayOf(contract, now);
+  const lateCents = contract.extraHourCents == null ? null : extraHourChargeCents(contract.extraHourCents, delay.minutes);
+  const totalCents = lines.reduce((sum, line) => sum + lineAmount(line, lateCents), 0);
+
+  useEffect(() => {
+    if (contract.completedAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [contract.completedAt]);
+
+  function update(key: string, patch: Partial<ChargeLine>) {
+    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (locked || saving) return;
+    const chosen = lines.filter((line) => line.reason);
+    const errors: Record<string, string> = {};
+    for (const line of chosen) {
+      if (line.reason === "PICKUP" && (reaisToCents(line.amount) ?? 0) < 1) errors[line.key] = "Informe o valor";
+      if (line.reason === "LATE_RETURN" && lateCents == null) errors[line.key] = "Hora adicional não informada no pacote";
+    }
+    setLineErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError("Verifique os campos.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      let next = contract;
+      if (chosen.length > 0 || description.trim()) {
+        next = await api<Contract>(`/api/contracts/${contract.id}/charges`, {
+          method: "POST",
+          body: JSON.stringify({
+            description,
+            lines: chosen.map((line) => ({
+              reason: line.reason,
+              amountCents: line.reason === "LATE_RETURN" ? lateCents ?? 0 : reaisToCents(line.amount) ?? 0,
+            })),
+          }),
+        });
+      }
+      next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
+      onDone(next);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <div>
+        <h2 id="return-dialog-title" className="text-lg font-bold">Registrar devolução</h2>
+        <p className="mt-1 text-sm text-ink/70">Inclua os motivos desta devolução. O total soma todos os valores.</p>
+      </div>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      {lines.map((line, index) => (
+        <div key={line.key} className="space-y-3 rounded-2xl border border-ink/10 p-4">
+          <div className="flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <Field label={index === 0 ? "Motivo" : `Motivo ${index + 1}`}>
+                <select
+                  className="field"
+                  value={line.reason}
+                  onChange={(event) => update(line.key, { reason: event.target.value as ChargeLine["reason"], amount: "" })}
+                >
+                  <option value="">Selecione</option>
+                  <option value="LATE_RETURN">Atraso na devolução</option>
+                  <option value="PICKUP">Retirada da Motocicleta</option>
+                </select>
+              </Field>
+            </div>
+            {lines.length > 1 ? (
+              <button type="button" className="btn-secondary" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>
+                Remover
+              </button>
+            ) : null}
+          </div>
+          {line.reason === "LATE_RETURN" ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Data e hora inicial">
+                <input className="field" readOnly value={formatDateAtTime(contract.expectedEndDate, contract.endTime)} />
+              </Field>
+              <Field label="Data e hora final">
+                <input className="field" readOnly value={stamp(delay.endMs)} />
+              </Field>
+              <Field label="Tempo de atraso">
+                <input className="field" readOnly value={delayText(delay)} />
+              </Field>
+              <Field label="Valor (R$)" error={lineErrors[line.key]}>
+                <input className="field" readOnly value={lateCents == null ? "" : formatBRL(lateCents)} placeholder="Hora adicional não informada" />
+              </Field>
+            </div>
+          ) : null}
+          {line.reason === "PICKUP" ? (
+            <Field label="Valor (R$)" error={lineErrors[line.key]}>
+              <input className="field" inputMode="numeric" value={line.amount} onChange={(event) => update(line.key, { amount: maskBRLInput(event.target.value) })} placeholder="R$ 0,00" />
+            </Field>
+          ) : null}
+        </div>
+      ))}
+      <button type="button" className="btn-secondary" onClick={() => setLines((current) => [...current, blankLine()])}>
+        Adicionar motivo
+      </button>
+      <Field label="Descrição">
+        <GrowingTextarea value={description} onChange={setDescription} />
+      </Field>
+      <p className="text-lg font-bold">Total {formatBRL(totalCents)}</p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn-secondary" disabled={locked || saving} onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" disabled={locked || saving}>{saving ? "Registrando" : "Confirmar devolução"}</button>
+      </div>
+    </form>
+  );
+}
+
+function blankLine(): ChargeLine {
+  return { key: crypto.randomUUID(), reason: "", amount: "" };
+}
+
+function initialLines(contract: Contract): ChargeLine[] {
+  if (contract.charges.length === 0) return [blankLine()];
+  return contract.charges.map((charge) => ({
+    key: charge.id,
+    reason: charge.reason,
+    amount: charge.reason === "PICKUP" ? formatBRL(charge.amountCents) : "",
+  }));
+}
+
+function lineAmount(line: ChargeLine, lateCents: number | null) {
+  if (line.reason === "LATE_RETURN") return lateCents ?? 0;
+  if (line.reason === "PICKUP") return reaisToCents(line.amount) ?? 0;
+  return 0;
+}
+
+function dueAt(contract: Contract) {
+  const [year, month, day] = contract.expectedEndDate.split("-").map(Number);
+  const [hour, minute] = (contract.endTime || "00:00").split(":").map(Number);
+  return new Date(year || 0, (month || 1) - 1, day || 1, hour || 0, minute || 0);
+}
+
+function delayOf(contract: Contract, now: number) {
+  const due = dueAt(contract).getTime();
+  const endMs = contract.completedAt ? new Date(contract.completedAt).getTime() : now;
+  const minutes = Math.max(0, Math.floor((endMs - due) / 60_000));
+  return { endMs, minutes, overdue: endMs > due };
+}
+
+function delayText(delay: { minutes: number; overdue: boolean }) {
+  if (!delay.overdue) return "0 min";
+  if (delay.minutes <= 0) return "menos de 1 min";
+  const hours = Math.floor(delay.minutes / 60);
+  const rest = delay.minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  if (rest === 0) return `${hours} h`;
+  return `${hours} h ${rest} min`;
+}
+
+function stamp(ms: number) {
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return formatDateAtTime(
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  );
+}
+
+function GrowingTextarea({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  function grow(element: HTMLTextAreaElement) {
+    const current = element.offsetHeight;
+    element.style.height = "auto";
+    element.style.height = `${Math.max(element.scrollHeight, current)}px`;
+  }
+
+  useEffect(() => {
+    if (ref.current) grow(ref.current);
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      className="area min-h-24 w-full resize-y overflow-hidden"
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+        grow(event.currentTarget);
+      }}
+    />
+  );
 }
 
 function Info({ label, value }: { label: string; value: string }) {

@@ -1,18 +1,31 @@
 # Arquitetura
 
-`main` publicada está em `534baee` (merge do PR #2). A branch de trabalho `ajustes_gerais_2` aponta para esse commit e tem alterações não commitadas. A seção "Acréscimos de 2026-11-08" descreve essa diferença. O restante deste arquivo é a leitura de 2026-11-07 e não foi reescrito nesta sessão. Presença no código não significa aceite formal nem deploy.
+O commit desta branch é `93afc80` (merge do PR #3). A branch de trabalho `ajustes_gerais_3` aponta para esse commit e tem alterações não commitadas. As seções de acréscimos descrevem o que mudou em relação à leitura de 2026-11-07. Presença no código não significa aceite formal nem deploy.
 
 ## Acréscimos de 2026-11-08
 
-Na branch `ajustes_gerais_2`, sem commit e sem merge:
+Este bloco entrou em `main` pelo PR #3 (`93afc80`):
 
 - O status do contrato na lista, no detalhe e nos contratos ativos do painel usa farol: amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada.
-- O painel lista só contratos `ACTIVE`. A consulta do painel deixou de abrir várias contagens em paralelo e repete uma vez se a conexão com o Postgres cair (`P1001` ou `P1017`).
+- O painel, nesse acréscimo, listava só contratos `ACTIVE`. A branch `ajustes_gerais_3` substitui essa lista; ver o acréscimo seguinte. A consulta do painel deixou de abrir várias contagens em paralelo e repete uma vez se a conexão com o Postgres cair (`P1001` ou `P1017`).
 - A emissão do link grava `signatureDueAt` para dez minutos depois. A página pública mostra o cronômetro. Se o prazo acaba sem assinatura, o contrato é cancelado com o motivo de tempo expirado, o token público permanece e a moto `RESERVED` volta a `AVAILABLE` quando nenhum outro contrato aberto a segura. Um link antigo, com `signatureDueAt` nulo, não entra nessa regra. A migração `20261108003000_signature_due_at` foi aplicada no Postgres local `127.0.0.1:5433`.
 - `GET /api/reports` e a tela `/dashboards` agregam contratos pela data de retirada. O filtro padrão "Faturados" soma `ACTIVE` e `COMPLETED`. A tela também separa horas e diárias, modelo, cliente, pacote e desenha o faturamento por dia, mês ou ano.
 - Na nova locação, o rótulo do valor é "Valor Pacote (R$)" nas horas e "Valor Diária (R$)" na diária.
 - A troca de senha pede a senha atual daquele acesso e a nova senha duas vezes, num popup. Administrador, gerente e atendente podem trocar a própria senha. Atendente não altera papel nem situação do acesso.
 - A lista de pacotes é uma tabela. Editar abre um popup. Excluir pede confirmação.
+
+## Acréscimos de 2026-11-08 — ajustes gerais 3
+
+Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou no encerramento. `npx prisma migrate status`, a partir de `apps/api`, informou 8 migrações e o schema em dia no Postgres local `veltroni` em `127.0.0.1:5433`. As migrações novas são `20261108175000_package_extra_hour` e `20261108180000_contract_charges`. O browser logado não foi aberto neste encerramento.
+
+- O painel (`DashboardPage.tsx`, `GET /api/dashboard`) deixa os quatro cartões de valor e de contratos. A faixa conta motos disponíveis, reservadas, locadas, em manutenção e inativas, e contratos aguardando assinatura. A lista "Motos em operação" traz `DRAFT`, `AWAITING_SIGNATURE` e `ACTIVE`, com saída, devolução, pacote, placa e atalho `wa.me` quando o telefone tem 10 ou 11 dígitos. O atraso aparece só na locação `ACTIVE` já vencida na data e hora locais. O valor usa `extraHourChargeCents`. Sem hora adicional no pacote, o texto é "Hora adicional não informada". O botão Devolver existe só em `ACTIVE` e abre `/contratos/:id`. O faturamento continua em `/dashboards`.
+- `RentalPackage.extraHourCents` é inteiro opcional. Pacote já gravado permanece nulo até ser editado. Criar ou alterar exige inteiro positivo, no máximo `100_000_00`. A lista de pacotes ordena pelo menor `priceCents` e, no empate, pelo nome. O cadastro sai do quadro fixo: o botão "Cadastrar Pacote" abre o formulário. O campo "Valor Hora Adicional (R$)" fica nos dois tipos.
+- `extraHourChargeCents` arredonda `(hora em centavos * minutos) / 60`. Minuto incompleto não entra. Hora ou minutos não positivos dão zero.
+- A devolução continua em `POST /api/contracts/:id/complete`, só a partir de `ACTIVE`. "Registrar devolução" abre a pergunta "Existe cobrança adicional?". Cancelar fecha sem gravar. O botão Não conclui a devolução sem cobrança. Sim abre o formulário. O motivo "Atraso na devolução" mostra início, fim e tempo lidos do contrato; o valor é só leitura e a API recalcula pela hora adicional do pacote. Sem essa hora, a gravação responde 409 `MISSING_EXTRA_HOUR`. "Retirada da Motocicleta" pede o valor digitado, no mínimo 1 centavo. Uma descrição, até 2000 caracteres, vale para o conjunto. Há até 20 linhas. O total soma as linhas. `POST /api/contracts/:id/charges` grava `ContractCharge` e `chargeDescription`, com auditoria `contract.charges`, e em seguida a tela conclui a devolução. O aviso antigo do detalhe, por data e sem diária extra automática, permanece.
+- A ficha e a lista da moto não mostram mais a diária. A coluna `dailyRateCents` continua. Moto nova é gravada com `0`. O valor da locação segue o pacote.
+- `GET /api/contracts` filtra cliente, moto e data no banco, e contrato e valor depois da leitura. A data entra se estiver entre a retirada e a devolução prevista. A tela aplica o filtro ao mudar o campo. Limpar zera todos. A moto é um `select` das motos cadastradas. O status fica por último. A resposta continua cortando em 100 itens; `total` segue sendo a contagem geral.
+- A equipe fica uma linha por pessoa, com editar e excluir, e o cadastro abre em popup. As regras de administrador, gerente e atendente não mudaram de arquivo de rota.
+- Em `/dashboards`, data, situação, tipo e os atalhos de período disparam `GET /api/reports` ao mudar. Os cinco cartões de situação e o botão Atualizar saíram da tela. A API ainda devolve `byStatus`.
 
 ## Visão geral
 
@@ -132,7 +145,7 @@ O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preen
 
 Contrato `COMPLETED` ou `CANCELLED` não tem emissão, reenvio, devolução nem novo cancelamento.
 
-Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Não existe cálculo de excedente.
+Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Na branch `ajustes_gerais_3`, o valor proporcional da hora adicional fica no painel e no popup de devolução, não nesse aviso.
 
 O detalhe e a página pública desenham o contrato em `ContractSheet`, com largura máxima de 600px. O nome exibido no cabeçalho é a constante `Veltroni Locações`. O texto congelado na emissão é o de `contractSheetPlainText`, não mais o bloco antigo de sete cláusulas.
 
@@ -193,13 +206,14 @@ Todos os caminhos abaixo existem nos arquivos de rota citados.
 | `POST /api/contracts/:id/whatsapp` | sessão | `apps/api/src/routes/contracts.ts` |
 | `POST /api/contracts/:id/cancel` | sessão | `apps/api/src/routes/contracts.ts` |
 | `POST /api/contracts/:id/complete` | sessão | `apps/api/src/routes/contracts.ts` |
+| `POST /api/contracts/:id/charges` | sessão | `apps/api/src/routes/contracts.ts` |
 | `GET/PUT /api/settings` | sessão; `PUT` exige `ADMIN` | `apps/api/src/routes/settings.ts` |
 | `GET/POST/PATCH/DELETE /api/employees` e `DELETE /api/employees/:id` | sessão; criar e excluir exigem `ADMIN` ou `GERENTE` | `apps/api/src/routes/employees.ts` |
 | `GET/POST /api/packages`, `PATCH/DELETE /api/packages/:id` | sessão | `apps/api/src/routes/packages.ts` |
 | `GET /api/public/contracts/:token` | pública, 60 / 15 min | `apps/api/src/routes/public.ts` |
 | `POST /api/public/contracts/:token/sign` | pública, mesmo limite | `apps/api/src/routes/public.ts` |
 
-`GET` de clientes aceita `q` (nome, ou CPF e telefone se houver dígito). `GET` de motos aceita `q` (código, marca, modelo, placa) e `status`. `GET` de contratos aceita `status`. Os três limitam a 100 linhas e devolvem `total` e `shown`. O total de clientes e motos é a contagem geral, não a contagem do filtro. O total de contratos também é a contagem geral.
+`GET` de clientes aceita `q` (nome, ou CPF e telefone se houver dígito). `GET` de motos aceita `q` (código, marca, modelo, placa) e `status`. `GET` de contratos, na branch `ajustes_gerais_3`, aceita contrato, cliente, moto, data, valor e status, como descrito nos acréscimos. As listagens devolvem no máximo 100 linhas, com `total` e `shown`. O total de clientes, motos e contratos é a contagem geral, não a contagem do filtro.
 
 Rotas de API desconhecidas respondem 404 `NOT_FOUND`.
 
@@ -218,7 +232,7 @@ Rotas de API desconhecidas respondem 404 `NOT_FOUND`.
 | `/assinatura/:token` | `SignPage.tsx` | público |
 | qualquer outro caminho autenticado | `App.tsx` | redireciona a `/` |
 
-O painel mostra quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu tem "Nova Locação" abaixo de Clientes e "Pacotes" abaixo de Nova Locação. A lista de contratos não tem o botão "Nova locação". Os seis contratos mais recentes vêm de `findMany` com `take: 6`. Depois de salvar, um popup com OK aparece. Cliente novo e moto nova, depois do OK, voltam à lista. O OK da devolução abre `/contratos`. Novo usuário, alteração de usuário, pacote e dados da loja permanecem na mesma tela.
+O painel descrito a seguir é o de antes da branch `ajustes_gerais_3`. Nessa branch, a faixa e a lista estão no acréscimo "ajustes gerais 3". Antes, o painel mostrava quatro cartões: motos disponíveis, contratos ativos, contratos aguardando assinatura e soma do valor previsto dos contratos ativos. A API também devolve contagens de rascunho, concluído e cancelado; a tela não faz um cartão para cada uma. O bloco de frota mostra total, reservadas, locadas, disponíveis, manutenção e inativas. O menu tem "Nova Locação" abaixo de Clientes e "Pacotes" abaixo de Nova Locação. A lista de contratos não tem o botão "Nova locação". No PR #3, a lista do painel era só de contratos ativos. Depois de salvar, um popup com OK aparece. Cliente novo e moto nova, depois do OK, voltam à lista. O OK da devolução abre `/contratos`. Novo usuário, alteração de usuário, pacote e dados da loja permanecem na mesma tela.
 
 ## Modelo de dados
 

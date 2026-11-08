@@ -81,7 +81,6 @@ export const motorcycleSchema = z.object({
   color: z.string().trim().min(2).max(40),
   plate: optionalText(8),
   chassis: optionalText(30),
-  dailyRateCents: z.number().int().positive("Informe a diária").max(100_000_00),
   assetValueCents: z.number().int().positive("Informe o valor pago").max(10_000_000_00),
   status: z.enum(["AVAILABLE", "MAINTENANCE", "INACTIVE"]).optional(),
   notes: optionalText(1000),
@@ -96,6 +95,7 @@ export const rentalPackageSchema = z
     hours: z.number().int().min(0).max(72),
     dayBracket: z.number().int().min(1).max(3).nullable().optional(),
     priceCents: z.number().int().positive("Informe o valor").max(100_000_00),
+    extraHourCents: z.number().int().positive("Informe a hora adicional").max(100_000_00),
   })
   .superRefine((value, ctx) => {
     if (value.kind === "HOURS" && value.hours < 1) {
@@ -174,6 +174,26 @@ export const signatureSchema = z.object({
 export const cancelSchema = z.object({
   reason: z.string().trim().min(3, "Informe o motivo").max(300),
 });
+
+export const contractChargesSchema = z
+  .object({
+    description: z.string().trim().max(2000),
+    lines: z
+      .array(
+        z.object({
+          reason: z.enum(["LATE_RETURN", "PICKUP"]),
+          amountCents: z.number().int().min(0).max(100_000_00),
+        }),
+      )
+      .max(20),
+  })
+  .superRefine((value, ctx) => {
+    value.lines.forEach((line, index) => {
+      if (line.reason === "PICKUP" && line.amountCents < 1) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["lines", index, "amountCents"], message: "Informe o valor" });
+      }
+    });
+  });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type EmployeeInput = z.infer<typeof employeeSchema>;

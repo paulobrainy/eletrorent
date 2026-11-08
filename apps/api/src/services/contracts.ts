@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   contractNumber,
+  extraHourChargeCents,
   formatDateTimeBR,
   normalizeName,
   onlyDigits,
@@ -23,7 +24,9 @@ export const contractInclude = {
   motorcycle: true,
   createdBy: { select: { id: true, name: true } },
   signature: true,
-  messages: { orderBy: { createdAt: "desc" } },
+  messages: { orderBy: { createdAt: "desc" as const } },
+  package: { select: { extraHourCents: true } },
+  charges: { orderBy: { sortOrder: "asc" as const } },
 } satisfies Prisma.ContractInclude;
 
 export type ContractRecord = Prisma.ContractGetPayload<{ include: typeof contractInclude }>;
@@ -368,6 +371,57 @@ export async function completeContract(id: string, employeeId: string) {
     });
     await tx.auditLog.create({
       data: { employeeId, action: "contract.completed", entity: "Contract", entityId: id },
+    });
+    return updated;
+  });
+}
+
+function delayMinutes(contract: { expectedEndDate: Date; endTime: string; completedAt: Date | null }, now = Date.now()) {
+  const [year, month, day] = dateToIso(contract.expectedEndDate).split("-").map(Number);
+  const [hour, minute] = (contract.endTime || "00:00").split(":").map(Number);
+  const due = new Date(year || 0, (month || 1) - 1, day || 1, hour || 0, minute || 0).getTime();
+  const end = contract.completedAt ? contract.completedAt.getTime() : now;
+  return Math.max(0, Math.floor((end - due) / 60_000));
+}
+
+export async function saveContractCharges(
+  id: string,
+  employeeId: string,
+  input: { description: string; lines: { reason: "LATE_RETURN" | "PICKUP"; amountCents: number }[] },
+) {
+  return prisma.$transaction(async (tx) => {
+    const contract = await tx.contract.findUnique({
+      where: { id },
+      include: { package: { select: { extraHourCents: true } } },
+    });
+    if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    if (contract.status !== "ACTIVE" && contract.status !== "COMPLETED") {
+      throw new AppError(409, "INVALID_STATE", "A cobrança fica disponível na locação em andamento ou já devolvida.");
+    }
+    const minutes = delayMinutes(contract);
+    const lines = input.lines.map((line, index) => {
+      if (line.reason !== "LATE_RETURN") {
+        return { contractId: id, reason: line.reason, amountCents: line.amountCents, sortOrder: index };
+      }
+      if (contract.package?.extraHourCents == null) {
+        throw new AppError(409, "MISSING_EXTRA_HOUR", "Informe a hora adicional do pacote antes de cobrar o atraso.");
+      }
+      return {
+        contractId: id,
+        reason: line.reason,
+        amountCents: extraHourChargeCents(contract.package.extraHourCents, minutes),
+        sortOrder: index,
+      };
+    });
+    await tx.contractCharge.deleteMany({ where: { contractId: id } });
+    if (lines.length > 0) await tx.contractCharge.createMany({ data: lines });
+    const updated = await tx.contract.update({
+      where: { id },
+      data: { chargeDescription: input.description },
+      include: contractInclude,
+    });
+    await tx.auditLog.create({
+      data: { employeeId, action: "contract.charges", entity: "Contract", entityId: id, metadata: { lines: lines.length } },
     });
     return updated;
   });

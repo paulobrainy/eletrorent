@@ -112,7 +112,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Contexto:** Enum `Role` e a contagem em `apps/api/src/routes/employees.ts`.
 - **Decisão:** `ADMIN` gere equipe e dados da loja. `ATTENDANT` opera clientes, motos e contratos. A loja não fica sem um administrador ativo.
 - **Alternativas consideradas:** não há registro no repositório.
-- **Consequências:** Não há papel de cliente. A página pública não usa sessão de funcionário. O papel `GERENTE` e a exclusão de funcionário foram acrescentados depois, na branch `ajustes_gerais`, e estão no ADR-014. Esse acréscimo ainda não foi commitado.
+- **Consequências:** Não há papel de cliente. A página pública não usa sessão de funcionário. O papel `GERENTE` e a exclusão de funcionário estão no ADR-014 e entraram em `main` pelo PR #2 (`534baee`).
 
 ## Registro de decisão
 
@@ -128,7 +128,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-013
 - **Data:** 2026-11-07
-- **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo está só na branch `ajustes_gerais` e ainda não foi commitada.
+- **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo entrou em `main` pelo PR #2 (`534baee`).
 - **Contexto:** A tela de contrato e a página pública passaram a montar o documento em `ContractSheet`. A emissão grava o texto de `contractSheetPlainText`.
 - **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. Na branch `ajustes_gerais`, a frase de roubo, furto ou perda total usa `formatBRL` do `assetValueCents` da moto.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -138,7 +138,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-014
 - **Data:** 2026-11-07
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #2 (`534baee`)
 - **Contexto:** A equipe passou a ter o papel `GERENTE`, além de `ADMIN` e `ATTENDANT`.
 - **Decisão:** Administrador vê todos e cria qualquer papel. Gerente vê gerentes e atendentes, não vê administrador e não cria administrador. Atendente vê só o próprio cadastro e não cria acesso. Administrador e gerente excluem funcionário que não abriu contrato, nunca a si mesmos, e nunca o último administrador ativo.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -148,7 +148,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-015
 - **Data:** 2026-11-07
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #2 (`534baee`). A hora adicional do pacote está no ADR-021 e ainda não foi commitada.
 - **Contexto:** A locação passou a escolher pacote de horas ou de diárias.
 - **Decisão:** Pacote de horas guarda duração e valor fechado. Pacote de diárias guarda a faixa 1, 2 ou 3 ou mais e o preço de uma diária. Só existe um pacote por faixa. Na diária, o total é dias vezes esse preço. Nas horas, o total é o valor do pacote. O valor da tela só é preenchido depois da escolha do pacote. Na diária, `startTime` e `endTime` recebem a hora local do servidor no momento da criação.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -158,7 +158,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-016
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #3 (`93afc80`)
 - **Contexto:** O link de assinatura passou a ter um prazo curto, separado de `tokenExpiresAt`.
 - **Decisão:** Na emissão, `signatureDueAt` fica dez minutos à frente. Sem assinatura nesse prazo, o contrato vai para `CANCELLED` com o motivo "O tempo de 10 minutos para assinatura expirou e o contrato não foi assinado." O token público permanece. A moto reservada volta a disponível se nenhum outro contrato aberto a segura.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -168,9 +168,9 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-017
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Status:** o farol está em `main` pelo PR #3 (`93afc80`). A frase de listar só `ACTIVE` foi substituída na branch `ajustes_gerais_3`, ainda sem commit, pelo ADR-020.
 - **Contexto:** A lista de contratos, o detalhe e o painel mostram o status do contrato.
-- **Decisão:** O farol usa amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada. O painel lista somente contratos `ACTIVE`.
+- **Decisão:** O farol usa amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada. No merge do PR #3, o painel listava somente contratos `ACTIVE`.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Motos, equipe e mensagens de WhatsApp continuam com a pílula anterior.
 
@@ -178,7 +178,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-018
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #3 (`93afc80`)
 - **Contexto:** A alteração de senha na equipe era um campo opcional, sem a senha atual.
 - **Decisão:** A troca abre um popup e exige a senha atual daquele acesso mais a nova senha repetida. Qualquer papel pode trocar a própria senha. Atendente não altera papel nem acesso ativo.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -188,8 +188,48 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-019
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `ajustes_gerais_2`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #3 (`93afc80`). Na branch `ajustes_gerais_3`, ainda sem commit, a tela dispara a consulta ao mudar o filtro e não mostra os cinco cartões de situação. `GET /api/reports` continua devolvendo `byStatus`.
 - **Contexto:** A loja passou a ter uma tela de relatórios além do painel operacional.
 - **Decisão:** `GET /api/reports` e `/dashboards` filtram pela data de retirada. "Faturados" soma contratos `ACTIVE` e `COMPLETED`. Caução não entra nessa soma. O gráfico agrupa o mesmo recorte por dia, mês ou ano.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Rascunho, aguardando assinatura e cancelada só entram no valor principal quando o filtro de situação muda.
+
+## Registro de decisão
+
+- **Identificador:** ADR-020
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_3`, ainda não commitado
+- **Contexto:** O painel passou a ser a tela do que está acontecendo com as motos, e o faturamento ficou em `/dashboards`.
+- **Decisão:** `GET /api/dashboard` lista contratos `DRAFT`, `AWAITING_SIGNATURE` e `ACTIVE`, com saída, devolução, pacote, placa e telefone. A tela mostra o atraso só da locação `ACTIVE` já vencida. O atalho de WhatsApp abre `wa.me`. O botão Devolver, só em `ACTIVE`, abre o contrato. Não há cartão com a soma das locações ativas.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Reservada e aguardando assinatura não têm Devolver. Telefone fora de 10 ou 11 dígitos não gera link.
+
+## Registro de decisão
+
+- **Identificador:** ADR-021
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_3`, ainda não commitado
+- **Contexto:** O atraso da devolução passou a ter valor, lido do pacote escolhido no contrato.
+- **Decisão:** Todo pacote tem "Valor Hora Adicional (R$)". A coluna `extraHourCents` aceita nulo. Gravar o pacote exige valor positivo. `extraHourChargeCents` calcula `Math.round(centavos da hora * minutos completos / 60)`. No motivo de atraso, a API ignora o valor enviado e recalcula com a hora atual do pacote.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Pacote antigo mostra "Hora adicional não informada" até ser editado. Pacote apagado deixa a hora nula, porque a relação usa `onDelete: SetNull`. Menos de um minuto vencido não gera valor.
+
+## Registro de decisão
+
+- **Identificador:** ADR-022
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_3`, ainda não commitado
+- **Contexto:** A cobrança extra da devolução não fica na página do contrato.
+- **Decisão:** "Registrar devolução" pergunta "Existe cobrança adicional?". O botão Não conclui a devolução. Sim abre o popup, com atraso e retirada da motocicleta, uma descrição e a soma das linhas. Confirmar grava `POST /api/contracts/:id/charges` quando há linha ou descrição e então conclui a devolução. Cancelar fecha o popup.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** A cobrança de atraso falha com 409 se o pacote não tiver hora adicional. A retirada exige pelo menos 1 centavo. O aviso de diária extra do detalhe continua sem lançar valor sozinho.
+
+## Registro de decisão
+
+- **Identificador:** ADR-023
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais_3`, ainda não commitado
+- **Contexto:** A ficha da moto ainda pedia diária, enquanto a locação já usa o pacote.
+- **Decisão:** O campo e a coluna Diária saem da tela de motos. `dailyRateCents` permanece no banco. Moto nova é gravada com `0`. O valor cobrado na locação continua vindo do pacote.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Contrato já gravado mantém o `dailyRateCents` que tinha na criação.

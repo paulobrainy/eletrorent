@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-08 — Ajustes gerais 3
+
+- **Objetivo:** Deixar o painel como controle das motos em operação e permitir cobrar atraso e retirada na devolução.
+- **Alterações realizadas:** Branch `ajustes_gerais_3`, sem commit, a partir de `93afc80`. Painel com locadas, reservadas e aguardando assinatura, saída, devolução, atraso, hora adicional e WhatsApp `wa.me`. Botão Devolver só na locação ativa. Pacotes ordenados por valor, cadastro em popup e campo de hora adicional. Filtros imediatos em Dashboards, sem os cinco cartões de situação e sem Atualizar. Filtros da lista de contratos, com Limpar e seleção de moto. Equipe em uma linha e cadastro em popup. Diária removida da ficha e da lista de motos. Devolução pergunta se há cobrança adicional e, em Sim, abre o popup de motivos. Migrações `20261108175000_package_extra_hour` e `20261108180000_contract_charges`. No Postgres local, VL-00011 ficou ativo com a moto X131001 locada; VL-00016 voltou a cancelado e a moto PKG1003 ficou disponível.
+- **Validações executadas:** `npm run typecheck` passou no encerramento, nos três pacotes. `npx prisma migrate status` informou 8 migrações e o schema em dia no Postgres `veltroni` em `127.0.0.1:5433`. O browser logado não foi aberto.
+- **Resultados:** O comportamento está na árvore de trabalho. Pacote já existente continua sem hora adicional até alguém editar. O aviso antigo do detalhe, de que nenhuma diária extra foi lançada, permanece.
+- **Pendências:** Commit e PR não foram feitos. Conferir no browser o painel, o campo de hora adicional, o botão Devolver e o popup da devolução. `docs/PRODUCAO.md` continua ausente.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-08 — Ajustes gerais 2
 
 - **Objetivo:** Farol de status, prazo de assinatura, relatórios, senha, pacotes e o painel.

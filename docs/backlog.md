@@ -4,9 +4,25 @@ Leitura do código em 2026-11-07, commit `7005b66`. "Presente" significa que a r
 
 Nada aqui foi classificado como pendente só por ausência de nome de pasta. Cada lacuna foi conferida nas rotas, nos serviços, no `README.md` ou no índice do Git.
 
-## Em andamento
+## Implementadas nesta branch, sem commit
 
-Nada abaixo foi commitado. A branch é `ajustes_gerais_2`, no mesmo commit de `main` (`534baee`).
+TASK-031 a TASK-041 estão na árvore de trabalho de `ajustes_gerais_3`, a partir de `93afc80`. No encerramento, `npm run typecheck` passou. `npx prisma migrate status` informou 8 migrações e o schema em dia no Postgres local `veltroni` em `127.0.0.1:5433`. O browser logado não foi aberto. Não há aceite formal.
+
+- **TASK-031** — Na tela Dashboards, os cinco cartões de situação e o botão Atualizar saíram. Data, situação, tipo e os atalhos de período disparam a consulta na hora. `GET /api/reports` ainda devolve `byStatus`.
+- **TASK-032** — Na tela de pacotes, a lista vai do menor valor para o maior. Empate de valor fica em ordem de nome.
+- **TASK-033** — O cadastro de pacote saiu do quadro fixo. O botão "Cadastrar Pacote" abre esse formulário em popup.
+- **TASK-034** — Depois de salvar a motocicleta, o OK da confirmação volta para a lista de motos.
+- **TASK-035** — O campo Diária (R$) saiu da ficha da motocicleta e a coluna Diária saiu da lista. A coluna `dailyRateCents` permanece. Moto nova grava `0`. O valor da locação fica na nova locação e nos pacotes.
+- **TASK-036** — A lista de contratos filtra por contrato, cliente, moto, data e valor, com o status por último. A lista atualiza ao mudar qualquer filtro. A moto é uma seleção das motos cadastradas. O botão Limpar zera todos.
+- **TASK-037** — A equipe fica em uma linha por pessoa, com editar e excluir. O cadastro abre em popup. Administrador, gerente e atendente mantêm a visibilidade e os bloqueios já existentes.
+- **TASK-038** — O painel lista as motos locadas, reservadas e aguardando assinatura, com saída, devolução e atalho `wa.me` do cliente.
+- **TASK-039** — Cada pacote tem o valor da hora adicional. No painel, a devolução atrasada mostra o tempo e o valor proporcional dessa hora do pacote do contrato. Pacote antigo fica sem o valor até ser editado.
+- **TASK-040** — Registrar devolução pergunta se existe cobrança adicional. Só Sim abre o popup dos motivos. Não finaliza a devolução. No formulário, o atraso traz início, fim e tempo do contrato; a retirada pede só o valor. Uma descrição vale para todos e o total soma as linhas.
+- **TASK-041** — No painel, a moto em locação tem o botão Devolver, que abre o contrato daquele cliente.
+
+Para o teste local da devolução, o contrato VL-00011 ficou `ACTIVE` e a moto X131001 ficou `RENTED`. O VL-00016 voltou a `CANCELLED` e a moto PKG1003 ficou `AVAILABLE`. Isso é dado local, não está no Git.
+
+Nada abaixo foi commitado na sessão em que foi escrito. A branch daquele texto é `ajustes_gerais_2`, no mesmo commit de `main` (`534baee`). TASK-023 a TASK-030 já estão em `main` pelo PR #3 (`93afc80`).
 
 - **TASK-023** — Farol de status na lista e no detalhe do contrato: amarelo para rascunho, âmbar para aguardando assinatura, verde para em locação, verde para devolvida e vermelho para cancelada. No browser, a lista mostrou âmbar, vermelho e verde; o filtro de canceladas continuou funcionando. Não havia rascunho nem em locação nessa base na primeira conferência. O painel depois passou a listar só contratos ativos, então o farol dele aparece em "Em locação".
 - **TASK-024** — Link de assinatura com 10 minutos, contados da geração. A página pública mostra o cronômetro. Sem assinatura, o contrato é cancelado com o motivo de tempo expirado e a moto reservada volta a ficar disponível. Link antigo, sem `signatureDueAt`, não entra na regra. `npm run typecheck` passou. Uma transação desfeita conferiu o cancelamento, o motivo, a liberação da moto e a preservação de prazo futuro ou de link antigo. No browser, o cronômetro apareceu e, ao zerar um prazo encurtado de teste, a página e o detalhe mostraram o motivo. O contrato desse teste voltou a aguardar assinatura e a moto voltou a reservada. `prisma migrate deploy` aplicou `20261108003000_signature_due_at` no Postgres local. `prisma generate` falhou com `EPERM` ao trocar o engine, com o arquivo em uso.
@@ -24,7 +40,7 @@ TASK-018 a TASK-022 estão em `main` pelo merge do PR #2 (`534baee`). TASK-014 a
 Estes fluxos têm endpoint e tela:
 
 - Login, logout e sessão para `ADMIN`, `GERENTE` e `ATTENDANT`.
-- Painel com contagens, valor das locações ativas e seis contratos recentes.
+- Painel com contagens, valor das locações ativas e seis contratos recentes. Na branch `ajustes_gerais_3`, esse painel foi substituído pelas TASK-038, TASK-039 e TASK-041. O texto abaixo deste inventário, quando fala do painel antigo, não descreve essa branch.
 - Cliente: busca, criação, edição e exclusão bloqueada se houver contrato.
 - Moto: busca, filtro por status, criação, edição e exclusão bloqueada se houver contrato. Código, placa e chassi em maiúsculas.
 - Contrato: rascunho que reserva a moto, prévia, emissão de link, substituição de link, cópia do link, reenvio WhatsApp, cancelamento com motivo e devolução.
@@ -38,9 +54,9 @@ Estes fluxos têm endpoint e tela:
 
 - **WhatsApp.** O cliente HTTP, o histórico e as mensagens da interface estão implementados. O envio real depende de `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID`. O booleano `whatsappConfigured` só diz que as duas strings não estão vazias; não há chamada de teste à Meta.
 - **Auditoria.** A escrita existe. Não há `GET` nem página. Conferido em `apps/api/src/routes/` e `apps/web/src/pages/`.
-- **Listagens.** Busca e filtro existem. `take: 100` em clientes, motos e contratos, sem parâmetro de página.
-- **Painel.** A API devolve contagem de rascunho, concluído e cancelado. `DashboardPage.tsx` não cria cartão para essas três.
-- **Atraso de devolução.** O detalhe compara a data local do browser com `expectedEndDate` e avisa. Não calcula valor excedente. O texto novo do contrato fala em cobrança de hora/fração; o aviso da tela continua dizendo que nenhuma diária extra foi lançada.
+- **Listagens.** Busca e filtro existem. Clientes e motos usam `take: 100`. A lista de contratos desta branch corta em 100 depois do filtro de código e valor. Não há parâmetro de página.
+- **Painel.** A API devolve contagem de rascunho, concluído e cancelado. Na branch `ajustes_gerais_3`, a tela não cria cartão para essas três. A faixa mostra a frota e os contratos aguardando assinatura.
+- **Atraso de devolução.** O detalhe compara a data local do browser com `expectedEndDate` e avisa que nenhuma diária extra foi lançada. Na branch `ajustes_gerais_3`, o painel e o popup de devolução calculam a hora adicional do pacote. Esse aviso do detalhe não faz esse cálculo.
 - **CNH.** Campo opcional, aviso no formulário de locação e texto "não informada" quando falta. A emissão não bloqueia.
 - **Assinatura.** O PNG, o IP e o user-agent são gravados. `present.ts` devolve o IP só no contrato interno. O user-agent não sai em nenhum dos dois JSON.
 - **Enum `PENDING`.** Existe em `MessageStatus` e no rótulo compartilhado. `recordSend` não grava esse status.

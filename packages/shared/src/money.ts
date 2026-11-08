@@ -12,6 +12,11 @@ export function maskBRLInput(value: string): string {
   return formatBRL(Number(digits));
 }
 
+export function extraHourChargeCents(hourCents: number, lateMinutes: number): number {
+  if (!Number.isFinite(hourCents) || !Number.isFinite(lateMinutes) || hourCents <= 0 || lateMinutes <= 0) return 0;
+  return Math.round((hourCents * lateMinutes) / 60);
+}
+
 export function reaisToCents(value: string): number | null {
   const raw = value.trim().replace(/R\$/gi, "").replace(/\s/g, "");
   if (!raw) return null;

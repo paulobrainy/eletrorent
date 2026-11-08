@@ -14,14 +14,13 @@ type Motorcycle = {
   color: string;
   plate: string | null;
   chassis: string | null;
-  dailyRateCents: number;
   assetValueCents: number;
   status: "AVAILABLE" | "RESERVED" | "RENTED" | "MAINTENANCE" | "INACTIVE";
   notes: string | null;
   contracts?: number;
 };
 
-const empty = { code: "", brand: "", model: "", year: String(new Date().getFullYear()), color: "", plate: "", chassis: "", dailyRate: "", assetValue: "", status: "AVAILABLE", notes: "" };
+const empty = { code: "", brand: "", model: "", year: String(new Date().getFullYear()), color: "", plate: "", chassis: "", assetValue: "", status: "AVAILABLE", notes: "" };
 
 export function MotorcycleFormPage() {
   const { id } = useParams();
@@ -48,7 +47,6 @@ export function MotorcycleFormPage() {
           color: moto.color,
           plate: moto.plate ?? "",
           chassis: moto.chassis ?? "",
-          dailyRate: centsToInput(moto.dailyRateCents),
           assetValue: centsToInput(moto.assetValueCents),
           status: moto.status === "RESERVED" || moto.status === "RENTED" ? "AVAILABLE" : moto.status,
           notes: moto.notes ?? "",
@@ -67,7 +65,6 @@ export function MotorcycleFormPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (notice.active) return;
-    const dailyRateCents = reaisToCents(form.dailyRate);
     const assetValueCents = reaisToCents(form.assetValue);
     const payload = {
       code: form.code,
@@ -77,7 +74,6 @@ export function MotorcycleFormPage() {
       color: form.color,
       plate: form.plate,
       chassis: form.chassis,
-      dailyRateCents: dailyRateCents ?? -1,
       assetValueCents: assetValueCents ?? -1,
       status: lockedStatus ? undefined : form.status,
       notes: form.notes,
@@ -96,8 +92,7 @@ export function MotorcycleFormPage() {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(parsed.data),
       });
-      if (id) notice.open("Moto alterada com sucesso.");
-      else notice.open("Moto cadastrada com sucesso.", { then: () => navigate("/motos") });
+      notice.open(id ? "Moto alterada com sucesso." : "Moto cadastrada com sucesso.", { then: () => navigate("/motos") });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -136,7 +131,6 @@ export function MotorcycleFormPage() {
           <Field label="Cor" error={fields.color}><input className="field" value={form.color} onChange={(event) => set("color", event.target.value)} /></Field>
           <Field label="Placa" error={fields.plate}><input className="field" value={form.plate} onChange={(event) => set("plate", event.target.value)} /></Field>
           <Field label="Chassi" error={fields.chassis}><input className="field" value={form.chassis} onChange={(event) => set("chassis", event.target.value)} /></Field>
-          <Field label="Diária (R$)" error={fields.dailyRateCents}><input className="field" value={form.dailyRate} onChange={(event) => set("dailyRate", event.target.value)} placeholder="120,00" /></Field>
           <Field label="Valor pago (R$)" error={fields.assetValueCents}><input className="field" value={form.assetValue} onChange={(event) => set("assetValue", event.target.value)} placeholder="22000,00" /></Field>
           <Field label="Status" error={fields.status}>
             <select className="field" value={form.status} disabled={lockedStatus} onChange={(event) => set("status", event.target.value)}>
