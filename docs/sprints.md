@@ -1,18 +1,19 @@
 # Planejamento
 
-Nenhum prazo ou prioridade foi atribuído pelo repositório. A branch de trabalho é `ajustar_layout_pagina_web`, sem commit, no mesmo commit de `main` (`1a45538`).
+Nenhum prazo ou prioridade foi atribuído pelo repositório. A branch de trabalho é `ajustes_diversos`, sem commit, a partir de `main` (`77009de`).
 
 ## Ciclo atual
 
-- **Período:** 2026-11-08.
-- **Objetivo:** Ajustar o layout das quatro páginas públicas aos prints de referência e às resoluções de tela.
-- **Itens planejados:** TASK-043 de `docs/backlog.md`.
-- **Entregáveis:** `/`, `/modelos`, `/pacotes` e `/suporte` com o visual dos prints, cabeçalho único, uma só barra de rolagem e medidas que acompanham largura e altura da tela.
-- **Critérios de aceite:** os conferidos em TASK-043. `npm run typecheck` e `npm run build -w @veltroni/web` passaram. Não há aceite formal.
+- **Período:** 2026-11-09.
+- **Objetivo:** Trocar a marca visível para EletroRent e ajustar a tabela pública de pacotes e o rodapé de pacotes e suporte.
+- **Itens planejados:** TASK-044 e TASK-045 de `docs/backlog.md`.
+- **Entregáveis:** nome `EletroRent` no site, no painel e no contrato novo; tabela de `/pacotes` com Valor Hora e Valor Total; rodapé de pacotes e suporte na escala de modelos.
+- **Critérios de aceite:** os descritos em TASK-044 e TASK-045. `npm run typecheck` passou no encerramento. O browser não foi aberto nesta sessão. Não há aceite formal.
 - **Status:** implementado na árvore de trabalho. Não commitado, não mergeado, não publicado.
 
 ## Ciclos anteriores
 
+- **2026-11-08 — Layout do site público.** TASK-043. O PR #6 foi mergeado em `main` (`77009de`).
 - **2026-11-08 — Site institucional.** TASK-042. O PR #5 foi mergeado em `main` (`1a45538`).
 
 - **2026-11-08 — Ajustes gerais 3.** TASK-031 a TASK-041. O PR #4 foi mergeado em `main` (`61b5408`).

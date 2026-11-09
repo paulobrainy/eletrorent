@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-09 — Marca EletroRent e tabela de pacotes
+
+- **Resumo:** O nome visível passa a ser EletroRent e a tabela pública de pacotes ganha valor por hora e totais novos. A alteração está só na branch `ajustes_diversos`, sem commit, e não foi publicada.
+- **Alterações:** Site, painel, login, contrato novo e nome fantasia inicial. Tabela de `/pacotes` com Pacote, Tempo, Valor Hora e Valor Total. Rodapé de pacotes e suporte na mesma escala do de modelos.
+- **Impactos:** Pacotes npm, cookie, banco e health continuam `veltroni`. O cadastro interno de pacotes não muda. Perfil e link de assinatura já gravados conservam o texto anterior.
+- **Validações:** `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto nesta sessão.
+- **Riscos e observações:** Nada foi commitado. A posição da linha verde e o degradê da praia não foram medidos no browser.
+
 ## 2026-11-08 — Layout do site público
 
 - **Resumo:** As páginas públicas seguem os prints de referência e se ajustam à largura e à altura da tela. A alteração está só na branch `ajustar_layout_pagina_web`, sem commit, e não foi publicada.

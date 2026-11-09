@@ -26,7 +26,7 @@ export function Shell() {
   }, [location.pathname]);
 
   useEffect(() => {
-    document.title = "VELTRONI";
+    document.title = "EletroRent";
   }, []);
 
   if (!employee) return null;

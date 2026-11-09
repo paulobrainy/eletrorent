@@ -13,7 +13,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    document.title = "Acesso da equipe | VELTRONI";
+    document.title = "Acesso da equipe | EletroRent";
   }, []);
 
   if (ready && employee) return <Navigate to="/painel" replace />;

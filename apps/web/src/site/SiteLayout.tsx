@@ -25,10 +25,10 @@ function NavIcon({ to, active }: { to: (typeof siteNav)[number]["to"]; active: b
 
 function Brand({ className = "" }: { className?: string }) {
   return (
-    <Link to="/" className={`site-brand ${className}`} aria-label="Veltroni, página inicial">
+    <Link to="/" className={`site-brand ${className}`} aria-label="EletroRent, página inicial">
       <img src="/icon.svg" alt="" width="42" height="42" className="site-brand__icon" />
       <span className="site-brand__text">
-        <span className="site-brand__name">VELTRONI</span>
+        <span className="site-brand__name">EletroRent</span>
         <span className="site-brand__tagline">LOCAÇÃO DE MOTOS ELÉTRICAS</span>
       </span>
     </Link>
@@ -131,7 +131,7 @@ export function SiteLayout() {
             <p className="site-footer__slogan">
               <Zap className="site-footer__bolt" strokeWidth={2} aria-hidden="true" />
               <span>
-                <strong>Veltroni</strong> - Mobilidade elétrica <br className="site-footer__slogan-break" />
+                <strong>EletroRent</strong> - Mobilidade elétrica <br className="site-footer__slogan-break" />
                 para aproveitar ainda mais a vida.
               </span>
             </p>
@@ -139,7 +139,7 @@ export function SiteLayout() {
           <a href={whatsapp} className="sr-only">
             <WhatsappGlyph /> WhatsApp
           </a>
-          <p className="site-footer__copy">© {new Date().getFullYear()} Veltroni. Todos os direitos reservados. Locação de motos elétricas.</p>
+          <p className="site-footer__copy">© {new Date().getFullYear()} EletroRent. Todos os direitos reservados. Locação de motos elétricas.</p>
           <svg className="site-footer__swoosh" viewBox="0 0 120 40" fill="none" aria-hidden="true">
             <path d="M2 39C34 25 74 14 119 9" stroke="#AEF24F" strokeWidth="3.2" strokeLinecap="round" />
           </svg>

@@ -2,7 +2,7 @@
   "name": "veltroni",
   "private": true,
   "version": "0.1.0",
-  "description": "VELTRONI — plataforma de gestão de locação de motocicletas elétricas",
+  "description": "EletroRent — plataforma de gestão de locação de motocicletas elétricas",
   "engines": {
     "node": ">=20"
   },

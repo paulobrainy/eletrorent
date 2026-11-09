@@ -1,6 +1,14 @@
 # Arquitetura
 
-A branch de trabalho é `ajustar_layout_pagina_web`, sem commit, a partir de `main` (`1a45538`, merge do PR #5). O ajuste de layout do site está só na árvore de trabalho. As seções seguintes a esse acréscimo descrevem o que já estava em `main`. Presença no código não significa aceite formal nem deploy.
+A branch de trabalho é `ajustes_diversos`, sem commit, a partir de `main` (`77009de`, merge do PR #6). O layout do site público descrito no acréscimo de 2026-11-08 já está em `main`. As seções seguintes a este acréscimo descrevem o que já estava em `main`, salvo onde este acréscimo diz o contrário. Presença no código não significa aceite formal nem deploy.
+
+## Acréscimos de 2026-11-09 — marca e tabela pública de pacotes
+
+Na branch `ajustes_diversos`, sem commit. O nome exibido passou de VELTRONI/Veltroni para `EletroRent`, com essa capitalização. Pacotes npm `@veltroni/*`, cookie `veltroni_session`, usuário do Postgres e o campo `service` de `GET /api/health` não mudaram.
+
+- Site, `index.html`, login, painel (`BrandLockup`, título e eyebrow) e mensagens `wa.me` usam `EletroRent`. `CONTRACT_COMPANY_NAME` em `packages/shared/src/contractSheet.ts` é `EletroRent Locações`. O perfil da loja criado pela primeira vez grava `tradeName` `EletroRent`; o fallback da emissão em `contracts.ts` é o mesmo texto. Um perfil já gravado não é reescrito.
+- A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) tem as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 90,00` / `R$ 90,00`; 3 horas `R$ 80,00` / `R$ 240,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 41,67` / `R$ 1.000,00`; 2 diárias `R$ 37,50` / `R$ 1.800,00`; 3 diárias+ `R$ 33,33` / `R$ 2.400,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
+- No desktop, o rodapé de pacotes e de suporte usa `--ftr`, a mesma escala de `--u` da página de modelos. A altura da seção dessas duas páginas compensa o `--hdr-print` de cada uma para a linha verde do rodapé começar na mesma posição da de modelos. Em pacotes, a foto cobre a seção e o escurecimento de baixo é um degradê longo, sem faixa curta no fim da imagem.
 
 ## Acréscimos de 2026-11-08 — layout do site público
 

@@ -128,7 +128,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-013
 - **Data:** 2026-11-07
-- **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo entrou em `main` pelo PR #2 (`534baee`).
+- **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo entrou em `main` pelo PR #2 (`534baee`). Na branch `ajustes_diversos`, sem commit, o nome fixo do cabeçalho passou a `EletroRent Locações` (ADR-026).
 - **Contexto:** A tela de contrato e a página pública passaram a montar o documento em `ContractSheet`. A emissão grava o texto de `contractSheetPlainText`.
 - **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. Na branch `ajustes_gerais`, a frase de roubo, furto ou perda total usa `formatBRL` do `assetValueCents` da moto.
 - **Alternativas consideradas:** não há registro no repositório.
@@ -248,8 +248,18 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-025
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `ajustar_layout_pagina_web`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #6 (`77009de`). Na branch `ajustes_diversos`, sem commit, pacotes e suporte passaram a dimensionar o rodapé com `--ftr`, igual ao `--u` de modelos.
 - **Contexto:** As páginas públicas seguem prints de referência. O pedido exigiu adaptação à largura e à altura da tela, sem `overflow: hidden` para esconder conteúdo e sem zoom ou escala global.
 - **Decisão:** No desktop, as medidas do print viram `calc(N * var(--u))`, com `--u` limitado por `clamp()` e calculado por `100cqw` e `100svh`, um por página. No celular, o tamanho da fonte da raiz usa `clamp()` e as medidas ficam em `rem`.
 - **Alternativas consideradas:** Na mesma branch, cada página foi primeiro composta na largura do print e ampliada com `zoom`, calculado em `SiteLayout.tsx` por um `ResizeObserver`. Essa versão foi substituída por pedido explícito de não usar zoom.
-- **Consequências:** Uma medida nova no desktop do site precisa ser escrita em `var(--u)`, ou em `var(--k)` no cabeçalho, para acompanhar a tela. As divisões de altura (602, 380, 343 e 328) incluem a linha de copyright do rodapé; mudar a altura do conteúdo exige revê-las.
+- **Consequências:** Uma medida nova no desktop do site precisa ser escrita em `var(--u)`, ou em `var(--k)` no cabeçalho, para acompanhar a tela. As divisões de altura (602, 380, 343 e 328) incluem a linha de copyright do rodapé; mudar a altura do conteúdo exige revê-las. Na branch `ajustes_diversos`, a divisão de pacotes no cálculo de `--u` está em 390 e a altura da seção usa `308 * var(--ftr) + 42 * var(--u)`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-026
+- **Data:** 2026-11-09
+- **Status:** vigente na árvore de trabalho de `ajustes_diversos`, ainda não commitado
+- **Contexto:** O nome exibido no site, no painel e no contrato era VELTRONI ou Veltroni.
+- **Decisão:** O nome visível é `EletroRent`, com essa capitalização. O cabeçalho do contrato é `EletroRent Locações`. O perfil da loja criado pela primeira vez e o fallback da emissão usam `EletroRent`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** Pacotes npm, cookie de sessão, banco e `GET /api/health` continuam com o identificador `veltroni`. Um `StoreProfile` já gravado mantém o nome fantasia anterior até ser editado. Um link de assinatura já emitido guarda o texto antigo até ser gerado de novo.

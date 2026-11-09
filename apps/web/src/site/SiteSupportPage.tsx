@@ -8,14 +8,14 @@ export function SiteSupportPage() {
   return (
     <>
       <SiteSeo
-        title="Suporte | Veltroni Praia Grande"
-        description="Fale com a equipe da Veltroni em Praia Grande pelo WhatsApp para tirar dúvidas e escolher o pacote de locação."
+        title="Suporte | EletroRent Praia Grande"
+        description="Fale com a equipe da EletroRent em Praia Grande pelo WhatsApp para tirar dúvidas e escolher o pacote de locação."
       />
-      <section className="relative flex flex-col overflow-hidden bg-[#04121b] lg:block lg:h-[calc(304*var(--u))]">
+      <section className="relative flex flex-col overflow-hidden bg-[#04121b] lg:block lg:h-[calc(308*var(--ftr)+45*var(--u))]">
         <div className="relative order-2 aspect-[4/3] overflow-hidden sm:aspect-[16/9] lg:absolute lg:inset-x-0 lg:top-[calc(45*var(--u))] lg:aspect-auto lg:h-[calc(259*var(--u))]">
           <img
             src={suporteUrl}
-            alt="Atendente da Veltroni sorrindo, de headset, da cabeça ao tronco, pronta para ajudar pelo WhatsApp."
+            alt="Atendente da EletroRent sorrindo, de headset, da cabeça ao tronco, pronta para ajudar pelo WhatsApp."
             width={1280}
             height={720}
             fetchPriority="high"
