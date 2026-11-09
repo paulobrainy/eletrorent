@@ -1,8 +1,16 @@
 # Notas de release
 
+## 2026-11-08 — Layout do site público
+
+- **Resumo:** As páginas públicas seguem os prints de referência e se ajustam à largura e à altura da tela. A alteração está só na branch `ajustar_layout_pagina_web`, sem commit, e não foi publicada.
+- **Alterações:** Fonte Poppins. Cabeçalho igual nas quatro páginas. Fontes e imagens menores. Uma só barra de rolagem, a do navegador. Medidas com `clamp()`, `cqw`, `svh` e `rem`, sem zoom. Na inicial, foto visível atrás do título em degradê, sem desfoque, mais clara e nítida, e cards mais próximos do print, com nova foto no card de modelos.
+- **Impactos:** Textos, preços, rotas, menu e links de WhatsApp não mudaram. O painel não foi alterado.
+- **Validações:** `npm run typecheck` e `npm run build -w @veltroni/web` passaram. No browser local, as quatro páginas couberam sem rolagem em 1920x1080, 1600x900, 1366x768 e outras quatro resoluções de desktop, sem rolagem horizontal em 768 e 390 px.
+- **Riscos e observações:** Nada foi commitado. As fotos têm até 1280 px de largura e podem perder nitidez em 1920 px e em telas retina. Em telas 16:10, a inicial deixa uma faixa vazia abaixo do rodapé.
+
 ## 2026-11-08 — Site institucional
 
-- **Resumo:** Site público da Veltroni em Praia Grande, no mesmo frontend do painel. A alteração está só na branch `criar_pagina_web` e não foi publicada.
+- **Resumo:** Site público da Veltroni em Praia Grande, no mesmo frontend do painel. Entrou em `main` pelo PR #5 (`1a45538`). Não há registro de publicação.
 - **Alterações:** Páginas de início, modelos, pacotes e suporte. Atendimento pelo WhatsApp `11 94205-3188`. Login da equipe em `/acesso-interno`. Painel em `/painel` e cadastro de pacotes em `/painel/pacotes`.
 - **Impactos:** Quem abria o painel em `/` passa a usar `/painel`. O endereço `/pacotes` deixa de ser o cadastro interno e passa a ser a tabela pública. Não há reserva nem pagamento no site.
 - **Validações:** `npm run typecheck` passou no encerramento. As rotas públicas e a tela de login foram abertas no browser local. Nenhuma senha foi enviada.

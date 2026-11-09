@@ -238,8 +238,18 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 
 - **Identificador:** ADR-024
 - **Data:** 2026-11-08
-- **Status:** vigente na árvore de trabalho de `criar_pagina_web`, ainda não commitado
+- **Status:** vigente em `main` pelo PR #5 (`1a45538`)
 - **Contexto:** A loja passou a ter um site público no mesmo SPA do painel. `/` e `/pacotes` já eram rotas administrativas.
 - **Decisão:** O site público ocupa `/`, `/modelos`, `/pacotes` e `/suporte`. O login da equipe fica em `/acesso-interno` e `/login` e, depois da sessão, abre `/painel`. O cadastro de pacotes fica em `/painel/pacotes`. O site não cria reserva, pagamento nem sessão.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Quem tinha o painel em `/` passa a abri-lo em `/painel`. O link público de assinatura continua em `/assinatura/:token`.
+
+## Registro de decisão
+
+- **Identificador:** ADR-025
+- **Data:** 2026-11-08
+- **Status:** vigente na árvore de trabalho de `ajustar_layout_pagina_web`, ainda não commitado
+- **Contexto:** As páginas públicas seguem prints de referência. O pedido exigiu adaptação à largura e à altura da tela, sem `overflow: hidden` para esconder conteúdo e sem zoom ou escala global.
+- **Decisão:** No desktop, as medidas do print viram `calc(N * var(--u))`, com `--u` limitado por `clamp()` e calculado por `100cqw` e `100svh`, um por página. No celular, o tamanho da fonte da raiz usa `clamp()` e as medidas ficam em `rem`.
+- **Alternativas consideradas:** Na mesma branch, cada página foi primeiro composta na largura do print e ampliada com `zoom`, calculado em `SiteLayout.tsx` por um `ResizeObserver`. Essa versão foi substituída por pedido explícito de não usar zoom.
+- **Consequências:** Uma medida nova no desktop do site precisa ser escrita em `var(--u)`, ou em `var(--k)` no cabeçalho, para acompanhar a tela. As divisões de altura (602, 380, 343 e 328) incluem a linha de copyright do rodapé; mudar a altura do conteúdo exige revê-las.

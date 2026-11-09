@@ -1,45 +1,51 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function WhatsappGlyph({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
-      <path d="M12.04 2C6.58 2 2.15 6.4 2.15 11.83c0 1.74.46 3.44 1.34 4.94L2 22l5.39-1.4a10 10 0 0 0 4.65 1.18h.01c5.46 0 9.89-4.4 9.89-9.83C21.94 6.4 17.5 2 12.04 2zm5.76 14.15c-.24.68-1.4 1.3-1.94 1.38-.5.07-1.12.1-1.81-.11-.41-.13-.95-.31-1.64-.61-2.88-1.24-4.76-4.14-4.9-4.33-.14-.19-1.16-1.54-1.16-2.94s.73-2.08 1-2.37c.24-.26.64-.38.86-.38h.62c.2 0 .46-.04.72.55.27.64.92 2.22 1 2.36.1.14.16.32.1.5-.07.2-.14.32-.27.49-.13.16-.28.36-.4.48-.13.13-.27.27-.12.52.16.26.7 1.15 1.5 1.86 1.03.92 1.9 1.2 2.16 1.34.26.13.42.11.57-.07.16-.19.67-.78.85-1.05.18-.26.36-.22.6-.13.24.08 1.54.72 1.8.86.27.13.44.2.5.31.07.11.07.66-.17 1.34z" />
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
     </svg>
   );
 }
 
-export function WhatsappButton({ href, children }: { href: string; children: ReactNode }) {
+type WhatsappButtonProps = {
+  href: string;
+  children: ReactNode;
+  /** Classes de tamanho e posição; o visual (cor, sombra, tipografia) fica em `.site-cta`. */
+  className?: string;
+  glyphClassName?: string;
+  chevron?: boolean;
+};
+
+export function WhatsappButton({ href, children, className = "", glyphClassName = "h-6 w-6", chevron = true }: WhatsappButtonProps) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-3 rounded-full bg-[#B1F267] px-5 py-3 text-sm font-extrabold text-[#101D27] shadow-[0_10px_30px_rgba(177,242,103,0.25)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B1F267] sm:text-base"
-    >
-      <WhatsappGlyph />
-      <span>{children}</span>
-      <span aria-hidden="true">›</span>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`site-cta ${className}`}>
+      <WhatsappGlyph className={`shrink-0 ${glyphClassName}`} />
+      <span className="site-cta__label">{children}</span>
+      {chevron ? <ChevronRight className="site-cta__chevron shrink-0" strokeWidth={2.6} aria-hidden="true" /> : null}
     </a>
   );
 }
 
-export function PixMark() {
+export function PixMark({ className = "h-5 w-5" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-      <path fill="#32BCAD" d="M16 4.5 19.2 7.7 16 10.9 12.8 7.7 16 4.5z" />
-      <path fill="#32BCAD" d="M7.7 12.8 10.9 16 7.7 19.2 4.5 16 7.7 12.8z" />
-      <path fill="#32BCAD" d="M24.3 12.8 27.5 16 24.3 19.2 21.1 16 24.3 12.8z" />
-      <path fill="#32BCAD" d="M16 21.1 19.2 24.3 16 27.5 12.8 24.3 16 21.1z" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <g fill="#32BCAD" transform="rotate(45 12 12)">
+        <rect x="4.2" y="4.2" width="7" height="7" rx="1.7" />
+        <rect x="12.8" y="4.2" width="7" height="7" rx="1.7" />
+        <rect x="4.2" y="12.8" width="7" height="7" rx="1.7" />
+        <rect x="12.8" y="12.8" width="7" height="7" rx="1.7" />
+      </g>
     </svg>
   );
 }
 
-export function CardMark() {
+export function PixLogo({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 24" className="h-6 w-8" aria-hidden="true">
-      <rect x="1" y="1" width="30" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M1 7h30" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M5 16h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
+    <span className={`site-pix ${className}`} aria-label="Pix" role="img">
+      <PixMark className="site-pix__mark" />
+      <span className="site-pix__word" aria-hidden="true">pix</span>
+    </span>
   );
 }
