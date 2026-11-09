@@ -1,15 +1,15 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `f26ddc6`.
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `8175ac2`.
 
 ## Ciclo atual
 
 - **Período:** 2026-11-09.
-- **Objetivo:** Ajustar o site público, a assinatura e a devolução do contrato, ainda sem publicar este ciclo.
+- **Objetivo:** Ajustar o site público, a assinatura e a devolução do contrato e publicar este ciclo.
 - **Itens planejados:** TASK-047 de `docs/backlog.md`.
 - **Entregáveis:** espera das fotos do site, WhatsApp `11 4863-5501`, placeholder de CPF, cards de valor, despesa adicional, desconto e o texto da reserva criada.
 - **Critérios de aceite:** os descritos em TASK-047. `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes ajustes.
-- **Status:** implementado na árvore de trabalho. Não commitado. A migração do desconto foi aplicada só no Postgres local.
+- **Status:** commit `8175ac2` enviado direto para `main`. Não houve PR. A migração `20261109170000_contract_discount` foi aplicada no Supabase, banco `eletrorent`, schema `work`. O Railway concluiu o deploy `f001e50a-6135-4b63-aca1-7dcf82f8f48b`. `GET /api/health` respondeu `ok: true`.
 
 ## Ciclos anteriores
 

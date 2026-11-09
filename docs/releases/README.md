@@ -2,11 +2,11 @@
 
 ## 2026-11-09 — Site, assinatura e devolução
 
-- **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. A alteração está só na árvore de `publicar_app`, sem commit, e não foi publicada.
+- **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. O commit `8175ac2` está em `main`. Não houve PR.
 - **Alterações:** Espera de até 5 segundos nas fotos públicas. WhatsApp `11 4863-5501`. Placeholder de CPF `123.456.789.00`. Aviso de reserva criada. Cards Valor previsto, Adicional e Valor total. Despesa adicional com desconto. Devolução com Sim e Cancelar.
-- **Impactos:** O cadastro interno de pacotes não muda. O desconto só grava depois da migração `20261109170000_contract_discount`. Essa migração foi aplicada no Postgres local e não no Supabase.
+- **Impactos:** O cadastro interno de pacotes não muda. A migração `20261109170000_contract_discount` foi aplicada no Postgres local e no schema `work` do Supabase. O Railway concluiu o deploy `f001e50a-6135-4b63-aca1-7dcf82f8f48b`.
 - **Validações:** `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes itens.
-- **Riscos e observações:** Publicar este código sem a migração no schema `work` faz a gravação da despesa falhar. Cancelar não encerra a locação.
+- **Riscos e observações:** A migração já está no schema `work`. Cancelar não encerra a locação. O browser não conferiu estes itens.
 
 ## 2026-11-09 — Identificadores e navegação do painel
 

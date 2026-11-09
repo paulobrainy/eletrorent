@@ -1,10 +1,10 @@
 # Arquitetura
 
-A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `f26ddc6`. Esse commit já inclui a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`) e a navegação do painel que reaproveita a última consulta (`f26ddc6`). O acréscimo abaixo descreve o que ainda está só na árvore de trabalho. Presença no código não significa aceite formal.
+A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `8175ac2`. Esse commit inclui a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`), a navegação do painel que reaproveita a última consulta (`f26ddc6`) e os ajustes de site, assinatura e devolução. Presença no código não significa aceite formal.
 
 ## Acréscimos de 2026-11-09 — site, assinatura e devolução
 
-Na branch `publicar_app`, sem commit, a partir de `f26ddc6`.
+No commit `8175ac2`, enviado para `main`.
 
 - O site público espera a foto da tela antes de mostrá-la. `SiteLayout.tsx` pré-carrega as imagens de `pageImages` e cobre a página com `.site-wait` até o `decode`, ou por 5 segundos. Inicial usa `hero.webp` e `bike-card.webp`; modelos usa `modelo.webp`; pacotes usa `pacotes.webp`; suporte usa `suporte.webp`.
 - Os links públicos de WhatsApp saem de `WHATSAPP_PHONE` `551148635501`. O texto exibido é `11 4863-5501`. O atalho do painel continua o telefone do cliente.
@@ -12,7 +12,7 @@ Na branch `publicar_app`, sem commit, a partir de `f26ddc6`.
 - Depois de reservar, o aviso diz que a reserva foi criada e que o cliente precisa assinar o contrato enviado pelo WhatsApp. O OK ainda abre o contrato criado.
 - No detalhe do contrato em andamento, os cards são Início, Fim, Pacote, Valor previsto, Adicional, Valor total e Caução. Adicional soma `charges`. Valor total é previsto mais adicional, menos `discountCents`.
 - **Despesa Adicional** abre o formulário de motivos, descrição e desconto. **Confirmar** grava em `POST /api/contracts/:id/charges` e permanece na tela. **Registrar devolução** pergunta **Sim** ou **Cancelar**. **Sim** chama `POST /api/contracts/:id/complete`. **Cancelar** só fecha.
-- `Contract.discountCents` entrou na migração `20261109170000_contract_discount`. `prisma migrate deploy`, a partir de `apps/api`, aplicou essa migração no Postgres local `veltroni` em `127.0.0.1:5433`. O schema `work` do Supabase não recebeu essa migração nesta sessão.
+- `Contract.discountCents` entrou na migração `20261109170000_contract_discount`. `prisma migrate deploy`, a partir de `apps/api`, aplicou essa migração no Postgres local `veltroni` em `127.0.0.1:5433` e, depois, no schema `work` do banco `eletrorent` no Supabase.
 
 ## Acréscimos de 2026-11-09 — marca e tabela pública de pacotes
 
