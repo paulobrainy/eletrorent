@@ -172,7 +172,7 @@ export function ContractFormPage() {
     setFields({});
     try {
       const saved = await api<{ id: string }>("/api/contracts", { method: "POST", body: JSON.stringify(parsed.data) });
-      notice.open("Locação registrada com sucesso.", { then: () => navigate(`/contratos/${saved.id}`) });
+      notice.open("Reserva criada com sucesso, oriente o cliente a assinar o contrato enviado pelo WhatsApp para finalizar a locação.", { then: () => navigate(`/contratos/${saved.id}`) });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);

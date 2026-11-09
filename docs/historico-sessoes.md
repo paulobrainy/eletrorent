@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-09 — Publicação, contrato e site
+
+- **Objetivo:** Publicar o EletroRent e, na mesma sessão, ajustar navegação, site, assinatura e devolução.
+- **Alterações realizadas:** A branch `publicar_app` foi criada a partir de `main` (`305455f`). Os commits `5d0abdc` e `f26ddc6` foram enviados direto para `origin/main`, sem PR. O primeiro troca os identificadores `veltroni` por `eletrorent`. O segundo faz o painel reaproveitar a última consulta e tira a expiração de assinatura das leituras de painel, contratos, motos e relatórios. O comando de build do Railway passou a `npm exec -w @eletrorent/api -- prisma generate && npm run build`. Na árvore ainda sem commit: espera das fotos em `SiteLayout.tsx`, WhatsApp `551148635501`, placeholder de CPF, texto da reserva, cards de valor, despesa adicional, desconto e a migração `20261109170000_contract_discount`. `.cursor/commands/` e `LEIA-ME.md` já estavam modificados e não são desta tarefa.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes no encerramento. `prisma migrate deploy` aplicou a migração nova no Postgres local `127.0.0.1:5433`. `GET /api/health` do Railway respondeu `ok: true` depois de `5d0abdc` e de `f26ddc6`. O browser não foi aberto para os ajustes ainda sem commit.
+- **Resultados:** O processo publicado está no Railway, região observada `us-east4-eqdc4a` no deploy de `f26ddc6`. O schema `work` não recebeu `discountCents`. No `work`, 12 textos de contrato e 6 mensagens ainda contêm o nome antigo. O perfil da loja foi atualizado nos dois bancos. No Postgres local, VL-00017 voltou a `ACTIVE` e a moto X131001 a `RENTED`. Não há aceite formal.
+- **Pendências:** Commit e PR dos ajustes sem commit. Aplicar a migração do desconto no Supabase antes de publicar esse código. Conferir no browser a espera das fotos, a tabela, o WhatsApp, o CPF, os cards e os dois botões da devolução.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge deste ciclo.
+
 ## 2026-11-09 — Marca EletroRent e tabela de pacotes
 
 - **Objetivo:** Trocar o nome visível para EletroRent e, na mesma branch, atualizar a tabela pública de pacotes e alinhar o rodapé de pacotes e suporte ao de modelos.

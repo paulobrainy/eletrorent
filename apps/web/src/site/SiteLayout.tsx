@@ -1,6 +1,11 @@
 import { CreditCard, Headset, House, MapPin, Menu, Tag, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import bikeUrl from "./assets/bike-card.webp";
+import heroUrl from "./assets/hero.webp";
+import modeloUrl from "./assets/modelo.webp";
+import pacotesUrl from "./assets/pacotes.webp";
+import suporteUrl from "./assets/suporte.webp";
 import { messageForPath, siteNav, whatsappHref } from "./content";
 import { MasterMark, ScooterIcon, VisaMark } from "./icons";
 import "./site.css";
@@ -13,6 +18,26 @@ function pageForPath(pathname: string): SitePage {
   if (pathname.startsWith("/pacotes")) return "packages";
   if (pathname.startsWith("/suporte")) return "support";
   return "home";
+}
+
+const pageImages: Record<SitePage, string[]> = {
+  home: [heroUrl, bikeUrl],
+  models: [modeloUrl],
+  packages: [pacotesUrl],
+  support: [suporteUrl],
+};
+
+function preloadImage(src: string) {
+  return new Promise<void>((resolve) => {
+    const image = new Image();
+    const finish = () => resolve();
+    image.onload = () => {
+      if (typeof image.decode === "function") image.decode().then(finish).catch(finish);
+      else finish();
+    };
+    image.onerror = finish;
+    image.src = src;
+  });
 }
 
 function NavIcon({ to, active }: { to: (typeof siteNav)[number]["to"]; active: boolean }) {
@@ -40,13 +65,29 @@ export function SiteLayout() {
   const [open, setOpen] = useState(false);
   const page = pageForPath(location.pathname);
   const whatsapp = whatsappHref(messageForPath(location.pathname));
+  const [holding, setHolding] = useState(true);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    let cancel = false;
+    setHolding(true);
+    const giveUp = window.setTimeout(() => {
+      if (!cancel) setHolding(false);
+    }, 5000);
+    Promise.all(pageImages[page].map(preloadImage)).then(() => {
+      if (!cancel) setHolding(false);
+    });
+    return () => {
+      cancel = true;
+      window.clearTimeout(giveUp);
+    };
+  }, [page]);
+
   return (
-    <div data-page={page} className="site-root">
+    <div data-page={page} className="site-root" aria-busy={holding}>
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[#B1F267] focus:px-4 focus:py-2 focus:font-bold focus:text-[#101D27]"
@@ -145,6 +186,12 @@ export function SiteLayout() {
           </svg>
         </footer>
       </div>
+      {holding ? (
+        <div className="site-wait" role="status" aria-live="polite">
+          <span className="site-wait__ring" aria-hidden="true" />
+          <span>Carregando</span>
+        </div>
+      ) : null}
     </div>
   );
 }

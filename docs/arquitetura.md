@@ -1,13 +1,25 @@
 # Arquitetura
 
-A branch de trabalho é `ajustes_diversos`, sem commit, a partir de `main` (`77009de`, merge do PR #6). O layout do site público descrito no acréscimo de 2026-11-08 já está em `main`. As seções seguintes a este acréscimo descrevem o que já estava em `main`, salvo onde este acréscimo diz o contrário. Presença no código não significa aceite formal nem deploy.
+A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `f26ddc6`. Esse commit já inclui a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`) e a navegação do painel que reaproveita a última consulta (`f26ddc6`). O acréscimo abaixo descreve o que ainda está só na árvore de trabalho. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-09 — site, assinatura e devolução
+
+Na branch `publicar_app`, sem commit, a partir de `f26ddc6`.
+
+- O site público espera a foto da tela antes de mostrá-la. `SiteLayout.tsx` pré-carrega as imagens de `pageImages` e cobre a página com `.site-wait` até o `decode`, ou por 5 segundos. Inicial usa `hero.webp` e `bike-card.webp`; modelos usa `modelo.webp`; pacotes usa `pacotes.webp`; suporte usa `suporte.webp`.
+- Os links públicos de WhatsApp saem de `WHATSAPP_PHONE` `551148635501`. O texto exibido é `11 4863-5501`. O atalho do painel continua o telefone do cliente.
+- Na página pública de assinatura, o placeholder do CPF é `123.456.789.00`. O CPF do locatário não entra mais nesse placeholder.
+- Depois de reservar, o aviso diz que a reserva foi criada e que o cliente precisa assinar o contrato enviado pelo WhatsApp. O OK ainda abre o contrato criado.
+- No detalhe do contrato em andamento, os cards são Início, Fim, Pacote, Valor previsto, Adicional, Valor total e Caução. Adicional soma `charges`. Valor total é previsto mais adicional, menos `discountCents`.
+- **Despesa Adicional** abre o formulário de motivos, descrição e desconto. **Confirmar** grava em `POST /api/contracts/:id/charges` e permanece na tela. **Registrar devolução** pergunta **Sim** ou **Cancelar**. **Sim** chama `POST /api/contracts/:id/complete`. **Cancelar** só fecha.
+- `Contract.discountCents` entrou na migração `20261109170000_contract_discount`. `prisma migrate deploy`, a partir de `apps/api`, aplicou essa migração no Postgres local `veltroni` em `127.0.0.1:5433`. O schema `work` do Supabase não recebeu essa migração nesta sessão.
 
 ## Acréscimos de 2026-11-09 — marca e tabela pública de pacotes
 
 Na branch `ajustes_diversos`, sem commit. O nome exibido passou de ELETRORENT/Eletrorent para `EletroRent`, com essa capitalização. Pacotes npm `@eletrorent/*`, cookie `eletrorent_session`, usuário do Postgres e o campo `service` de `GET /api/health` não mudaram.
 
 - Site, `index.html`, login, painel (`BrandLockup`, título e eyebrow) e mensagens `wa.me` usam `EletroRent`. `CONTRACT_COMPANY_NAME` em `packages/shared/src/contractSheet.ts` é `EletroRent Locações`. O perfil da loja criado pela primeira vez grava `tradeName` `EletroRent`; o fallback da emissão em `contracts.ts` é o mesmo texto. Um perfil já gravado não é reescrito.
-- A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) tem as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 90,00` / `R$ 90,00`; 3 horas `R$ 80,00` / `R$ 240,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 41,67` / `R$ 1.000,00`; 2 diárias `R$ 37,50` / `R$ 1.800,00`; 3 diárias+ `R$ 33,33` / `R$ 2.400,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
+- A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) tem as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 150,00` / `R$ 150,00`; 3 horas `R$ 100,00` / `R$ 300,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 37,50` / `R$ 900,00`; 2 diárias `R$ 29,17` / `R$ 1.400,00`; 3 diárias+ `R$ 25,00` / `R$ 1.800,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
 - No desktop, o rodapé de pacotes e de suporte usa `--ftr`, a mesma escala de `--u` da página de modelos. A altura da seção dessas duas páginas compensa o `--hdr-print` de cada uma para a linha verde do rodapé começar na mesma posição da de modelos. Em pacotes, a foto cobre a seção e o escurecimento de baixo é um degradê longo, sem faixa curta no fim da imagem.
 
 ## Acréscimos de 2026-11-08 — layout do site público
@@ -27,7 +39,7 @@ Na branch `ajustar_layout_pagina_web`, sem commit. Só `apps/web/src/site/` mudo
 Entrou em `main` pelo PR #5 (`1a45538`). O layout descrito aqui foi alterado pelo acréscimo anterior. O banco, o Prisma e a API não foram alterados.
 
 - O mesmo SPA passa a abrir o site público em `/`, `/modelos`, `/pacotes` e `/suporte`, em `apps/web/src/site/`. Não há cadastro, reserva, pagamento nem link de login nesse menu.
-- Cada tela tem um link `https://wa.me/5511942053188` com texto pré-preenchido. O número exibido é `11 94205-3188`.
+- Cada tela tem um link `https://wa.me/551148635501` com texto pré-preenchido. O número exibido é `11 4863-5501`.
 - O login da equipe continua em `LoginPage`. As rotas são `/acesso-interno` e `/login`. Com sessão, as duas redirecionam para `/painel`.
 - O painel saiu de `/` para `/painel`. O cadastro de pacotes saiu de `/pacotes` para `/painel/pacotes`. Clientes, motos, contratos, dashboards, equipe e configurações permanecem nos caminhos anteriores. Sem sessão, essas rotas vão para `/login`.
 - As fotos do site ficam em `apps/web/src/site/assets/` e são importadas pelo Vite. A página inicial usa uma foto só, `hero.webp`. A moto do card usa `bike-card.webp`.

@@ -178,6 +178,7 @@ export const cancelSchema = z.object({
 export const contractChargesSchema = z
   .object({
     description: z.string().trim().max(2000),
+    discountCents: z.number().int().min(0).max(100_000_00).default(0),
     lines: z
       .array(
         z.object({

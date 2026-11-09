@@ -1,4 +1,4 @@
-import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
+import { contractEquipmentName, contractSheetMatchesSnapshot, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
@@ -163,7 +163,7 @@ export function SignPage() {
                   <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
                 </Field>
                 <Field label="CPF" error={fields.signerCpf}>
-                  <input className="field" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder={formatCpf(contract.lesseeCpf ?? "")} />
+                  <input className="field" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder="123.456.789.00" />
                 </Field>
                 <div role="group" aria-labelledby="assinatura-label">
                   <span className="label" id="assinatura-label">Assinatura</span>

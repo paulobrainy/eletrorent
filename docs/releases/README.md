@@ -1,5 +1,21 @@
 # Notas de release
 
+## 2026-11-09 — Site, assinatura e devolução
+
+- **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. A alteração está só na árvore de `publicar_app`, sem commit, e não foi publicada.
+- **Alterações:** Espera de até 5 segundos nas fotos públicas. WhatsApp `11 4863-5501`. Placeholder de CPF `123.456.789.00`. Aviso de reserva criada. Cards Valor previsto, Adicional e Valor total. Despesa adicional com desconto. Devolução com Sim e Cancelar.
+- **Impactos:** O cadastro interno de pacotes não muda. O desconto só grava depois da migração `20261109170000_contract_discount`. Essa migração foi aplicada no Postgres local e não no Supabase.
+- **Validações:** `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes itens.
+- **Riscos e observações:** Publicar este código sem a migração no schema `work` faz a gravação da despesa falhar. Cancelar não encerra a locação.
+
+## 2026-11-09 — Identificadores e navegação do painel
+
+- **Resumo:** Os identificadores `veltroni` passam a `eletrorent` e o painel reaproveita a última consulta. Os commits `5d0abdc` e `f26ddc6` estão em `main`. Não houve PR.
+- **Alterações:** Pacotes npm `@eletrorent/*`, cookie `eletrorent_session` e `service` `eletrorent`. Consultas do painel em paralelo. Listas do painel aparecem de novo com o último resultado.
+- **Impactos:** A equipe precisa entrar outra vez depois da troca do cookie. A primeira abertura de cada tela ainda espera o banco.
+- **Validações:** `npm run typecheck` passou antes do envio. O Railway concluiu os dois deploys. `GET /api/health` respondeu `ok: true`.
+- **Riscos e observações:** O serviço do segundo deploy ficou em `us-east4-eqdc4a`. O banco continua em São Paulo.
+
 ## 2026-11-09 — Marca EletroRent e tabela de pacotes
 
 - **Resumo:** O nome visível passa a ser EletroRent e a tabela pública de pacotes ganha valor por hora e totais novos. A alteração está só na branch `ajustes_diversos`, sem commit, e não foi publicada.

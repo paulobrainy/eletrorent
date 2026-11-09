@@ -1,18 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`, sem commit, a partir de `main` (`305455f`).
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `f26ddc6`.
 
 ## Ciclo atual
 
 - **Período:** 2026-11-09.
-- **Objetivo:** Deixar registrado o caminho para publicar o site no domínio comprado na HostGator.
-- **Itens planejados:** TASK-046 de `docs/backlog.md`.
-- **Entregáveis:** `docs/PRODUCAO.md`.
-- **Critérios de aceite:** o procedimento usa os scripts e as variáveis que estão no código, distingue o domínio já comprado do servidor que ainda falta, e usa o Supabase como PostgreSQL de produção. O site não entra no ar nesta tarefa.
-- **Status:** procedimento escrito na branch, com o banco apontado para o Session pooler do Supabase. Não commitado. Nenhum servidor, projeto Supabase, DNS ou navegador público foi usado.
+- **Objetivo:** Ajustar o site público, a assinatura e a devolução do contrato, ainda sem publicar este ciclo.
+- **Itens planejados:** TASK-047 de `docs/backlog.md`.
+- **Entregáveis:** espera das fotos do site, WhatsApp `11 4863-5501`, placeholder de CPF, cards de valor, despesa adicional, desconto e o texto da reserva criada.
+- **Critérios de aceite:** os descritos em TASK-047. `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes ajustes.
+- **Status:** implementado na árvore de trabalho. Não commitado. A migração do desconto foi aplicada só no Postgres local.
 
 ## Ciclos anteriores
 
+- **2026-11-09 — Publicação e navegação.** TASK-046. Os commits `5d0abdc` e `f26ddc6` foram enviados direto para `main`. Não houve PR. O Railway publicou os dois. O serviço do deploy `f26ddc6` ficou em `us-east4-eqdc4a`.
 - **2026-11-09 — Marca EletroRent e tabela de pacotes.** TASK-044 e TASK-045. O PR #7 foi mergeado em `main` (`305455f`).
 - **2026-11-08 — Layout do site público.** TASK-043. O PR #6 foi mergeado em `main` (`77009de`).
 - **2026-11-08 — Site institucional.** TASK-042. O PR #5 foi mergeado em `main` (`1a45538`).

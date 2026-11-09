@@ -18,7 +18,7 @@ import {
 } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractSheet } from "../components/ContractSheet";
 import { useNotice } from "../components/NoticeDialog";
@@ -39,6 +39,7 @@ type Contract = {
   packageName: string;
   extraHourCents: number | null;
   chargeDescription: string;
+  discountCents: number;
   charges: { id: string; reason: ChargeReason; amountCents: number }[];
   startTime: string;
   endTime: string;
@@ -84,7 +85,6 @@ function deliveryNotice(delivery: Delivery) {
 
 export function ContractDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [contract, setContract] = useState<Contract | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -94,6 +94,7 @@ export function ContractDetailPage() {
   const [reason, setReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [expenseOpen, setExpenseOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -152,6 +153,20 @@ export function ContractDetailPage() {
     });
   }
 
+  async function finishReturn() {
+    if (!contract || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
+      setContract(next);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function copyLink() {
     if (!contract?.signingUrl) return;
     try {
@@ -171,6 +186,9 @@ export function ContractDetailPage() {
   const late = contract.status === "ACTIVE" && todayIso() > contract.expectedEndDate;
   const canIssue = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE";
   const canOperate = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE" || contract.status === "ACTIVE";
+  const additionalCents = contract.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
+  const discountCents = contract.discountCents ?? 0;
+  const previsto = contract.billingMode === "HOURS" ? formatBRL(contract.totalCents) : `${contract.days} diária(s) · ${formatBRL(contract.totalCents)}`;
 
   return (
     <div className="space-y-5">
@@ -189,11 +207,15 @@ export function ContractDetailPage() {
       <ContractSheet data={sheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
       {!contract.termsSnapshot ? <p className="text-center text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
 
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-3">
         <Info label="Início" value={formatDateAtTime(contract.startDate, contract.startTime)} />
         <Info label="Fim" value={formatDateAtTime(contract.expectedEndDate, contract.endTime)} />
         <Info label="Pacote" value={rentalPackageLabel(contract.packageName, contract.billingMode)} />
-        <Info label="Previsto" value={contract.billingMode === "HOURS" ? formatBRL(contract.totalCents) : `${contract.days} diária(s) · ${formatBRL(contract.totalCents)}`} />
+      </section>
+      <section className="grid gap-4 md:grid-cols-4">
+        <Info label="Valor previsto" value={previsto} />
+        <Info label="Adicional" value={formatBRL(additionalCents)} />
+        <Info label="Valor total" value={formatBRL(Math.max(0, contract.totalCents + additionalCents - discountCents))} />
         <Info label="Caução" value={formatBRL(contract.depositCents)} />
       </section>
 
@@ -271,19 +293,31 @@ export function ContractDetailPage() {
       {contract.status === "ACTIVE" ? (
         <section className="card p-5">
           <h2 className="font-bold">Devolução</h2>
-          <p className="mt-2 text-sm text-ink/70">Registra o fim da locação e libera a motocicleta.</p>
-          <button className="btn-secondary mt-3" disabled={busy || notice.active} onClick={() => setReturnOpen(true)}>Registrar devolução</button>
+          <p className="mt-2 text-sm text-ink/70">A despesa adicional entra no total. A devolução encerra a locação e libera a motocicleta.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary" disabled={busy || notice.active} onClick={() => setReturnOpen(true)}>Registrar devolução</button>
+            <button type="button" className="btn-secondary" disabled={busy || notice.active} onClick={() => setExpenseOpen(true)}>Despesa Adicional</button>
+          </div>
         </section>
       ) : null}
       {returnOpen ? (
         <ReturnDialog
-          contract={contract}
           locked={busy || notice.active}
           onClose={() => setReturnOpen(false)}
+          onConfirm={() => {
+            setReturnOpen(false);
+            void finishReturn();
+          }}
+        />
+      ) : null}
+      {expenseOpen ? (
+        <ExpenseDialog
+          contract={contract}
+          locked={busy || notice.active}
+          onClose={() => setExpenseOpen(false)}
           onDone={(next) => {
             setContract(next);
-            setReturnOpen(false);
-            notice.open("Devolução registrada. A motocicleta voltou para disponível.", { then: () => navigate("/contratos") });
+            setExpenseOpen(false);
           }}
         />
       ) : null}
@@ -324,6 +358,30 @@ function sheetData(contract: Contract): ContractSheetData {
 }
 
 function ReturnDialog({
+  locked,
+  onClose,
+  onConfirm,
+}: {
+  locked: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="return-dialog-title" className="card w-full max-w-md p-6">
+        <h2 id="return-dialog-title" className="text-lg font-bold">Confirmar devolução?</h2>
+        <p className="mt-2 text-sm text-ink/70">A locação será encerrada e a motocicleta voltará a ficar disponível.</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-secondary" disabled={locked} onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn-primary" disabled={locked} onClick={onConfirm}>Sim</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function ExpenseDialog({
   contract,
   locked,
   onClose,
@@ -334,46 +392,10 @@ function ReturnDialog({
   onClose: () => void;
   onDone: (next: Contract) => void;
 }) {
-  const [step, setStep] = useState<"ask" | "form">("ask");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function finishWithoutCharges() {
-    if (locked || saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
-      onDone(next);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
-      setSaving(false);
-    }
-  }
-
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="return-dialog-title"
-        className={step === "ask" ? "card w-full max-w-md p-6" : "card max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto p-6"}
-      >
-        {step === "ask" ? (
-          <div className="space-y-4">
-            <h2 id="return-dialog-title" className="text-lg font-bold">Existe cobrança adicional?</h2>
-            {error ? <Banner tone="error">{error}</Banner> : null}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-secondary" disabled={locked || saving} onClick={onClose}>Cancelar</button>
-              <button type="button" className="btn-secondary" disabled={locked || saving} onClick={() => void finishWithoutCharges()}>
-                {saving ? "Registrando" : "Não"}
-              </button>
-              <button type="button" className="btn-primary" disabled={locked || saving} onClick={() => setStep("form")}>Sim</button>
-            </div>
-          </div>
-        ) : (
-          <ReturnForm contract={contract} locked={locked || saving} onClose={onClose} onDone={onDone} />
-        )}
+      <div role="dialog" aria-modal="true" aria-labelledby="return-dialog-title" className="card max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto p-6">
+        <ReturnForm contract={contract} locked={locked} onClose={onClose} onDone={onDone} />
       </div>
     </div>,
     document.body,
@@ -393,6 +415,7 @@ function ReturnForm({
 }) {
   const [lines, setLines] = useState<ChargeLine[]>(() => initialLines(contract));
   const [description, setDescription] = useState(contract.chargeDescription);
+  const [discount, setDiscount] = useState(contract.discountCents ? formatBRL(contract.discountCents) : "");
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -400,6 +423,7 @@ function ReturnForm({
   const delay = delayOf(contract, now);
   const lateCents = contract.extraHourCents == null ? null : extraHourChargeCents(contract.extraHourCents, delay.minutes);
   const totalCents = lines.reduce((sum, line) => sum + lineAmount(line, lateCents), 0);
+  const discountCents = reaisToCents(discount) ?? 0;
 
   useEffect(() => {
     if (contract.completedAt) return;
@@ -425,15 +449,20 @@ function ReturnForm({
       setError("Verifique os campos.");
       return;
     }
+    if (discountCents > contract.totalCents + totalCents) {
+      setError("O desconto não pode passar do valor previsto mais o adicional.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
       let next = contract;
-      if (chosen.length > 0 || description.trim()) {
+      if (chosen.length > 0 || description.trim() || discountCents > 0 || contract.charges.length > 0 || contract.discountCents > 0) {
         next = await api<Contract>(`/api/contracts/${contract.id}/charges`, {
           method: "POST",
           body: JSON.stringify({
             description,
+            discountCents,
             lines: chosen.map((line) => ({
               reason: line.reason,
               amountCents: line.reason === "LATE_RETURN" ? lateCents ?? 0 : reaisToCents(line.amount) ?? 0,
@@ -441,7 +470,6 @@ function ReturnForm({
           }),
         });
       }
-      next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
       onDone(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
@@ -453,8 +481,8 @@ function ReturnForm({
   return (
     <form onSubmit={save} className="space-y-4">
       <div>
-        <h2 id="return-dialog-title" className="text-lg font-bold">Registrar devolução</h2>
-        <p className="mt-1 text-sm text-ink/70">Inclua os motivos desta devolução. O total soma todos os valores.</p>
+        <h2 id="return-dialog-title" className="text-lg font-bold">Despesa Adicional</h2>
+        <p className="mt-1 text-sm text-ink/70">Inclua os motivos e, se houver, o desconto. O total desconta esse valor.</p>
       </div>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {lines.map((line, index) => (
@@ -508,10 +536,13 @@ function ReturnForm({
       <Field label="Descrição">
         <GrowingTextarea value={description} onChange={setDescription} />
       </Field>
-      <p className="text-lg font-bold">Total {formatBRL(totalCents)}</p>
+      <Field label="Desconto (R$)">
+        <input className="field" inputMode="numeric" value={discount} onChange={(event) => setDiscount(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
+      </Field>
+      <p className="text-lg font-bold">Total {formatBRL(Math.max(0, totalCents - discountCents))}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn-secondary" disabled={locked || saving} onClick={onClose}>Cancelar</button>
-        <button className="btn-primary" disabled={locked || saving}>{saving ? "Registrando" : "Confirmar devolução"}</button>
+        <button className="btn-primary" disabled={locked || saving}>{saving ? "Salvando" : "Confirmar"}</button>
       </div>
     </form>
   );

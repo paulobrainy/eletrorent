@@ -387,7 +387,7 @@ function delayMinutes(contract: { expectedEndDate: Date; endTime: string; comple
 export async function saveContractCharges(
   id: string,
   employeeId: string,
-  input: { description: string; lines: { reason: "LATE_RETURN" | "PICKUP"; amountCents: number }[] },
+  input: { description: string; discountCents?: number; lines: { reason: "LATE_RETURN" | "PICKUP"; amountCents: number }[] },
 ) {
   return prisma.$transaction(async (tx) => {
     const contract = await tx.contract.findUnique({
@@ -417,7 +417,7 @@ export async function saveContractCharges(
     if (lines.length > 0) await tx.contractCharge.createMany({ data: lines });
     const updated = await tx.contract.update({
       where: { id },
-      data: { chargeDescription: input.description },
+      data: { chargeDescription: input.description, discountCents: input.discountCents ?? 0 },
       include: contractInclude,
     });
     await tx.auditLog.create({

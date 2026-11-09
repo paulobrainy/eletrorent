@@ -47,6 +47,7 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     packageName: contract.packageName,
     extraHourCents: contract.package?.extraHourCents ?? null,
     chargeDescription: contract.chargeDescription,
+    discountCents: contract.discountCents,
     charges: contract.charges.map((charge) => ({
       id: charge.id,
       reason: charge.reason,

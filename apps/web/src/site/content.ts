@@ -1,5 +1,5 @@
-export const WHATSAPP_PHONE = "5511942053188";
-export const WHATSAPP_DISPLAY = "11 94205-3188";
+export const WHATSAPP_PHONE = "551148635501";
+export const WHATSAPP_DISPLAY = "11 4863-5501";
 
 export const whatsappMessages = {
   home: "Olá! Gostaria de saber como funciona a locação das motos elétricas da EletroRent.",
@@ -29,13 +29,13 @@ export function messageForPath(pathname: string) {
 }
 
 export const rentalPackages = [
-  { name: "1 hora", time: "01:00:00", price: "R$ 90,00", hourPrice: "R$ 90,00" },
-  { name: "3 horas", time: "03:00:00", price: "R$ 240,00", hourPrice: "R$ 80,00" },
+  { name: "1 hora", time: "01:00:00", price: "R$ 150,00", hourPrice: "R$ 150,00" },
+  { name: "3 horas", time: "03:00:00", price: "R$ 300,00", hourPrice: "R$ 100,00" },
   { name: "5 horas", time: "05:00:00", price: "R$ 375,00", hourPrice: "R$ 75,00" },
   { name: "10 horas", time: "10:00:00", price: "R$ 700,00", hourPrice: "R$ 70,00" },
-  { name: "1 Diária", time: "24:00:00", price: "R$ 1.000,00", hourPrice: "R$ 41,67" },
-  { name: "2 Diárias", time: "48:00:00", price: "R$ 1.800,00", hourPrice: "R$ 37,50" },
-  { name: "3 Diárias +", time: ">48h", price: "R$ 2.400,00", hourPrice: "R$ 33,33" },
+  { name: "1 Diária", time: "24:00:00", price: "R$ 900,00", hourPrice: "R$ 37,50" },
+  { name: "2 Diárias", time: "48:00:00", price: "R$ 1.400,00", hourPrice: "R$ 29,17" },
+  { name: "3 Diárias +", time: ">48h", price: "R$ 1.800,00", hourPrice: "R$ 25,00" },
 ] as const;
 
 export const modelSpecs = [
