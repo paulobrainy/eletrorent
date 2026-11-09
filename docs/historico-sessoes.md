@@ -2,13 +2,22 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-09 — Encerramento depois da publicação
+
+- **Objetivo:** Conferir o que ficou em `main`, no Supabase e no Railway, e alinhar a documentação a isso.
+- **Alterações realizadas:** Nenhum código. `docs/arquitetura.md`, `docs/backlog.md`, `docs/sprints.md`, `docs/releases/README.md` e esta entrada passam a citar `96daff4` e o deploy `418eef0f-f6ed-4b43-b380-1d4b6cdba332`. `.cursor/commands/` e `LEIA-ME.md` continuam modificados e não são desta tarefa.
+- **Validações executadas:** Na conferência, `main`, `origin/main` e `HEAD` apontavam para `96daff4`. O Railway lista esse deploy como `SUCCESS`. `GET /api/health` em `https://eletrorent-production.up.railway.app/api/health` respondeu `ok: true` e `service` `eletrorent`. O `typecheck` não foi repetido: o código não mudou neste encerramento.
+- **Resultados:** O ciclo já estava publicado. O deploy anterior `f001e50a-6135-4b63-aca1-7dcf82f8f48b` aparece como `REMOVED`. Não há aceite formal e não há PR.
+- **Pendências:** Conferir a tabela, o WhatsApp, o CPF, os cards e os dois botões da devolução. A espera das fotos foi confirmada pelo usuário.
+- **Próximos passos:** Não há pull request a abrir. O código já está em `main`, e este registro segue o mesmo caminho.
+
 ## 2026-11-09 — Publicação, contrato e site
 
 - **Objetivo:** Publicar o EletroRent e, na mesma sessão, ajustar navegação, site, assinatura e devolução.
 - **Alterações realizadas:** A branch `publicar_app` foi criada a partir de `main` (`305455f`). Os commits `5d0abdc`, `f26ddc6` e `8175ac2` foram enviados direto para `origin/main`, sem PR. O primeiro troca os identificadores `veltroni` por `eletrorent`. O segundo faz o painel reaproveitar a última consulta e tira a expiração de assinatura das leituras de painel, contratos, motos e relatórios. O terceiro espera as fotos em `SiteLayout.tsx`, troca o WhatsApp público para `551148635501`, muda o placeholder do CPF, o texto da reserva, os cards de valor, a despesa adicional e o desconto, com a migração `20261109170000_contract_discount`. O comando de build do Railway passou a `npm exec -w @eletrorent/api -- prisma generate && npm run build`. `.cursor/commands/` e `LEIA-ME.md` já estavam modificados e não são desta tarefa.
-- **Validações executadas:** `npm run typecheck` passou nos três pacotes no encerramento. `prisma migrate deploy` aplicou a migração nova no Postgres local `127.0.0.1:5433` e no schema `work` do Supabase. `GET /api/health` do Railway respondeu `ok: true` depois de `5d0abdc`, de `f26ddc6` e de `8175ac2`. O browser não foi aberto para os ajustes do site e da devolução.
-- **Resultados:** O processo publicado está no Railway. O deploy de `f26ddc6` ficou em `us-east4-eqdc4a`. O deploy de `8175ac2` é `f001e50a-6135-4b63-aca1-7dcf82f8f48b` e concluiu com sucesso. O schema `work` recebeu `discountCents`. No `work`, 12 textos de contrato e 6 mensagens ainda contêm o nome antigo. O perfil da loja foi atualizado nos dois bancos. No Postgres local, VL-00017 voltou a `ACTIVE` e a moto X131001 a `RENTED`. Não há aceite formal.
-- **Pendências:** Conferir no browser a espera das fotos, a tabela, o WhatsApp, o CPF, os cards e os dois botões da devolução.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes no encerramento. `prisma migrate deploy` aplicou a migração nova no Postgres local `127.0.0.1:5433` e no schema `work` do Supabase. `GET /api/health` do Railway respondeu `ok: true` depois de `5d0abdc`, de `f26ddc6` e de `8175ac2`. O usuário confirmou que a espera das fotos está funcionando. Os outros ajustes do site e da devolução não tiveram essa confirmação.
+- **Resultados:** O processo publicado está no Railway. O deploy de `f26ddc6` ficou em `us-east4-eqdc4a`. O deploy de `8175ac2` é `f001e50a-6135-4b63-aca1-7dcf82f8f48b` e concluiu com sucesso; o commit seguinte, `96daff4`, substituiu esse deploy por `418eef0f-f6ed-4b43-b380-1d4b6cdba332`. O schema `work` recebeu `discountCents`. No `work`, 12 textos de contrato e 6 mensagens ainda contêm o nome antigo. O perfil da loja foi atualizado nos dois bancos. No Postgres local, VL-00017 voltou a `ACTIVE` e a moto X131001 a `RENTED`. Não há aceite formal.
+- **Pendências:** Conferir a tabela, o WhatsApp, o CPF, os cards e os dois botões da devolução. A espera das fotos foi confirmada pelo usuário.
 - **Próximos passos:** Não há PR deste ciclo. O código já está em `main`.
 
 ## 2026-11-09 — Marca EletroRent e tabela de pacotes
