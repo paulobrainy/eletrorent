@@ -1,23 +1,27 @@
 import { formatCpf, formatPhone } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, peek } from "../lib/api";
 import { EmptyState, Loading, PageHeader, PrimaryLink } from "../components/ui";
 
 type Customer = { id: string; name: string; cpf: string; phone: string };
+type CustomerList = { items: Customer[]; total: number; shown: number };
 
 export function CustomersPage() {
+  const initial = peek<CustomerList>("/api/customers?q=");
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<Customer[]>([]);
-  const [meta, setMeta] = useState({ total: 0, shown: 0 });
+  const [items, setItems] = useState<Customer[]>(initial?.items ?? []);
+  const [meta, setMeta] = useState({ total: initial?.total ?? 0, shown: initial?.shown ?? 0 });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial);
 
   async function load(query = q) {
-    setLoading(true);
+    const path = `/api/customers?q=${encodeURIComponent(query)}`;
+    const hit = peek<CustomerList>(path);
+    if (!hit) setLoading(true);
     setError("");
     try {
-      const data = await api<{ items: Customer[]; total: number; shown: number }>(`/api/customers?q=${encodeURIComponent(query)}`);
+      const data = await api<CustomerList>(path);
       setItems(data.items);
       setMeta({ total: data.total, shown: data.shown });
     } catch (err) {

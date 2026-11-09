@@ -5,7 +5,6 @@ import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler } from "../lib/middleware";
 import { prisma } from "../lib/prisma";
-import { expireUnsignedContracts } from "../services/contracts";
 
 const router = Router();
 router.use(requireAuth);
@@ -60,7 +59,6 @@ router.get(
     if (billingMode === "DAILY" || billingMode === "HOURS") where.billingMode = billingMode;
 
     const load = async () => {
-      await expireUnsignedContracts();
       return prisma.contract.findMany({
         where,
         include: {

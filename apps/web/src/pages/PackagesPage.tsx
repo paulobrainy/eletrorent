@@ -2,7 +2,7 @@ import { formatBRL, maskBRLInput, reaisToCents, rentalPackageSchema } from "@ele
 import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { api, ApiError, zodFields } from "../lib/api";
+import { api, ApiError, peek, zodFields } from "../lib/api";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, EmptyState, Field, Loading, PageHeader } from "../components/ui";
 
@@ -15,9 +15,10 @@ const bracketLabel: Record<number, string> = {
 };
 
 export function PackagesPage() {
-  const [items, setItems] = useState<Package[]>([]);
+  const initial = peek<{ items: Package[] }>("/api/packages");
+  const [items, setItems] = useState<Package[]>(initial?.items ?? []);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Package | null>(null);
   const [removing, setRemoving] = useState<Package | null>(null);

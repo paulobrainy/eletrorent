@@ -6,7 +6,6 @@ import { requireAuth } from "../lib/auth";
 import { dateToIso } from "../lib/http";
 import { asyncHandler } from "../lib/middleware";
 import { prisma } from "../lib/prisma";
-import { expireUnsignedContracts } from "../services/contracts";
 import { getStoreProfile, profileIsComplete } from "../services/store";
 
 const router = Router();
@@ -20,11 +19,10 @@ function databaseDropped(error: unknown) {
 }
 
 async function loadDashboard() {
-  await expireUnsignedContracts();
-  const [motorcycles, contracts, recent] = await prisma.$transaction(async (tx) => {
-    const motorcycleRows = await tx.motorcycle.groupBy({ by: ["status"], _count: { _all: true } });
-    const contractRows = await tx.contract.groupBy({ by: ["status"], _count: { _all: true } });
-    const recentRows = await tx.contract.findMany({
+  const [motorcycles, contracts, recent, profile] = await Promise.all([
+    prisma.motorcycle.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.contract.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.contract.findMany({
       where: { status: { in: ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE"] } },
       orderBy: [{ expectedEndDate: "asc" }, { endTime: "asc" }],
       include: {
@@ -32,10 +30,10 @@ async function loadDashboard() {
         motorcycle: { select: { code: true, model: true, plate: true } },
         package: { select: { extraHourCents: true } },
       },
-    });
-    return [motorcycleRows, contractRows, recentRows] as const;
-  });
-  return { motorcycles, contracts, recent, profile: await getStoreProfile() };
+    }),
+    getStoreProfile(),
+  ]);
+  return { motorcycles, contracts, recent, profile };
 }
 
 router.get(

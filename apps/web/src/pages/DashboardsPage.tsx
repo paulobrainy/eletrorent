@@ -1,7 +1,7 @@
 import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } from "@eletrorent/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, peek } from "../lib/api";
 import { ContractStatusPill, Loading, PageHeader } from "../components/ui";
 
 type StatusFilter = "BILLED" | "ALL" | ContractStatus;
@@ -64,14 +64,17 @@ export function DashboardsPage() {
 
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError("");
     const params = new URLSearchParams();
     if (filters.from) params.set("from", filters.from);
     if (filters.to) params.set("to", filters.to);
     params.set("status", filters.status);
     if (filters.billingMode) params.set("billingMode", filters.billingMode);
-    api<Report>(`/api/reports?${params.toString()}`)
+    const path = `/api/reports?${params.toString()}`;
+    const hit = peek<Report>(path);
+    if (hit) setReport(hit);
+    if (!hit) setLoading(true);
+    setError("");
+    api<Report>(path)
       .then((data) => {
         if (!ignore) setReport(data);
       })

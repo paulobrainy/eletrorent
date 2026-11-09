@@ -1,7 +1,7 @@
 import { motorcycleStatusLabel, type MotorcycleStatus } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, peek } from "../lib/api";
 import { EmptyState, Loading, PageHeader, PrimaryLink, StatusPill } from "../components/ui";
 
 type Motorcycle = {
@@ -14,20 +14,22 @@ type Motorcycle = {
 };
 
 export function MotorcyclesPage() {
+  const initial = peek<{ items: Motorcycle[] }>("/api/motorcycles?");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
-  const [items, setItems] = useState<Motorcycle[]>([]);
+  const [items, setItems] = useState<Motorcycle[]>(initial?.items ?? []);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial);
 
   async function load(query = q, nextStatus = status) {
-    setLoading(true);
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (nextStatus) params.set("status", nextStatus);
+    const path = `/api/motorcycles?${params.toString()}`;
+    if (!peek(path)) setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams();
-      if (query) params.set("q", query);
-      if (nextStatus) params.set("status", nextStatus);
-      const data = await api<{ items: Motorcycle[] }>(`/api/motorcycles?${params.toString()}`);
+      const data = await api<{ items: Motorcycle[] }>(path);
       setItems(data.items);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Não foi possível carregar a frota.");

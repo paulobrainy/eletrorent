@@ -1,7 +1,7 @@
 import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } from "@eletrorent/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, peek } from "../lib/api";
 import { ContractStatusPill, EmptyState, Loading, PageHeader } from "../components/ui";
 
 type Item = {
@@ -29,11 +29,13 @@ type Filters = {
 const emptyFilters: Filters = { code: "", customer: "", motorcycle: "", date: "", value: "", status: "" };
 
 export function ContractsPage() {
+  const initialContracts = peek<{ items: Item[] }>("/api/contracts");
+  const initialMotorcycles = peek<{ items: MotorcycleOption[] }>("/api/motorcycles");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [motorcycles, setMotorcycles] = useState<MotorcycleOption[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
+  const [motorcycles, setMotorcycles] = useState<MotorcycleOption[]>(initialMotorcycles?.items ?? []);
+  const [items, setItems] = useState<Item[]>(initialContracts?.items ?? []);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialContracts);
 
   useEffect(() => {
     let ignore = false;
@@ -55,7 +57,6 @@ export function ContractsPage() {
 
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
     setError("");
     const params = new URLSearchParams();
     if (filters.code.trim()) params.set("code", filters.code.trim());
@@ -65,7 +66,9 @@ export function ContractsPage() {
     if (filters.value.trim()) params.set("value", filters.value.trim());
     if (filters.status) params.set("status", filters.status);
     const query = params.toString();
-    api<{ items: Item[] }>(`/api/contracts${query ? `?${query}` : ""}`)
+    const path = `/api/contracts${query ? `?${query}` : ""}`;
+    if (!peek(path)) setLoading(true);
+    api<{ items: Item[] }>(path)
       .then((data) => {
         if (!ignore) setItems(data.items);
       })

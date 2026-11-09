@@ -2,7 +2,7 @@ import { extraHourChargeCents, formatBRL, formatDateAtTime, formatDateBR, isVali
 import { MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, peek } from "../lib/api";
 import { Banner, ContractStatusPill, Loading, PageHeader, PrimaryLink } from "../components/ui";
 
 type OpenContract = {
@@ -32,13 +32,15 @@ type Dashboard = {
 
 const statusRank: Record<string, number> = { ACTIVE: 0, AWAITING_SIGNATURE: 1, DRAFT: 2 };
 
+const dashboardPath = "/api/dashboard";
+
 export function DashboardPage() {
-  const [data, setData] = useState<Dashboard | null>(null);
+  const [data, setData] = useState<Dashboard | null>(peek<Dashboard>(dashboardPath) ?? null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    api<Dashboard>("/api/dashboard")
+    api<Dashboard>(dashboardPath)
       .then(setData)
       .catch((err) => setError(err instanceof ApiError ? err.message : "Não foi possível carregar o painel."));
   }, []);

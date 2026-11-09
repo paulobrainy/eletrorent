@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { api, ApiError, zodFields } from "../lib/api";
+import { api, ApiError, peek, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, EmptyState, Field, Loading, PageHeader, StatusPill } from "../components/ui";
@@ -19,11 +19,12 @@ type Employee = {
 const managedRoles: Role[] = ["ATTENDANT", "GERENTE"];
 
 export function TeamPage() {
+  const initial = peek<{ items: Employee[] }>("/api/employees");
   const { employee: me, logout } = useAuth();
   const navigate = useNavigate();
-  const [items, setItems] = useState<Employee[]>([]);
+  const [items, setItems] = useState<Employee[]>(initial?.items ?? []);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [removing, setRemoving] = useState<Employee | null>(null);

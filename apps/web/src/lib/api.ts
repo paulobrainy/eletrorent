@@ -11,9 +11,16 @@ export class ApiError extends Error {
   }
 }
 
+const getCache = new Map<string, unknown>();
+
+export function peek<T>(path: string): T | undefined {
+  return getCache.has(path) ? (getCache.get(path) as T) : undefined;
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const method = (init?.method ?? "GET").toUpperCase();
 
   let response: Response;
   try {
@@ -33,6 +40,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       error.fields,
     );
   }
+  if (method === "GET") getCache.set(path, data);
+  else getCache.clear();
   return data as T;
 }
 

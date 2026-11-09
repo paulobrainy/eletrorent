@@ -14,7 +14,6 @@ import {
   contractInclude,
   contractPreview,
   createContract,
-  expireUnsignedContracts,
   issueContract,
   sendContractWhatsapp,
 } from "../services/contracts";
@@ -30,7 +29,6 @@ const issueSchema = z.object({
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    await expireUnsignedContracts();
     const code = String(req.query.code ?? "").trim();
     const customer = String(req.query.customer ?? "").trim();
     const motorcycle = String(req.query.motorcycle ?? "").trim();
@@ -104,13 +102,14 @@ router.post(
 router.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    await expireUnsignedContracts();
-    const contract = await prisma.contract.findUnique({
-      where: { id: req.params.id },
-      include: contractInclude,
-    });
+    const [contract, profile] = await Promise.all([
+      prisma.contract.findUnique({
+        where: { id: req.params.id },
+        include: contractInclude,
+      }),
+      getStoreProfile(),
+    ]);
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
-    const profile = await getStoreProfile();
     const profileReady = profileIsComplete(profile);
     const previewTerms = await contractPreview(contract);
     res.json(presentContract(contract, { previewTerms, profileReady }));
