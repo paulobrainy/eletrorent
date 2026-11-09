@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
-import { loginSchema } from "@veltroni/shared";
+import { loginSchema } from "@eletrorent/shared";
 import { COOKIE_NAME, env } from "../env";
 import { requireAuth, signToken } from "../lib/auth";
 import { AppError } from "../lib/http";

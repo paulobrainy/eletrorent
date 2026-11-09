@@ -1,4 +1,4 @@
-import { formatCnpj, formatPhone, storeProfileSchema } from "@veltroni/shared";
+import { formatCnpj, formatPhone, storeProfileSchema } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";

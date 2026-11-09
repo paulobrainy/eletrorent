@@ -1,4 +1,4 @@
-import { customerSchema, formatCpf, formatPhone } from "@veltroni/shared";
+import { customerSchema, formatCpf, formatPhone } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";

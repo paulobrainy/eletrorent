@@ -1,4 +1,4 @@
-import { contractStatusLabel, type ContractStatus } from "@veltroni/shared";
+import { contractStatusLabel, type ContractStatus } from "@eletrorent/shared";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 

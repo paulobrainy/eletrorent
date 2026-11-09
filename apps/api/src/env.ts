@@ -29,7 +29,7 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
-export const COOKIE_NAME = "veltroni_session";
+export const COOKIE_NAME = "eletrorent_session";
 
 export function whatsappConfigured(): boolean {
   return Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);

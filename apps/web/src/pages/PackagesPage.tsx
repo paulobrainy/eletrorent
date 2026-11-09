@@ -1,4 +1,4 @@
-import { formatBRL, maskBRLInput, reaisToCents, rentalPackageSchema } from "@veltroni/shared";
+import { formatBRL, maskBRLInput, reaisToCents, rentalPackageSchema } from "@eletrorent/shared";
 import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";

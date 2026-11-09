@@ -1,6 +1,6 @@
 import "../env";
 import bcrypt from "bcryptjs";
-import { employeeSchema } from "@veltroni/shared";
+import { employeeSchema } from "@eletrorent/shared";
 import { prisma } from "../lib/prisma";
 
 function arg(flag: string): string {

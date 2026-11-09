@@ -1,4 +1,4 @@
-import { addHours, centsToInput, contractSchema, contractTotalCents, dailyBracket, formatBRL, rentalDays, reaisToCents } from "@veltroni/shared";
+import { addHours, centsToInput, contractSchema, contractTotalCents, dailyBracket, formatBRL, rentalDays, reaisToCents } from "@eletrorent/shared";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";

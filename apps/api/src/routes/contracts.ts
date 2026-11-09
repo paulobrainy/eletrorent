@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
-import { cancelSchema, contractChargesSchema, contractNumber, contractSchema, contractTotalCents, reaisToCents, rentalDays } from "@veltroni/shared";
+import { cancelSchema, contractChargesSchema, contractNumber, contractSchema, contractTotalCents, reaisToCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";

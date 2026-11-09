@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import type { Role } from "@veltroni/shared";
-import { employeeSchema, employeeUpdateSchema } from "@veltroni/shared";
+import type { Role } from "@eletrorent/shared";
+import { employeeSchema, employeeUpdateSchema } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";

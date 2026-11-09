@@ -1,6 +1,6 @@
 # Decisões
 
-Cada registro é um comportamento durável visto no código ou no `README.md`. A data em que alguém escolheu isso não está no repositório. O código observado está no commit `7005b66`. `README.md` cita `docs/PRODUCAO.md`, mas esse arquivo não está na árvore nem no índice do Git; ele não foi usado como fonte.
+Cada registro é um comportamento durável visto no código ou no `README.md`. A data em que alguém escolheu isso não está no repositório. O código observado está no commit `7005b66`. `docs/PRODUCAO.md` passou a existir na branch `publicar_app`; os registros abaixo não o usaram como fonte.
 
 Quando não existe comparação de alternativas no repositório, isso é dito no campo correspondente. Nenhuma justificativa foi completada por inferência.
 
@@ -10,7 +10,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Data:** não registrada
 - **Status:** vigente no código
 - **Contexto:** O `package.json` da raiz declara workspaces `apps/*` e `packages/*`.
-- **Decisão:** Três pacotes privados: `@veltroni/web`, `@veltroni/api` e `@veltroni/shared`. O pacote compartilhado exporta TypeScript-fonte (`packages/shared/src/index.ts`) com esquemas Zod e funções de documento, telefone, dinheiro, data e rótulo.
+- **Decisão:** Três pacotes privados: `@eletrorent/web`, `@eletrorent/api` e `@eletrorent/shared`. O pacote compartilhado exporta TypeScript-fonte (`packages/shared/src/index.ts`) com esquemas Zod e funções de documento, telefone, dinheiro, data e rótulo.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** A página e a rota validam o mesmo esquema. `npm run typecheck` percorre os três pacotes.
 
@@ -22,14 +22,14 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Contexto:** `apps/api/prisma/schema.prisma` usa `provider = "postgresql"`. Existe uma migração inicial.
 - **Decisão:** PostgreSQL via Prisma. Desenvolvimento documenta Docker Compose na porta 5432 e, no `README.md`, Postgres embutido na 5433 quando o Docker não sobe.
 - **Alternativas consideradas:** não há registro de outro banco. O README registra o embutido como alternativa operacional ao Docker.
-- **Consequências:** O Compose sobe Postgres 16. `npm run db:deploy` aplica as migrações. A senha do Compose fica restrita à máquina local pelo comentário de `docker-compose.yml`. Não há, nesta árvore, outro documento que descreva o banco de produção.
+- **Consequências:** O Compose sobe Postgres 16. `npm run db:deploy` aplica as migrações. A senha do Compose fica restrita à máquina local pelo comentário de `docker-compose.yml`. `docs/PRODUCAO.md`, na branch `publicar_app`, descreve o banco de produção como o Session pooler do Supabase. Nenhum projeto foi ligado nesta sessão.
 
 ## Registro de decisão
 
 - **Identificador:** ADR-003
 - **Data:** não registrada
 - **Status:** vigente no código
-- **Contexto:** `signToken` em `apps/api/src/lib/auth.ts` gera JWT de 12 horas. O login grava o cookie `veltroni_session`.
+- **Contexto:** `signToken` em `apps/api/src/lib/auth.ts` gera JWT de 12 horas. O login grava o cookie `eletrorent_session`.
 - **Decisão:** Sessão em cookie `httpOnly`, `SameSite=lax`, `Secure` conforme `COOKIE_SECURE`. O frontend não guarda token em `localStorage`. Em desenvolvimento o proxy do Vite coloca `/api` na mesma origem do painel.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Um token deixa de passar em `jwt.verify` se `JWT_SECRET` mudar. O link de assinatura e o CORS usam `APP_PUBLIC_URL`. Em produção, o cookie `Secure` depende de `COOKIE_SECURE`.
@@ -92,7 +92,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Contexto:** `StoreProfile` com id `default`. Emissão chama `profileIsComplete`.
 - **Decisão:** Razão social, nome fantasia, CNPJ, endereço, cidade e telefone vivem nesse registro. Sem eles válidos, a emissão responde 409 `PROFILE_INCOMPLETE` e não grava snapshot. Só `ADMIN` faz `PUT /api/settings`.
 - **Alternativas consideradas:** não há registro no repositório.
-- **Consequências:** Atendente abre Configurações e não salva. O primeiro `getStoreProfile` cria nome fantasia `VELTRONI` e o restante vazio.
+- **Consequências:** Atendente abre Configurações e não salva. O primeiro `getStoreProfile` cria nome fantasia `ELETRORENT` e o restante vazio.
 
 ## Registro de decisão
 
@@ -130,7 +130,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Data:** 2026-11-07
 - **Status:** o cartão está em `main` pelo PR #1 (`34a6269`). A troca do valor de roubo entrou em `main` pelo PR #2 (`534baee`). Na branch `ajustes_diversos`, sem commit, o nome fixo do cabeçalho passou a `EletroRent Locações` (ADR-026).
 - **Contexto:** A tela de contrato e a página pública passaram a montar o documento em `ContractSheet`. A emissão grava o texto de `contractSheetPlainText`.
-- **Decisão:** O cabeçalho do documento usa o nome fixo `Veltroni Locações`. O cartão tem largura máxima de 600px. Na branch `ajustes_gerais`, a frase de roubo, furto ou perda total usa `formatBRL` do `assetValueCents` da moto.
+- **Decisão:** O cabeçalho do documento usa o nome fixo `Eletrorent Locações`. O cartão tem largura máxima de 600px. Na branch `ajustes_gerais`, a frase de roubo, furto ou perda total usa `formatBRL` do `assetValueCents` da moto.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Um link emitido com o texto anterior não casa com o documento novo. A página pública pede outro link nesse caso. O detalhe avisa para gerar o link de novo.
 
@@ -259,7 +259,7 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Identificador:** ADR-026
 - **Data:** 2026-11-09
 - **Status:** vigente na árvore de trabalho de `ajustes_diversos`, ainda não commitado
-- **Contexto:** O nome exibido no site, no painel e no contrato era VELTRONI ou Veltroni.
+- **Contexto:** O nome exibido no site, no painel e no contrato era ELETRORENT ou Eletrorent.
 - **Decisão:** O nome visível é `EletroRent`, com essa capitalização. O cabeçalho do contrato é `EletroRent Locações`. O perfil da loja criado pela primeira vez e o fallback da emissão usam `EletroRent`.
 - **Alternativas consideradas:** não há registro no repositório.
-- **Consequências:** Pacotes npm, cookie de sessão, banco e `GET /api/health` continuam com o identificador `veltroni`. Um `StoreProfile` já gravado mantém o nome fantasia anterior até ser editado. Um link de assinatura já emitido guarda o texto antigo até ser gerado de novo.
+- **Consequências:** Pacotes npm, cookie de sessão, banco e `GET /api/health` continuam com o identificador `eletrorent`. Um `StoreProfile` já gravado mantém o nome fantasia anterior até ser editado. Um link de assinatura já emitido guarda o texto antigo até ser gerado de novo.

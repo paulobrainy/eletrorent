@@ -1,6 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { signatureSchema } from "@veltroni/shared";
+import { signatureSchema } from "@eletrorent/shared";
 import { AppError } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { presentPublicContract } from "../lib/present";

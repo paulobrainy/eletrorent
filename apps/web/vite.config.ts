@@ -13,7 +13,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@veltroni/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
+      "@eletrorent/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
     },
   },
 });

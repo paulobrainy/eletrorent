@@ -1,4 +1,4 @@
-import { CONTRACT_COMPANY_NAME, contractRuleSections, formatBRL, onlyDigits, type ContractSheetData } from "@veltroni/shared";
+import { CONTRACT_COMPANY_NAME, contractRuleSections, formatBRL, onlyDigits, type ContractSheetData } from "@eletrorent/shared";
 
 export function signedLine(iso: string) {
   const date = new Date(iso);

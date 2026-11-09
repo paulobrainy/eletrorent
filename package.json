@@ -1,5 +1,5 @@
 {
-  "name": "veltroni",
+  "name": "eletrorent",
   "private": true,
   "version": "0.1.0",
   "description": "EletroRent — plataforma de gestão de locação de motocicletas elétricas",
@@ -11,15 +11,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c green,cyan \"npm run dev -w @veltroni/api\" \"npm run dev -w @veltroni/web\"",
-    "build": "npm run build -w @veltroni/web && npm run build -w @veltroni/api",
-    "typecheck": "npm run typecheck -w @veltroni/shared && npm run typecheck -w @veltroni/api && npm run typecheck -w @veltroni/web",
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev -w @eletrorent/api\" \"npm run dev -w @eletrorent/web\"",
+    "build": "npm run build -w @eletrorent/web && npm run build -w @eletrorent/api",
+    "typecheck": "npm run typecheck -w @eletrorent/shared && npm run typecheck -w @eletrorent/api && npm run typecheck -w @eletrorent/web",
     "db:up": "docker compose up -d",
     "db:local": "node scripts/dev-db.mjs",
-    "db:migrate": "npm exec -w @veltroni/api -- prisma migrate dev",
-    "db:deploy": "npm exec -w @veltroni/api -- prisma migrate deploy",
-    "create-admin": "npm run create-admin -w @veltroni/api --",
-    "start": "npm run start -w @veltroni/api"
+    "db:migrate": "npm exec -w @eletrorent/api -- prisma migrate dev",
+    "db:deploy": "npm exec -w @eletrorent/api -- prisma migrate deploy",
+    "create-admin": "npm run create-admin -w @eletrorent/api --",
+    "start": "npm run start -w @eletrorent/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

@@ -36,7 +36,7 @@ Se o Docker não subir, dá para usar um PostgreSQL embutido na porta 5433:
 npm run db:local
 ```
 
-Nesse caso a URL fica `postgresql://veltroni:veltroni@127.0.0.1:5433/veltroni?schema=public`. Esse processo precisa continuar aberto. Os dados ficam em `.data/`, que não entra no git.
+Nesse caso a URL fica `postgresql://eletrorent:eletrorent@127.0.0.1:5433/eletrorent?schema=public`. Esse processo precisa continuar aberto. Os dados ficam em `.data/`, que não entra no git.
 
 ```bash
 npm run db:migrate

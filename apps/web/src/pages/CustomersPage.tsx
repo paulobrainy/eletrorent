@@ -1,4 +1,4 @@
-import { formatCpf, formatPhone } from "@veltroni/shared";
+import { formatCpf, formatPhone } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";

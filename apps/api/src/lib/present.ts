@@ -1,5 +1,5 @@
 import type { Customer, OutboundMessage } from "@prisma/client";
-import { contractNumber, contractTotalCents, rentalDays } from "@veltroni/shared";
+import { contractNumber, contractTotalCents, rentalDays } from "@eletrorent/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";

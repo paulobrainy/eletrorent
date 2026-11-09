@@ -4,7 +4,7 @@
 
 - **Resumo:** O nome visível passa a ser EletroRent e a tabela pública de pacotes ganha valor por hora e totais novos. A alteração está só na branch `ajustes_diversos`, sem commit, e não foi publicada.
 - **Alterações:** Site, painel, login, contrato novo e nome fantasia inicial. Tabela de `/pacotes` com Pacote, Tempo, Valor Hora e Valor Total. Rodapé de pacotes e suporte na mesma escala do de modelos.
-- **Impactos:** Pacotes npm, cookie, banco e health continuam `veltroni`. O cadastro interno de pacotes não muda. Perfil e link de assinatura já gravados conservam o texto anterior.
+- **Impactos:** Pacotes npm, cookie, banco e health continuam `eletrorent`. O cadastro interno de pacotes não muda. Perfil e link de assinatura já gravados conservam o texto anterior.
 - **Validações:** `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto nesta sessão.
 - **Riscos e observações:** Nada foi commitado. A posição da linha verde e o degradê da praia não foram medidos no browser.
 
@@ -13,12 +13,12 @@
 - **Resumo:** As páginas públicas seguem os prints de referência e se ajustam à largura e à altura da tela. A alteração está só na branch `ajustar_layout_pagina_web`, sem commit, e não foi publicada.
 - **Alterações:** Fonte Poppins. Cabeçalho igual nas quatro páginas. Fontes e imagens menores. Uma só barra de rolagem, a do navegador. Medidas com `clamp()`, `cqw`, `svh` e `rem`, sem zoom. Na inicial, foto visível atrás do título em degradê, sem desfoque, mais clara e nítida, e cards mais próximos do print, com nova foto no card de modelos.
 - **Impactos:** Textos, preços, rotas, menu e links de WhatsApp não mudaram. O painel não foi alterado.
-- **Validações:** `npm run typecheck` e `npm run build -w @veltroni/web` passaram. No browser local, as quatro páginas couberam sem rolagem em 1920x1080, 1600x900, 1366x768 e outras quatro resoluções de desktop, sem rolagem horizontal em 768 e 390 px.
+- **Validações:** `npm run typecheck` e `npm run build -w @eletrorent/web` passaram. No browser local, as quatro páginas couberam sem rolagem em 1920x1080, 1600x900, 1366x768 e outras quatro resoluções de desktop, sem rolagem horizontal em 768 e 390 px.
 - **Riscos e observações:** Nada foi commitado. As fotos têm até 1280 px de largura e podem perder nitidez em 1920 px e em telas retina. Em telas 16:10, a inicial deixa uma faixa vazia abaixo do rodapé.
 
 ## 2026-11-08 — Site institucional
 
-- **Resumo:** Site público da Veltroni em Praia Grande, no mesmo frontend do painel. Entrou em `main` pelo PR #5 (`1a45538`). Não há registro de publicação.
+- **Resumo:** Site público da Eletrorent em Praia Grande, no mesmo frontend do painel. Entrou em `main` pelo PR #5 (`1a45538`). Não há registro de publicação.
 - **Alterações:** Páginas de início, modelos, pacotes e suporte. Atendimento pelo WhatsApp `11 94205-3188`. Login da equipe em `/acesso-interno`. Painel em `/painel` e cadastro de pacotes em `/painel/pacotes`.
 - **Impactos:** Quem abria o painel em `/` passa a usar `/painel`. O endereço `/pacotes` deixa de ser o cadastro interno e passa a ser a tabela pública. Não há reserva nem pagamento no site.
 - **Validações:** `npm run typecheck` passou no encerramento. As rotas públicas e a tela de login foram abertas no browser local. Nenhuma senha foi enviada.
@@ -50,7 +50,7 @@
 
 ## 2026-11-07 — Cartão do contrato
 
-- **Resumo:** A tela de contrato e a página pública passam a mostrar o comprovante com o nome Veltroni Locações. O PR #1 depois levou esse layout para `main` (`34a6269`). A frase de perda total descrita abaixo foi alterada depois, só na branch `ajustes_gerais`.
+- **Resumo:** A tela de contrato e a página pública passam a mostrar o comprovante com o nome Eletrorent Locações. O PR #1 depois levou esse layout para `main` (`34a6269`). A frase de perda total descrita abaixo foi alterada depois, só na branch `ajustes_gerais`.
 - **Alterações:** Cartão do contrato, texto congelado correspondente, valor pago no cadastro da moto, item Nova Locação no menu, linha Disponíveis na frota e aviso de assinatura digital na página pública. O botão Imprimir saiu da página pública.
 - **Impactos:** Link já emitido com o texto antigo precisa ser gerado de novo antes da assinatura. Motos existentes ficam com valor pago 0 até alguém preencher o campo. A frase de perda total do contrato continua `R$ 22.000,00`.
 - **Validações:** `npm run typecheck` passou no encerramento. Migração aplicada no Postgres local. Página pública conferida no browser. Painel logado não conferido.

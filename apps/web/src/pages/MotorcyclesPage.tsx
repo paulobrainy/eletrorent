@@ -1,4 +1,4 @@
-import { motorcycleStatusLabel, type MotorcycleStatus } from "@veltroni/shared";
+import { motorcycleStatusLabel, type MotorcycleStatus } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";

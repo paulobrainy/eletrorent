@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { contractNumber } from "@veltroni/shared";
+import { contractNumber } from "@eletrorent/shared";
 import { whatsappConfigured } from "../env";
 import { requireAuth } from "../lib/auth";
 import { dateToIso } from "../lib/http";

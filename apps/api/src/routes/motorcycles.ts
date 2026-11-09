@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { motorcycleSchema } from "@veltroni/shared";
+import { motorcycleSchema } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, emptyToNull } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";

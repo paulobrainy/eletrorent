@@ -1,14 +1,18 @@
 # Documentação do projeto
 
-Esta pasta mantém o contexto técnico e o histórico do projeto para permitir continuidade entre chats.
+## Finalidade
+Descrever a documentação mantida neste diretório.
 
-## Arquivos
+## Índice
+- `arquitetura.md`:
+- `backlog.md`:
+- `decisoes.md`:
+- `historico-sessoes.md`:
+- `sprints.md`:
+- `releases/`:
+- `PRODUCAO.md`: procedimento para publicar o site em um VPS, com o domínio na HostGator.
 
-- `arquitetura.md`: arquitetura e comportamento efetivamente implementados.
-- `backlog.md`: tarefas, critérios de aceite e débitos técnicos.
-- `decisoes.md`: decisões arquiteturais e seus motivos.
-- `sprints.md`: ciclos de trabalho e entregáveis.
-- `historico-sessoes.md`: registro cronológico do trabalho realizado.
-- `releases/`: notas de alterações relevantes.
-
-Registre fatos verificáveis. Diferencie implementação concluída de PR aprovado, merge e publicação. Não copie para cá informações de outros projetos.
+## Convenções
+- Registrar somente informações confirmadas.
+- Diferenciar estado atual de registros históricos.
+- Não registrar como concluído algo que ainda não foi validado.

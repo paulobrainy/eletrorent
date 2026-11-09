@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { storeProfileSchema } from "@veltroni/shared";
+import { storeProfileSchema } from "@eletrorent/shared";
 import { whatsappConfigured } from "../env";
 import { requireAdmin, requireAuth } from "../lib/auth";
 import { asyncHandler, validate } from "../lib/middleware";

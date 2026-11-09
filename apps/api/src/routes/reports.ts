@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { contractNumber, contractTotalCents, rentalDays } from "@veltroni/shared";
+import { contractNumber, contractTotalCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler } from "../lib/middleware";

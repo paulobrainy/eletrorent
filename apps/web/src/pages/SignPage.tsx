@@ -1,4 +1,4 @@
-import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@veltroni/shared";
+import { contractEquipmentName, contractSheetMatchesSnapshot, formatCpf, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";

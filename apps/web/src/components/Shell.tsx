@@ -1,7 +1,7 @@
 import { BarChart3, Bike, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { roleLabel } from "@veltroni/shared";
+import { roleLabel } from "@eletrorent/shared";
 import { useAuth } from "../lib/auth";
 import { BrandLockup } from "./BrandLockup";
 

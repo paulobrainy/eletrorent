@@ -1,4 +1,4 @@
-import type { Role } from "@veltroni/shared";
+import type { Role } from "@eletrorent/shared";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
 

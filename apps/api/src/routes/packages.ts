@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { rentalPackageSchema } from "@veltroni/shared";
+import { rentalPackageSchema } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";

@@ -1,4 +1,4 @@
-import { extraHourChargeCents, formatBRL, formatDateAtTime, formatDateBR, isValidPhone, toWhatsappNumber, type ContractStatus } from "@veltroni/shared";
+import { extraHourChargeCents, formatBRL, formatDateAtTime, formatDateBR, isValidPhone, toWhatsappNumber, type ContractStatus } from "@eletrorent/shared";
 import { MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";

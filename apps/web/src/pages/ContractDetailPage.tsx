@@ -15,7 +15,7 @@ import {
   type ContractSheetData,
   type ContractStatus,
   type MessageStatus,
-} from "@veltroni/shared";
+} from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";

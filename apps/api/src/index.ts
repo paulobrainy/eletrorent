@@ -4,7 +4,7 @@ import { expireUnsignedContracts } from "./services/contracts";
 
 const app = createApp();
 
-app.listen(env.PORT, () => {
+app.listen(env.PORT, "0.0.0.0", () => {
   console.log(`EletroRent API em http://localhost:${env.PORT}`);
   setInterval(() => {
     void expireUnsignedContracts().catch((error) => {

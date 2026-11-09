@@ -1,18 +1,19 @@
 # Planejamento
 
-Nenhum prazo ou prioridade foi atribuído pelo repositório. A branch de trabalho é `ajustes_diversos`, sem commit, a partir de `main` (`77009de`).
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`, sem commit, a partir de `main` (`305455f`).
 
 ## Ciclo atual
 
 - **Período:** 2026-11-09.
-- **Objetivo:** Trocar a marca visível para EletroRent e ajustar a tabela pública de pacotes e o rodapé de pacotes e suporte.
-- **Itens planejados:** TASK-044 e TASK-045 de `docs/backlog.md`.
-- **Entregáveis:** nome `EletroRent` no site, no painel e no contrato novo; tabela de `/pacotes` com Valor Hora e Valor Total; rodapé de pacotes e suporte na escala de modelos.
-- **Critérios de aceite:** os descritos em TASK-044 e TASK-045. `npm run typecheck` passou no encerramento. O browser não foi aberto nesta sessão. Não há aceite formal.
-- **Status:** implementado na árvore de trabalho. Não commitado, não mergeado, não publicado.
+- **Objetivo:** Deixar registrado o caminho para publicar o site no domínio comprado na HostGator.
+- **Itens planejados:** TASK-046 de `docs/backlog.md`.
+- **Entregáveis:** `docs/PRODUCAO.md`.
+- **Critérios de aceite:** o procedimento usa os scripts e as variáveis que estão no código, distingue o domínio já comprado do servidor que ainda falta, e usa o Supabase como PostgreSQL de produção. O site não entra no ar nesta tarefa.
+- **Status:** procedimento escrito na branch, com o banco apontado para o Session pooler do Supabase. Não commitado. Nenhum servidor, projeto Supabase, DNS ou navegador público foi usado.
 
 ## Ciclos anteriores
 
+- **2026-11-09 — Marca EletroRent e tabela de pacotes.** TASK-044 e TASK-045. O PR #7 foi mergeado em `main` (`305455f`).
 - **2026-11-08 — Layout do site público.** TASK-043. O PR #6 foi mergeado em `main` (`77009de`).
 - **2026-11-08 — Site institucional.** TASK-042. O PR #5 foi mergeado em `main` (`1a45538`).
 

@@ -11,7 +11,7 @@ import {
   signatureTimeoutReason,
   type ContractInput,
   type SignatureInput,
-} from "@veltroni/shared";
+} from "@eletrorent/shared";
 import { env, signingUrl } from "../env";
 import { AppError, dateToIso, emptyToNull, parseDate } from "../lib/http";
 import { prisma } from "../lib/prisma";

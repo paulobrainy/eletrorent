@@ -1,6 +1,6 @@
 {
-  "name": "VELTRONI",
-  "short_name": "VELTRONI",
+  "name": "EletroRent",
+  "short_name": "EletroRent",
   "description": "Sua locação. Sob controle.",
   "start_url": "/",
   "display": "standalone",

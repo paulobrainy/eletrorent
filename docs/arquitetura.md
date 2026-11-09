@@ -4,7 +4,7 @@ A branch de trabalho é `ajustes_diversos`, sem commit, a partir de `main` (`770
 
 ## Acréscimos de 2026-11-09 — marca e tabela pública de pacotes
 
-Na branch `ajustes_diversos`, sem commit. O nome exibido passou de VELTRONI/Veltroni para `EletroRent`, com essa capitalização. Pacotes npm `@veltroni/*`, cookie `veltroni_session`, usuário do Postgres e o campo `service` de `GET /api/health` não mudaram.
+Na branch `ajustes_diversos`, sem commit. O nome exibido passou de ELETRORENT/Eletrorent para `EletroRent`, com essa capitalização. Pacotes npm `@eletrorent/*`, cookie `eletrorent_session`, usuário do Postgres e o campo `service` de `GET /api/health` não mudaram.
 
 - Site, `index.html`, login, painel (`BrandLockup`, título e eyebrow) e mensagens `wa.me` usam `EletroRent`. `CONTRACT_COMPANY_NAME` em `packages/shared/src/contractSheet.ts` é `EletroRent Locações`. O perfil da loja criado pela primeira vez grava `tradeName` `EletroRent`; o fallback da emissão em `contracts.ts` é o mesmo texto. Um perfil já gravado não é reescrito.
 - A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) tem as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 90,00` / `R$ 90,00`; 3 horas `R$ 80,00` / `R$ 240,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 41,67` / `R$ 1.000,00`; 2 diárias `R$ 37,50` / `R$ 1.800,00`; 3 diárias+ `R$ 33,33` / `R$ 2.400,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
@@ -46,7 +46,7 @@ Este bloco entrou em `main` pelo PR #3 (`93afc80`):
 
 ## Acréscimos de 2026-11-08 — ajustes gerais 3
 
-Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou no encerramento. `npx prisma migrate status`, a partir de `apps/api`, informou 8 migrações e o schema em dia no Postgres local `veltroni` em `127.0.0.1:5433`. As migrações novas são `20261108175000_package_extra_hour` e `20261108180000_contract_charges`. O browser logado não foi aberto neste encerramento.
+Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou no encerramento. `npx prisma migrate status`, a partir de `apps/api`, informou 8 migrações e o schema em dia no Postgres local `eletrorent` em `127.0.0.1:5433`. As migrações novas são `20261108175000_package_extra_hour` e `20261108180000_contract_charges`. O browser logado não foi aberto neste encerramento.
 
 - O painel (`DashboardPage.tsx`, `GET /api/dashboard`) deixa os quatro cartões de valor e de contratos. A faixa conta motos disponíveis, reservadas, locadas, em manutenção e inativas, e contratos aguardando assinatura. A lista "Motos em operação" traz `DRAFT`, `AWAITING_SIGNATURE` e `ACTIVE`, com saída, devolução, pacote, placa e atalho `wa.me` quando o telefone tem 10 ou 11 dígitos. O atraso aparece só na locação `ACTIVE` já vencida na data e hora locais. O valor usa `extraHourChargeCents`. Sem hora adicional no pacote, o texto é "Hora adicional não informada". O botão Devolver existe só em `ACTIVE` e abre `/contratos/:id`. O faturamento continua em `/dashboards`.
 - `RentalPackage.extraHourCents` é inteiro opcional. Pacote já gravado permanece nulo até ser editado. Criar ou alterar exige inteiro positivo, no máximo `100_000_00`. A lista de pacotes ordena pelo menor `priceCents` e, no empate, pelo nome. O cadastro sai do quadro fixo: o botão "Cadastrar Pacote" abre o formulário. O campo "Valor Hora Adicional (R$)" fica nos dois tipos.
@@ -59,7 +59,7 @@ Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou
 
 ## Visão geral
 
-O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas e, desde o PR #5, também o site público da loja. O cliente não tem login. No site, ele fala com a loja pelo WhatsApp. No contrato, recebe um link `/assinatura/:token`, lê o texto congelado e assina no navegador.
+O ELETRORENT é o painel da equipe de uma loja de locação de motocicletas elétricas e, desde o PR #5, também o site público da loja. O cliente não tem login. No site, ele fala com a loja pelo WhatsApp. No contrato, recebe um link `/assinatura/:token`, lê o texto congelado e assina no navegador.
 
 O sistema é um monorepo npm. O frontend chama a API no mesmo domínio, com cookie de sessão. A API grava tudo no PostgreSQL via Prisma. O único serviço externo implementado é a WhatsApp Cloud API da Meta, e ele fica desligado enquanto as credenciais de ambiente estiverem vazias.
 
@@ -105,7 +105,7 @@ Não há Redux, Zustand, React Query, fila, cache externo nem ORM além do Prism
 package.json              workspaces apps/* e packages/*, scripts de dev, build e banco
 docker-compose.yml        Postgres 16 local na porta 5432
 scripts/dev-db.mjs        Postgres embutido na porta 5433
-README.md                 como subir em desenvolvimento; o link para docs/PRODUCAO.md não tem arquivo correspondente
+README.md                 como subir em desenvolvimento; a publicação está em docs/PRODUCAO.md
 brand/                    SVG oficiais e site.webmanifest
 apps/web/                 SPA
 apps/api/                 API Express e Prisma
@@ -143,7 +143,7 @@ Compartilhado (`packages/shared/src`): `documents.ts`, `phone.ts`, `money.ts`, `
 
 O frontend não contém regra de transição de status. Ele envia o pedido e mostra o que a API devolve. A regra de reserva, emissão, assinatura, devolução e cancelamento está em `apps/api/src/services/contracts.ts`.
 
-Validação de formato existe dos dois lados. As páginas importam os esquemas de `@veltroni/shared` antes do `POST`. A API repete o mesmo esquema no middleware `validate` de `apps/api/src/lib/middleware.ts`. CPF, CNPJ, telefone e dias de locação não são reimplementados na API.
+Validação de formato existe dos dois lados. As páginas importam os esquemas de `@eletrorent/shared` antes do `POST`. A API repete o mesmo esquema no middleware `validate` de `apps/api/src/lib/middleware.ts`. CPF, CNPJ, telefone e dias de locação não são reimplementados na API.
 
 `present.ts` monta o JSON. O contrato interno inclui cliente, moto, hash, link, mensagens e, se houver assinatura, nome, CPF, PNG, data, hash e IP. O JSON público (`presentPublicContract`) não inclui IP, user-agent, observação interna nem histórico de WhatsApp. O user-agent fica só na tabela `Signature`.
 
@@ -177,7 +177,7 @@ Contrato `COMPLETED` ou `CANCELLED` não tem emissão, reenvio, devolução nem 
 
 Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Na branch `ajustes_gerais_3`, o valor proporcional da hora adicional fica no painel e no popup de devolução, não nesse aviso.
 
-O detalhe e a página pública desenham o contrato em `ContractSheet`, com largura máxima de 600px. O nome exibido no cabeçalho é a constante `Veltroni Locações`. O texto congelado na emissão é o de `contractSheetPlainText`, não mais o bloco antigo de sete cláusulas.
+O detalhe e a página pública desenham o contrato em `ContractSheet`, com largura máxima de 600px. O nome exibido no cabeçalho é a constante `Eletrorent Locações`. O texto congelado na emissão é o de `contractSheetPlainText`, não mais o bloco antigo de sete cláusulas.
 
 ### Assinatura desenhada
 
@@ -298,7 +298,7 @@ StoreProfile                  registro único
 
 `AuditLog`: funcionário opcional, `action`, `entity`, `entityId`, `metadata` JSON, `createdAt`. Não há rota de leitura.
 
-`StoreProfile`: razão social, nome fantasia, CNPJ, endereço, cidade, telefone. `getStoreProfile` cria o registro com nome fantasia `VELTRONI` se ele não existir.
+`StoreProfile`: razão social, nome fantasia, CNPJ, endereço, cidade, telefone. `getStoreProfile` cria o registro com nome fantasia `ELETRORENT` se ele não existir.
 
 Status de moto: `AVAILABLE`, `RESERVED`, `RENTED`, `MAINTENANCE`, `INACTIVE`. O esquema de escrita só aceita os três que a equipe escolhe: disponível, manutenção e inativa. Com a moto `RESERVED` ou `RENTED`, `PATCH` responde 409 `IN_USE` se o corpo trouxer `status`.
 
@@ -310,7 +310,7 @@ Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts
 
 Número exibido: `VL-` + inteiro com cinco dígitos (`contractNumber`).
 
-O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Veltroni Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total usa `formatBRL(assetValueCents)` da moto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
+O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Eletrorent Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total usa `formatBRL(assetValueCents)` da moto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
 
 Hash: SHA-256 hex do texto UTF-8. Na assinatura o hash é recalculado e comparado ao valor gravado.
 
@@ -318,7 +318,7 @@ Token do link: `crypto.randomBytes(32)` em base64url. Validade: agora mais `TOKE
 
 ## Autenticação e segurança
 
-`requireAuth` lê o cookie `veltroni_session`, verifica o JWT com `JWT_SECRET` e recarrega o funcionário. Token ausente, inválido, sem `sub`, ou funcionário inexistente/inativo: 401. `requireAdmin`: 403 "Apenas um administrador pode fazer isso."
+`requireAuth` lê o cookie `eletrorent_session`, verifica o JWT com `JWT_SECRET` e recarrega o funcionário. Token ausente, inválido, sem `sub`, ou funcionário inexistente/inativo: 401. `requireAdmin`: 403 "Apenas um administrador pode fazer isso."
 
 O JWT leva `sub` = id, e também papel, nome e e-mail. A autorização usa o papel vindo do banco nessa requisição, não o papel antigo do token. Expiração do token: `12h`. Cookie: `httpOnly`, `sameSite: lax`, `path: /`, `maxAge` de 12 horas, `secure` igual a `COOKIE_SECURE`.
 
@@ -349,9 +349,9 @@ Scripts da raiz (`package.json`):
 - `npm run db:deploy` — `prisma migrate deploy`.
 - `npm run create-admin -- --name --email --password` — cria `ADMIN` se o e-mail não existir.
 
-`scripts/dev-db.mjs` usa o diretório `.data/postgres`, usuário e senha `veltroni`, porta 5433, `persistent: true`, `initdbFlags` `--encoding=UTF8` e `--locale=C`. Inicializa só se não houver `PG_VERSION`. O processo fica aberto de propósito. `.data/` está no `.gitignore`.
+`scripts/dev-db.mjs` usa o diretório `.data/postgres`, usuário e senha `eletrorent`, porta 5433, `persistent: true`, `initdbFlags` `--encoding=UTF8` e `--locale=C`. Inicializa só se não houver `PG_VERSION`. O processo fica aberto de propósito. `.data/` está no `.gitignore`.
 
-Compose: banco `veltroni`, usuário e senha `veltroni`, porta `5432:5432`, volume `veltroni_pg`. O comentário de `docker-compose.yml` pede troca de usuário e senha antes de qualquer uso fora da máquina.
+Compose: banco `eletrorent`, usuário e senha `eletrorent`, porta `5432:5432`, volume `eletrorent_pg`. O comentário de `docker-compose.yml` pede troca de usuário e senha antes de qualquer uso fora da máquina.
 
 Variáveis em `apps/api/.env.example`:
 
@@ -370,7 +370,7 @@ Variáveis em `apps/api/.env.example`:
 
 `env.ts` carrega `apps/api/.env` a partir de `src` ou, no bundle, de `dist`. Valor inválido encerra o processo antes de escutar a porta. O `.env` real não foi lido nesta sessão.
 
-O `README.md` aponta o deploy para `docs/PRODUCAO.md`. Esse arquivo não está no disco nem em `git ls-files`. Os comandos que existem para publicação são `npm run build`, `npm run db:deploy`, `create-admin` e `npm start`. A imagem da assinatura fica na tabela `Signature`. Não há script de backup no repositório.
+O `README.md` aponta o deploy para `docs/PRODUCAO.md`. Na branch `publicar_app`, esse arquivo descreve o procedimento e o site segue sem publicação. Os comandos que existem para publicação são `npm run build`, `npm run db:deploy`, `create-admin` e `npm start`. A imagem da assinatura fica na tabela `Signature`. Não há script de backup no repositório.
 
 Marca: `brand/*.svg` e `brand/site.webmanifest`. O Vite usa `publicDir` apontando para `brand/`. `index.html` referencia `/favicon.svg`, `/app-icon.svg` e `/site.webmanifest`. Cores do Tailwind em `apps/web/tailwind.config.js`: `ink #101B24`, `limebrand #B1F36B`, `forest #172719`, `mist #C6D0D8`, `canvas #F3F6F8`. Impressão em `index.css` esconde `.no-print`, `header` e `aside`. `SignPage.tsx` não tem mais o botão Imprimir. Na página pública, se houver assinatura, o aviso "Contrato Assinado" fica acima do cartão e a frase "Assinado digitalmente em" fica abaixo do bloco "Assinatura registrada". No detalhe interno, essa frase continua no fim do `ContractSheet`.
 

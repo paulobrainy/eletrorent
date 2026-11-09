@@ -1,4 +1,4 @@
-import { employeeSchema, employeeUpdateSchema, roleLabel, type Role } from "@veltroni/shared";
+import { employeeSchema, employeeUpdateSchema, roleLabel, type Role } from "@eletrorent/shared";
 import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";

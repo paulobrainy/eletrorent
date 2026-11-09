@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { customerSchema, onlyDigits } from "@veltroni/shared";
+import { customerSchema, onlyDigits } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, emptyToNull, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";

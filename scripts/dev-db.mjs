@@ -9,8 +9,8 @@ const port = 5433;
 
 const pg = new EmbeddedPostgres({
   databaseDir,
-  user: "veltroni",
-  password: "veltroni",
+  user: "eletrorent",
+  password: "eletrorent",
   port,
   persistent: true,
   autoRehydrateSymlinks: true,
@@ -24,11 +24,11 @@ if (!fs.existsSync(path.join(databaseDir, "PG_VERSION"))) {
 await pg.start();
 
 try {
-  await pg.createDatabase("veltroni");
+  await pg.createDatabase("eletrorent");
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   if (!/already exists/i.test(message)) throw error;
 }
 
-console.log(`PostgreSQL local em postgresql://veltroni:veltroni@127.0.0.1:${port}/veltroni`);
+console.log(`PostgreSQL local em postgresql://eletrorent:eletrorent@127.0.0.1:${port}/eletrorent`);
 await new Promise(() => {});

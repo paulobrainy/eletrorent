@@ -1,4 +1,4 @@
-import { storeProfileSchema, onlyDigits, type StoreProfileInput } from "@veltroni/shared";
+import { storeProfileSchema, onlyDigits, type StoreProfileInput } from "@eletrorent/shared";
 import { prisma } from "../lib/prisma";
 
 export async function getStoreProfile() {

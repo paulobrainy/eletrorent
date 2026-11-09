@@ -1,4 +1,4 @@
-import { toWhatsappNumber } from "@veltroni/shared";
+import { toWhatsappNumber } from "@eletrorent/shared";
 import { env, whatsappConfigured } from "../env";
 
 export type SendResult =

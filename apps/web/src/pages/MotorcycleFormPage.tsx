@@ -1,4 +1,4 @@
-import { centsToInput, motorcycleSchema, motorcycleStatusLabel, reaisToCents } from "@veltroni/shared";
+import { centsToInput, motorcycleSchema, motorcycleStatusLabel, reaisToCents } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";

@@ -1,5 +1,5 @@
 import type { Motorcycle, StoreProfile } from "@prisma/client";
-import { contractEquipmentName, contractSheetPlainText, contractTotalCents, formatDateAtTime, rentalDays, rentalPackageLabel } from "@veltroni/shared";
+import { contractEquipmentName, contractSheetPlainText, contractTotalCents, formatDateAtTime, rentalDays, rentalPackageLabel } from "@eletrorent/shared";
 
 export function renderContractText(input: {
   number: number;
