@@ -2,11 +2,11 @@
 
 ## 2026-11-09 — Site, assinatura e devolução
 
-- **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. O commit `8175ac2` está em `main`. Não houve PR.
+- **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. O código está em `8175ac2`. `96daff4` registrou a publicação anterior. Não houve PR.
 - **Alterações:** Espera de até 5 segundos nas fotos públicas. WhatsApp `11 4863-5501`. Placeholder de CPF `123.456.789.00`. Aviso de reserva criada. Cards Valor previsto, Adicional e Valor total. Despesa adicional com desconto. Devolução com Sim e Cancelar.
-- **Impactos:** O cadastro interno de pacotes não muda. A migração `20261109170000_contract_discount` foi aplicada no Postgres local e no schema `work` do Supabase. O Railway concluiu o deploy `f001e50a-6135-4b63-aca1-7dcf82f8f48b`.
-- **Validações:** `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes itens.
-- **Riscos e observações:** A migração já está no schema `work`. Cancelar não encerra a locação. O browser não conferiu estes itens.
+- **Impactos:** O cadastro interno de pacotes não muda. A migração `20261109170000_contract_discount` foi aplicada no Postgres local e no schema `work` do Supabase. O deploy publicado é `418eef0f-f6ed-4b43-b380-1d4b6cdba332`, com sucesso.
+- **Validações:** `npm run typecheck` passou no encerramento anterior, nos três pacotes. Neste encerramento, `GET /api/health` respondeu `ok: true` e `service` `eletrorent`. O usuário confirmou que a espera das fotos está funcionando.
+- **Riscos e observações:** A migração já está no schema `work`. Cancelar não encerra a locação. A tabela, o WhatsApp, o CPF, os cards e os botões da devolução continuam sem confirmação.
 
 ## 2026-11-09 — Identificadores e navegação do painel
 

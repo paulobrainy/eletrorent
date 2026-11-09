@@ -1,6 +1,6 @@
 # Arquitetura
 
-A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `8175ac2`. Esse commit inclui a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`), a navegação do painel que reaproveita a última consulta (`f26ddc6`) e os ajustes de site, assinatura e devolução. Presença no código não significa aceite formal.
+A branch de trabalho é `publicar_app`. O registro anterior da publicação é `96daff4`, já em `main`. O comportamento de site, assinatura e devolução está em `8175ac2`. Antes dele estão a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`) e a navegação do painel que reaproveita a última consulta (`f26ddc6`). `96daff4` só registra essa publicação. Presença no código não significa aceite formal.
 
 ## Acréscimos de 2026-11-09 — site, assinatura e devolução
 

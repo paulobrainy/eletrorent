@@ -1,6 +1,6 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`. `main` e `origin/main` estão em `8175ac2`.
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar_app`. O registro anterior da publicação é `96daff4`, já em `main`.
 
 ## Ciclo atual
 
@@ -8,8 +8,8 @@ Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `publicar
 - **Objetivo:** Ajustar o site público, a assinatura e a devolução do contrato e publicar este ciclo.
 - **Itens planejados:** TASK-047 de `docs/backlog.md`.
 - **Entregáveis:** espera das fotos do site, WhatsApp `11 4863-5501`, placeholder de CPF, cards de valor, despesa adicional, desconto e o texto da reserva criada.
-- **Critérios de aceite:** os descritos em TASK-047. `npm run typecheck` passou no encerramento, nos três pacotes. O browser não foi aberto para estes ajustes.
-- **Status:** commit `8175ac2` enviado direto para `main`. Não houve PR. A migração `20261109170000_contract_discount` foi aplicada no Supabase, banco `eletrorent`, schema `work`. O Railway concluiu o deploy `f001e50a-6135-4b63-aca1-7dcf82f8f48b`. `GET /api/health` respondeu `ok: true`.
+- **Critérios de aceite:** os descritos em TASK-047. `npm run typecheck` passou no encerramento, nos três pacotes. O usuário confirmou que a espera das fotos está funcionando. A tabela, o WhatsApp, o CPF, os cards e os botões da devolução continuam sem essa confirmação.
+- **Status:** os commits `8175ac2` e `96daff4` estão em `main`. Não houve PR. A migração `20261109170000_contract_discount` foi aplicada no Supabase, banco `eletrorent`, schema `work`. O deploy publicado é `418eef0f-f6ed-4b43-b380-1d4b6cdba332`, com sucesso. `GET /api/health` respondeu `ok: true` e `service` `eletrorent`. Não há aceite formal.
 
 ## Ciclos anteriores
 

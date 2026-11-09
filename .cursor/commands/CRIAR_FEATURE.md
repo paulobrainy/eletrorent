@@ -1,15 +1,23 @@
 # CRIAR_FEATURE
 
-Objetivo: receber a tarefa uma única vez, criar uma branch e implementá-la.
+## Objetivo
+Planejar e implementar a tarefa solicitada em uma branch própria.
 
-1. Se `INICIAR_CHAT` não foi executado neste chat, leia a documentação e confira o Git antes de modificar qualquer arquivo.
-2. Extraia objetivo e critérios de aceite da solicitação. Não peça repetição de informações já fornecidas; resolva escolhas rotineiras com base no código e nas convenções existentes.
-3. Confira remoto e `git status --short --branch`; faça `git fetch` do remoto padrão quando disponível. Preserve alterações locais. Se não for possível trocar de branch com segurança, pare e explique. Nunca use `reset --hard`, `clean` ou descarte alterações do usuário.
-4. Identifique a branch padrão real do repositório. Crie uma branch `feature/`, `fix/`, `refactor/` ou `docs/` a partir da branch padrão atualizada. Não desenvolva diretamente nela.
-5. Registre a tarefa e critérios verificáveis em `docs/backlog.md`. Se `docs/sprints.md` existir, registre objetivo e entregáveis sem antecipar status de PR ou merge.
-6. Implemente a tarefa completa. Siga a arquitetura e os padrões existentes; evite refatorações não solicitadas. Execute testes, verificações e scripts relevantes. Separe falhas preexistentes de falhas introduzidas.
-7. Informe branch, resultado, validações, bloqueios e um roteiro curto de teste manual. Não faça commit, push, PR ou merge.
+## Procedimento
+1. Confirme que o contexto foi carregado. Se necessário, execute a leitura prevista em `INICIAR_CHAT`.
+2. Entenda o objetivo e os critérios de aceite. Consulte o código antes de escolher a solução.
+3. Verifique o estado do Git e preserve alterações locais.
+4. Identifique a branch padrão real do repositório e atualize as referências remotas quando possível.
+5. Crie uma branch apropriada a partir da branch padrão atualizada. Não desenvolva diretamente na branch padrão.
+6. Registre a tarefa no backlog, se esse documento estiver sendo utilizado.
+7. Implemente somente o escopo solicitado, respeitando arquitetura, padrões e instruções existentes.
+8. Execute testes e verificações relevantes. Registre resultados reais e diferencie falhas preexistentes de falhas introduzidas.
 
-## Formato da resposta
+## Restrições
+- Não descarte alterações do usuário.
+- Não use comandos destrutivos do Git para forçar uma troca de branch.
+- Não faça commit, push, PR ou merge nesta etapa.
+- Não implemente melhorias fora do escopo sem autorização.
 
-Seja objetivo, preferencialmente em até 4 linhas. Mantenha detalhes técnicos nos arquivos e no Git; apresente a lista completa de arquivos ou o diff somente se solicitado.
+## Resposta
+Informe branch criada, resumo da implementação, validações executadas, resultado e eventuais bloqueios.

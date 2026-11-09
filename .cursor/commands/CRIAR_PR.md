@@ -1,16 +1,21 @@
 # CRIAR_PR
 
-Objetivo: criar um único PR contendo o código e a documentação durável da tarefa.
+## Objetivo
+Preparar e criar um Pull Request para a tarefa atual.
 
-1. Confira se está em uma branch de tarefa, diferente da branch padrão. Verifique `git status`, remoto, branch padrão, diff e documentação. Não inclua arquivos alheios ou segredos.
-2. Revise documentos duráveis para remover estados transitórios apresentados como atuais. Preserve registros históricos datados. Confirme que backlog, arquitetura, histórico, sprint e nota de release estão coerentes com o que foi realmente implementado.
-3. Execute as verificações relevantes após as últimas alterações. Informe falhas e diferencie testes automatizados de validações manuais.
-4. Consulte se já existe PR para a branch atual, evitando duplicidade. Se não existir, faça commit apenas do escopo da tarefa, envie a branch ao remoto e crie PR para a branch padrão real do repositório.
-5. Se a ferramenta de criação de PR falhar por autenticação, não repita operações já concluídas. Preserve o commit/push e informe como retomar somente a criação do PR.
-6. Apresente link do PR, commit e checks. O usuário revisa e realiza o merge.
+## Procedimento
+1. Confirme que está na branch da tarefa e identifique a branch padrão real do repositório.
+2. Revise estado do Git, diff, arquivos incluídos e documentação.
+3. Remova do escopo arquivos não relacionados e verifique se não há segredos ou dados sensíveis.
+4. Execute as verificações relevantes e registre os resultados reais.
+5. Verifique se já existe um PR para a branch, evitando duplicidade.
+6. Se não existir, crie o commit com somente as alterações da tarefa, envie a branch ao remoto e abra o PR contra a branch padrão.
+7. Confirme o resultado no provedor Git e apresente o endereço do PR.
 
-Não faça merge nem atualize a documentação depois do PR nesta etapa.
+## Restrições
+- Não faça merge.
+- Não declare PR criado sem confirmação do provedor.
+- Se alguma etapa falhar, informe o que foi concluído e retome sem duplicar operações.
 
-## Formato da resposta
-
-Seja objetivo, preferencialmente em até 4 linhas. Informe PR, validação essencial, bloqueios e próxima ação.
+## Resposta
+Informe link do PR, branch de origem, branch de destino, commit e validações.
