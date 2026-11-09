@@ -17,8 +17,8 @@ export function SiteModelsPage() {
   return (
     <>
       <SiteSeo
-        title="X13 Bolin 1000W | Veltroni em Praia Grande"
-        description="Conheça a X13 Bolin 1000W, moto elétrica da Veltroni para passeios em Praia Grande. Autonomia estimada de 45 a 50 km por carga."
+        title="X13 Bolin 1000W | EletroRent em Praia Grande"
+        description="Conheça a X13 Bolin 1000W, moto elétrica da EletroRent para passeios em Praia Grande. Autonomia estimada de 45 a 50 km por carga."
       />
       <section className="relative overflow-hidden bg-[#061826] lg:h-[calc(362*var(--u))] lg:bg-[radial-gradient(120%_90%_at_80%_20%,#082033_0%,#061826_55%,#04131e_100%)]">
         <div className="site-models__photo relative lg:absolute lg:left-0 lg:top-[calc(55*var(--u))] lg:h-[calc(307*var(--u))]">

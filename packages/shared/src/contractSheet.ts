@@ -1,7 +1,7 @@
 import { onlyDigits } from "./documents";
 import { formatBRL } from "./money";
 
-export const CONTRACT_COMPANY_NAME = "Veltroni Locações";
+export const CONTRACT_COMPANY_NAME = "EletroRent Locações";
 
 export type TextRun = { text: string; strong?: boolean };
 

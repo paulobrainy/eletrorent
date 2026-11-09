@@ -21,8 +21,8 @@ export function SiteHomePage() {
   return (
     <>
       <SiteSeo
-        title="Veltroni | Locação de motos elétricas em Praia Grande"
-        description="Alugue uma moto elétrica para passear pela orla de Praia Grande. Conheça a X13 Bolin e fale com a equipe da Veltroni pelo WhatsApp."
+        title="EletroRent | Locação de motos elétricas em Praia Grande"
+        description="Alugue uma moto elétrica para passear pela orla de Praia Grande. Conheça a X13 Bolin e fale com a equipe da EletroRent pelo WhatsApp."
       />
       <section className="relative overflow-hidden bg-[#020f17] lg:h-[calc(530*var(--u))] lg:bg-[linear-gradient(180deg,#0e2128_70%,#0a1a21_100%)]">
         <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/8] lg:absolute lg:inset-x-0 lg:top-0 lg:aspect-auto lg:h-[calc(392*var(--u))] lg:bg-[#04161d]">
@@ -92,7 +92,7 @@ export function SiteHomePage() {
           </WhatsappButton>
         </div>
 
-        <div className="relative grid gap-4 px-5 pb-8 sm:px-8 lg:absolute lg:left-[calc(20*var(--u))] lg:right-[calc(15*var(--u))] lg:top-[calc(396*var(--u))] lg:flex lg:h-[calc(122*var(--u))] lg:gap-[calc(15*var(--u))] lg:p-0" aria-label="Conheça a Veltroni" role="region">
+        <div className="relative grid gap-4 px-5 pb-8 sm:px-8 lg:absolute lg:left-[calc(20*var(--u))] lg:right-[calc(15*var(--u))] lg:top-[calc(396*var(--u))] lg:flex lg:h-[calc(122*var(--u))] lg:gap-[calc(15*var(--u))] lg:p-0" aria-label="Conheça a EletroRent" role="region">
           <Link to="/modelos" className={`${cardBase} min-h-[9.375rem] pr-[44%] lg:flex-[341_1_0%] lg:pr-0`}>
             <span className="flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(9.5*var(--u))] lg:gap-[calc(13*var(--u))] lg:text-[length:calc(14.4*var(--u))] lg:leading-[calc(22*var(--u))]">
               <ScooterIcon className="h-6 w-6 text-[#AEF24F] lg:-ml-[calc(1*var(--u))] lg:h-[calc(25.8*var(--u))] lg:w-[calc(25.8*var(--u))]" strokeWidth={1.6} />

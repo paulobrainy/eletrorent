@@ -306,7 +306,7 @@ export async function sendContractWhatsapp(id: string, employeeId: string) {
 
   const body = messageBody(
     contract.lesseeName,
-    profile.tradeName || "VELTRONI",
+    profile.tradeName || "EletroRent",
     contract.number,
     signingUrl(contract.publicToken),
     contract.tokenExpiresAt,

@@ -5,7 +5,7 @@ import { expireUnsignedContracts } from "./services/contracts";
 const app = createApp();
 
 app.listen(env.PORT, () => {
-  console.log(`VELTRONI API em http://localhost:${env.PORT}`);
+  console.log(`EletroRent API em http://localhost:${env.PORT}`);
   setInterval(() => {
     void expireUnsignedContracts().catch((error) => {
       console.error("Falha ao encerrar contratos com assinatura vencida.", error);

@@ -2,10 +2,10 @@ export const WHATSAPP_PHONE = "5511942053188";
 export const WHATSAPP_DISPLAY = "11 94205-3188";
 
 export const whatsappMessages = {
-  home: "Olá! Gostaria de saber como funciona a locação das motos elétricas da Veltroni.",
+  home: "Olá! Gostaria de saber como funciona a locação das motos elétricas da EletroRent.",
   models: "Olá! Gostaria de saber mais sobre a locação da X13 Bolin 1000W.",
-  packages: "Olá! Gostaria de consultar os pacotes de locação da Veltroni em Praia Grande.",
-  support: "Olá! Preciso de ajuda com uma dúvida sobre a Veltroni.",
+  packages: "Olá! Gostaria de consultar os pacotes de locação da EletroRent em Praia Grande.",
+  support: "Olá! Preciso de ajuda com uma dúvida sobre a EletroRent.",
 } as const;
 
 export function whatsappHref(message: string) {
@@ -28,18 +28,14 @@ export function messageForPath(pathname: string) {
   return whatsappMessages.home;
 }
 
-/**
- * Valores e períodos informados no briefing.
- * Conferir antes de publicar: 2 diárias (R$ 900,00) e 3 diárias+ (R$ 800,00)
- * estão abaixo de 1 diária (R$ 1.000,00).
- */
 export const rentalPackages = [
-  { name: "Pacote 3 horas", time: "03:00:00", price: "R$ 240,00" },
-  { name: "Pacote 5 horas", time: "05:00:00", price: "R$ 375,00" },
-  { name: "Pacote 10 horas", time: "10:00:00", price: "R$ 700,00" },
-  { name: "Pacote 1 Diária", time: "24:00:00", price: "R$ 1.000,00" },
-  { name: "Pacote 2 Diárias", time: "48:00:00", price: "R$ 900,00" },
-  { name: "Pacote 3 Diárias +", time: ">48h", price: "R$ 800,00" },
+  { name: "1 hora", time: "01:00:00", price: "R$ 90,00", hourPrice: "R$ 90,00" },
+  { name: "3 horas", time: "03:00:00", price: "R$ 240,00", hourPrice: "R$ 80,00" },
+  { name: "5 horas", time: "05:00:00", price: "R$ 375,00", hourPrice: "R$ 75,00" },
+  { name: "10 horas", time: "10:00:00", price: "R$ 700,00", hourPrice: "R$ 70,00" },
+  { name: "1 Diária", time: "24:00:00", price: "R$ 1.000,00", hourPrice: "R$ 41,67" },
+  { name: "2 Diárias", time: "48:00:00", price: "R$ 1.800,00", hourPrice: "R$ 37,50" },
+  { name: "3 Diárias +", time: ">48h", price: "R$ 2.400,00", hourPrice: "R$ 33,33" },
 ] as const;
 
 export const modelSpecs = [

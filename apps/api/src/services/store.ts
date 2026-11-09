@@ -5,7 +5,7 @@ export async function getStoreProfile() {
   return prisma.storeProfile.upsert({
     where: { id: "default" },
     update: {},
-    create: { id: "default", tradeName: "VELTRONI" },
+    create: { id: "default", tradeName: "EletroRent" },
   });
 }
 

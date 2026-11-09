@@ -74,7 +74,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="VELTRONI" title="Painel" description="O que está locado, reservado ou esperando assinatura agora." />
+      <PageHeader eyebrow="EletroRent" title="Painel" description="O que está locado, reservado ou esperando assinatura agora." />
       {!data.profileReady ? (
         <Banner>
           Os dados da loja ainda não foram cadastrados. Sem razão social, CNPJ, endereço e telefone, o contrato não pode ser emitido.{" "}

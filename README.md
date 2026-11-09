@@ -1,4 +1,4 @@
-# VELTRONI
+# EletroRent
 
 Plataforma de gestão de locação de motocicletas elétricas para a equipe da loja. O cliente não entra neste painel: recebe um link para ler e assinar o contrato.
 

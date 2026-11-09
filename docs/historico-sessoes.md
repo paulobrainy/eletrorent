@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-09 — Marca EletroRent e tabela de pacotes
+
+- **Objetivo:** Trocar o nome visível para EletroRent e, na mesma branch, atualizar a tabela pública de pacotes e alinhar o rodapé de pacotes e suporte ao de modelos.
+- **Alterações realizadas:** Branch `ajustes_diversos`, sem commit, a partir de `main` (`77009de`, PR #6). Nome `EletroRent` no site, no `index.html`, no login, no painel, nas mensagens de WhatsApp, em `CONTRACT_COMPANY_NAME` (`EletroRent Locações`), no `tradeName` inicial e no fallback da emissão. A grafia em maiúsculas foi trocada depois, a pedido. A tabela de `/pacotes` ganhou Valor Hora e Valor Total e as sete linhas pedidas. O rodapé de pacotes e suporte passou a usar `--ftr`, a escala de modelos. A seção dessas páginas foi alongada para a linha verde coincidir com a de modelos. O degradê inferior da foto de pacotes foi alongado para não formar uma faixa. TASK-044 e TASK-045. `.cursor/commands/`, `LEIA-ME.md` e `docs/README.md` já estavam modificados antes desta tarefa e não foram alterados por ela.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes depois da renomeação e de novo no encerramento. O browser não foi aberto nesta sessão.
+- **Resultados:** As alterações estão na árvore de trabalho. Não há aceite formal. O cadastro interno de pacotes não mudou. Identificadores técnicos `veltroni` não mudaram.
+- **Pendências:** Commit e PR não foram feitos. Conferir no browser a tabela, a linha verde e o degradê da praia. Loja já configurada mantém o nome fantasia antigo até ser editada. Link de assinatura já emitido guarda o texto anterior.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-08 — Layout do site público
 
 - **Objetivo:** Deixar as quatro páginas públicas como os prints de referência e, em seguida, adaptá-las à largura e à altura da tela, sem zoom nem escala global.
