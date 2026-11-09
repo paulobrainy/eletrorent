@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-08 — Layout do site público
+
+- **Objetivo:** Deixar as quatro páginas públicas como os prints de referência e, em seguida, adaptá-las à largura e à altura da tela, sem zoom nem escala global.
+- **Alterações realizadas:** Branch `ajustar_layout_pagina_web`, sem commit, a partir de `main` (`1a45538`, PR #5). Arquivos em `apps/web/src/site/`: as quatro páginas, `SiteLayout.tsx`, `site.css`, `icons.tsx`, `ui.tsx` e as fotos WebP. Dependência `@fontsource/poppins`. Cabeçalho igual nas quatro páginas, com a altura e a cor da inicial. Fontes e imagens menores. A barra de rolagem interna saiu. Altura dos cards da inicial no desktop. O `zoom` foi trocado pelas unidades `--k` e `--u` no desktop e por `rem` no celular. Depois do primeiro encerramento, a pedido, a inicial perdeu o fundo desfocado do título, a foto foi ampliada e clareada conforme medição no print, e os cards ganharam foto nova de modelos, ícones maiores, textos ajustados e seta maior no botão do suporte. Em seguida, uma cópia espelhada da foto passou a preencher o lado esquerdo em janelas mais largas que 16:9, e a linha vertical da emenda foi removida. TASK-043 em `docs/backlog.md`. Nesta sessão, as alterações em `.cursor/commands/`, `LEIA-ME.md` e `docs/README.md` já estavam na árvore e não são desta tarefa.
+- **Validações executadas:** `npm run typecheck` e `npm run build -w @veltroni/web` passaram depois da última alteração de código. No browser local, com iframes do tamanho exato, as medições e capturas registradas em TASK-043. A inicial foi comparada com o print em 1024x602 (unidade 1): brilho médio da foto 128 contra 130 do print, posição da moto e degradê medidos por coluna. Depois do ajuste da foto e dos cards, a inicial foi medida de novo sem rolagem de 1024x768 a 2560x1080; a cópia espelhada e a correção da emenda vieram depois e foram conferidas só por captura em 1920x920 e 1024x602. As outras três páginas não mudaram nessa etapa.
+- **Resultados:** Nas sete resoluções de desktop medidas, as quatro páginas couberam sem rolagem. A primeira medição deu de 2 a 5 px de rolagem vertical, causada pela linha de copyright; as divisões de altura foram corrigidas e a medição seguinte deu zero. Em 390x844 e 768x1024, a inicial e modelos rolam na vertical, assim como pacotes em 390x844 e suporte em 768x1024, porque o conteúdo empilhado não cabe na tela. Não há aceite formal.
+- **Pendências:** Commit e PR não foram feitos. Fotos com 2560 px ou mais para telas retina e 1920 px. A comparação por sobreposição com os prints não foi refeita depois da troca do `zoom`.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-08 — Site institucional
 
 - **Objetivo:** Criar o site público da Veltroni em Praia Grande, no mesmo frontend, sem cadastro, reserva ou pagamento.

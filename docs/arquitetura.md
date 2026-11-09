@@ -1,10 +1,22 @@
 # Arquitetura
 
-A branch de trabalho é `criar_pagina_web`, sem commit, no mesmo commit de `main` (`61b5408`, merge do PR #4). O site institucional está só na árvore de trabalho. As seções anteriores a esse acréscimo descrevem o que já estava em `main`. Presença no código não significa aceite formal nem deploy.
+A branch de trabalho é `ajustar_layout_pagina_web`, sem commit, a partir de `main` (`1a45538`, merge do PR #5). O ajuste de layout do site está só na árvore de trabalho. As seções seguintes a esse acréscimo descrevem o que já estava em `main`. Presença no código não significa aceite formal nem deploy.
+
+## Acréscimos de 2026-11-08 — layout do site público
+
+Na branch `ajustar_layout_pagina_web`, sem commit. Só `apps/web/src/site/` mudou, além da dependência `@fontsource/poppins` em `apps/web/package.json`. Textos, preços, rotas e links `wa.me` continuam os de `content.ts`. O painel não foi alterado.
+
+- O site usa Poppins, importada em `apps/web/src/site/site.css`. O visual fica em `site.css` e nas classes Tailwind das quatro páginas.
+- Não há `zoom` nem escala global. Em `SiteLayout.tsx`, o `ResizeObserver` que ampliava a página saiu; a raiz é `<div data-page className="site-root">`.
+- A partir de 1024 px, as medidas seguem os prints de referência convertidas em `calc(N * var(--u))`. `.site-root` é `container-type: inline-size`, então `100cqw` desconta a barra de rolagem. O cabeçalho e a página inicial usam `--k = clamp(0.9px, min(100cqw / 1024, 100svh / 602), 1.875px)`, o que deixa o cabeçalho igual nas quatro páginas. Modelos, pacotes e suporte definem `--u` próprio, de 1.25 px a 3 px, pela largura (638, 640 e 637) e pela altura abaixo do cabeçalho (380, 343 e 328). `--hdr-print` desconta, no `margin-top` de `#conteudo`, a altura do cabeçalho de cada print.
+- Com largura sobrando, os elementos ficam presos à borda do print: os cards da inicial são uma linha flex, a foto da inicial e a do suporte ficam à direita, a tabela de pacotes fica a `23u` da direita e, em modelos, `.site-models__photo` cresce e `.site-models__text` centraliza no espaço restante.
+- Abaixo de 1024 px, `html:has(.site-root)` usa `font-size: clamp(14px, 3.6vw, 16px)` e as medidas do site estão em `rem`.
+- No desktop da inicial, `hero.webp` fica ancorada à direita, na escala do print, sob um degradê horizontal escuro (`#04161d`) que termina em `540u`. Uma cópia espelhada e decorativa (`aria-hidden`) encosta à esquerda da foto, com 2 px de sobreposição, e preenche a largura que sobra quando a janela é mais larga que 16:9. As duas ficam dentro de `.site-hero-photo`, que aplica `url(#site-hero-sharpen) brightness(1.15) contrast(0.94)`; o filtro SVG de realce está na própria `SiteHomePage.tsx`. Não há foto desfocada.
+- `.site-root` tem `overflow-x: clip` e `min-height: 100vh`; a rolagem vertical é só a do navegador. `overflow-hidden` fica nos contêineres que recortam fotos.
 
 ## Acréscimos de 2026-11-08 — site institucional
 
-Na branch `criar_pagina_web`, sem commit e sem merge. `npm run typecheck` passou no encerramento, nos três pacotes. O banco, o Prisma e a API não foram alterados.
+Entrou em `main` pelo PR #5 (`1a45538`). O layout descrito aqui foi alterado pelo acréscimo anterior. O banco, o Prisma e a API não foram alterados.
 
 - O mesmo SPA passa a abrir o site público em `/`, `/modelos`, `/pacotes` e `/suporte`, em `apps/web/src/site/`. Não há cadastro, reserva, pagamento nem link de login nesse menu.
 - Cada tela tem um link `https://wa.me/5511942053188` com texto pré-preenchido. O número exibido é `11 94205-3188`.
@@ -39,7 +51,7 @@ Na branch `ajustes_gerais_3`, sem commit e sem merge. `npm run typecheck` passou
 
 ## Visão geral
 
-O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas e, na branch `criar_pagina_web`, também o site público da loja. O cliente não tem login. No site, ele fala com a loja pelo WhatsApp. No contrato, recebe um link `/assinatura/:token`, lê o texto congelado e assina no navegador.
+O VELTRONI é o painel da equipe de uma loja de locação de motocicletas elétricas e, desde o PR #5, também o site público da loja. O cliente não tem login. No site, ele fala com a loja pelo WhatsApp. No contrato, recebe um link `/assinatura/:token`, lê o texto congelado e assina no navegador.
 
 O sistema é um monorepo npm. O frontend chama a API no mesmo domínio, com cookie de sessão. A API grava tudo no PostgreSQL via Prisma. O único serviço externo implementado é a WhatsApp Cloud API da Meta, e ele fica desligado enquanto as credenciais de ambiente estiverem vazias.
 
