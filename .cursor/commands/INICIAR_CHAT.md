@@ -1,10 +1,20 @@
 # INICIAR_CHAT
 
-Objetivo: carregar o contexto do projeto. Este comando é somente leitura.
+## Objetivo
+Carregar o contexto atual do repositório sem modificar nada.
 
-1. Leia `docs/README.md` e, se existirem, `docs/arquitetura.md`, `docs/backlog.md`, `docs/decisoes.md`, `docs/sprints.md` e as entradas recentes de `docs/historico-sessoes.md`. Leia também as instruções do projeto (por exemplo, `AGENTS.md`, `CLAUDE.md`, `README.md` e regras do Cursor).
-2. Confira o repositório, `git status --short --branch`, branch padrão, remoto, branches locais e commits relevantes. Consulte o Git remoto quando disponível. O Git é a fonte do estado atual de branches, commits, PRs e working tree; documentos descrevem arquitetura, decisões e histórico.
-3. Compare afirmações duráveis da documentação com o código. Não trate registros históricos datados como estado atual. Identifique informações atuais comprovadamente desatualizadas, sem editar arquivos.
-4. Responda em até 10 linhas: visão da arquitetura, estado Git confirmado, pendências reais, riscos e prontidão para receber a tarefa.
+## Procedimento
+1. Leia as instruções vigentes do repositório e os documentos existentes em `docs/`.
+2. Examine a estrutura do projeto e identifique tecnologias, módulos e pontos de entrada.
+3. Consulte `git status`, branch atual, branch padrão, remoto e histórico recente.
+4. Use o código e o estado do Git para confirmar o estado atual. Trate documentos e históricos como contexto, não como prova de que algo continua vigente.
+5. Identifique pendências, riscos e informações desatualizadas. Não corrija documentação nesta etapa.
 
-Não edite arquivos, crie branch, faça commit, push, PR ou merge.
+## Restrições
+- Não edite arquivos.
+- Não crie ou exclua branches.
+- Não faça commit, push, pull, merge ou PR.
+- Não descarte alterações locais.
+
+## Resposta
+Apresente um resumo curto do projeto, estado atual confirmado, pendências e riscos.
