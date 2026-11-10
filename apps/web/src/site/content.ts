@@ -29,13 +29,13 @@ export function messageForPath(pathname: string) {
 }
 
 export const rentalPackages = [
-  { name: "1 hora", time: "01:00:00", price: "R$ 150,00", hourPrice: "R$ 150,00" },
-  { name: "3 horas", time: "03:00:00", price: "R$ 300,00", hourPrice: "R$ 100,00" },
-  { name: "5 horas", time: "05:00:00", price: "R$ 375,00", hourPrice: "R$ 75,00" },
-  { name: "10 horas", time: "10:00:00", price: "R$ 700,00", hourPrice: "R$ 70,00" },
-  { name: "1 Diária", time: "24:00:00", price: "R$ 900,00", hourPrice: "R$ 37,50" },
-  { name: "2 Diárias", time: "48:00:00", price: "R$ 1.400,00", hourPrice: "R$ 29,17" },
-  { name: "3 Diárias +", time: ">48h", price: "R$ 1.800,00", hourPrice: "R$ 25,00" },
+  { name: "1 hora", price: "R$ 150,00", hourPrice: "R$ 150,00" },
+  { name: "3 horas", price: "R$ 300,00", hourPrice: "R$ 100,00" },
+  { name: "5 horas", price: "R$ 375,00", hourPrice: "R$ 75,00" },
+  { name: "10 horas", price: "R$ 700,00", hourPrice: "R$ 70,00" },
+  { name: "1 Diária", price: "R$ 900,00", hourPrice: "R$ 37,50" },
+  { name: "2 Diárias", price: "R$ 1.400,00", hourPrice: "R$ 29,17" },
+  { name: "3 Diárias +", price: "R$ 1.800,00", hourPrice: "R$ 25,00" },
 ] as const;
 
 export const modelSpecs = [

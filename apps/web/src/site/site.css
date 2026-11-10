@@ -418,43 +418,52 @@
 /* ---------- Tabela de pacotes (celular) ---------- */
 
 @media (max-width: 639px) {
-  .site-packages thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+  .site-packages {
+    table-layout: fixed;
+    width: 100%;
   }
 
-  .site-packages tr {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: 0.125rem 0.75rem;
-    padding: 0.75rem 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
+  .site-packages th,
   .site-packages td {
-    display: block;
+    padding: 0.7rem 0.3rem;
+    line-height: 1.15;
+    font-size: clamp(0.6875rem, 3.25vw, 0.9375rem);
   }
 
-  .site-packages td[data-label="Tempo"] {
-    grid-row: 2;
-    padding-left: 1.875rem;
-    font-size: 0.8125rem;
-    color: rgba(255, 255, 255, 0.7);
+  .site-packages th:first-child,
+  .site-packages td:first-child {
+    width: 36%;
+    padding-left: 0.75rem;
+    text-align: left;
   }
 
-  .site-packages td[data-label="Valor Hora"] {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    align-self: center;
+  .site-packages th:nth-child(2),
+  .site-packages td:nth-child(2) {
+    width: 30%;
   }
 
-  .site-packages td[data-label="Valor Total"] {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-    align-self: center;
+  .site-packages th:last-child,
+  .site-packages td:last-child {
+    width: 34%;
+    padding-right: 0.75rem;
+  }
+
+  .site-packages th {
+    white-space: normal;
+  }
+
+  .site-packages td:nth-child(n + 2) {
+    white-space: nowrap;
+  }
+
+  .site-packages td:first-child span {
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .site-packages td:first-child svg {
+    width: clamp(0.85rem, 4vw, 1.25rem);
+    height: clamp(0.85rem, 4vw, 1.25rem);
   }
 }
 
