@@ -1,6 +1,12 @@
 # Arquitetura
 
-A branch de trabalho é `ajustes_gerais`, sem commit, a partir de `main` (`cc6d22f`). O comportamento de site, assinatura e devolução publicado continua em `8175ac2`. Presença no código não significa aceite formal.
+Em 2026-11-10, `origin/main` está em `2384ae0`, merge do PR #10. A branch `ajustes_gerais` está em `5756091`, com a tabela pública de `/pacotes` ainda sem commit. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-10 — produção e tabela de pacotes
+
+O PR #10 entrou em `main` (`2384ae0`). O deploy observado no Railway foi `07028953-e475-4ce5-9f48-b0ae8cbdcc7a`, com sucesso. O log desse deploy mostrou o passo de start `npm run start` e não mostrou `npm run db:deploy`. `GET /api/contracts/:id` respondia 500 porque a coluna `Customer.streetNumber` não existia no schema `work`. A migração `20261109220000_customer_address_parts` foi aplicada nesse schema a partir desta máquina, com `CONFIRM_PRODUCTION=sim`. A consulta seguinte listou `streetNumber`, `complement`, `district` e `zipCode`. O contrato não foi reaberto depois disso.
+
+Na mesma branch, ainda sem commit, a tabela pública de `/pacotes` ficou com Pacote, Valor Hora e Valor Total. A coluna Tempo saiu. Abaixo de 640 px o cabeçalho permanece visível e as três colunas usam 36%, 30% e 34% da tabela, com texto em `clamp` pela largura da tela. O cadastro interno em `/painel/pacotes` não mudou. No browser local, a tabela foi conferida em 320 px, 390 px e 430 px, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois dessa correção.
 
 ## Acréscimos de 2026-11-09 — ajustes gerais, sem commit
 
@@ -14,7 +20,7 @@ Na branch `ajustes_gerais`. Nada desta lista foi commitado, mergeado ou publicad
 - No cartão do contrato, o CPF abaixo do locatário usa `formatCpf` (`000.000.000-00`). O texto congelado em `contractSheetPlainText` continua só com dígitos.
 - O cabeçalho "Motos em operação" alinha o título e "Ver todos" na mesma linha de base.
 - `/privacidade` e `/termos` são rotas públicas, fora de `siteNav`. No browser local, as duas abriram. Não estão no site publicado.
-- O cliente ganha `streetNumber`, `complement`, `district` e `zipCode`, na migração `20261109220000_customer_address_parts`. `prisma migrate deploy` aplicou essa migração no Postgres `veltroni`, schema `public`, em `127.0.0.1:5433`. O Supabase não foi migrado nesta sessão. O CEP completo consulta a ViaCEP e preenche logradouro e bairro. O endereço consulta a ViaCEP em Praia Grande - SP e, se houver um único CEP, preenche CEP e bairro. Vários CEPs não escolhem um. Apagar o CEP limpa endereço, número, complemento e bairro. O endereço mostrado no contrato junta rua, número, complemento, bairro e CEP por `customerAddressLine`.
+- O cliente ganha `streetNumber`, `complement`, `district` e `zipCode`, na migração `20261109220000_customer_address_parts`. `prisma migrate deploy` aplicou essa migração no Postgres `veltroni`, schema `public`, em `127.0.0.1:5433`. O schema `work` recebeu essas colunas em 2026-11-10, no acréscimo dessa data. O CEP completo consulta a ViaCEP e preenche logradouro e bairro. O endereço consulta a ViaCEP em Praia Grande - SP e, se houver um único CEP, preenche CEP e bairro. Vários CEPs não escolhem um. Apagar o CEP limpa endereço, número, complemento e bairro. O endereço mostrado no contrato junta rua, número, complemento, bairro e CEP por `customerAddressLine`.
 
 ## Acréscimos de 2026-11-09 — site, assinatura e devolução
 
@@ -33,7 +39,7 @@ No commit `8175ac2`, enviado para `main`.
 Na branch `ajustes_diversos`, sem commit. O nome exibido passou de ELETRORENT/Eletrorent para `EletroRent`, com essa capitalização. Pacotes npm `@eletrorent/*`, cookie `eletrorent_session`, usuário do Postgres e o campo `service` de `GET /api/health` não mudaram.
 
 - Site, `index.html`, login, painel (`BrandLockup`, título e eyebrow) e mensagens `wa.me` usam `EletroRent`. `CONTRACT_COMPANY_NAME` em `packages/shared/src/contractSheet.ts` é `EletroRent Locações`. O perfil da loja criado pela primeira vez grava `tradeName` `EletroRent`; o fallback da emissão em `contracts.ts` é o mesmo texto. Um perfil já gravado não é reescrito.
-- A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) tem as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 150,00` / `R$ 150,00`; 3 horas `R$ 100,00` / `R$ 300,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 37,50` / `R$ 900,00`; 2 diárias `R$ 29,17` / `R$ 1.400,00`; 3 diárias+ `R$ 25,00` / `R$ 1.800,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
+- A tabela pública em `/pacotes` (`content.ts` e `SitePackagesPage.tsx`) passou a ter as colunas Pacote, Tempo, Valor Hora e Valor Total, com sete linhas: 1 hora `R$ 150,00` / `R$ 150,00`; 3 horas `R$ 100,00` / `R$ 300,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 10 horas `R$ 70,00` / `R$ 700,00`; 1 diária `R$ 37,50` / `R$ 900,00`; 2 diárias `R$ 29,17` / `R$ 1.400,00`; 3 diárias+ `R$ 25,00` / `R$ 1.800,00`. O cadastro interno em `/painel/pacotes` não foi alterado.
 - No desktop, o rodapé de pacotes e de suporte usa `--ftr`, a mesma escala de `--u` da página de modelos. A altura da seção dessas duas páginas compensa o `--hdr-print` de cada uma para a linha verde do rodapé começar na mesma posição da de modelos. Em pacotes, a foto cobre a seção e o escurecimento de baixo é um degradê longo, sem faixa curta no fim da imagem.
 
 ## Acréscimos de 2026-11-08 — layout do site público

@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-10 — Pacotes no celular e migração do endereço em produção
+
+- **Objetivo:** Abrir o contrato em produção e deixar a tabela pública de pacotes com Pacote, Valor Hora e Valor Total, visível no celular.
+- **Alterações realizadas:** O PR #10 foi aberto e mergeado em `main` (`2384ae0`). Na branch `ajustes_gerais`, ainda sem commit, `SitePackagesPage.tsx`, `content.ts` e `site.css` tiraram a coluna Tempo. Abaixo de 640 px o cabeçalho deixa de ser escondido e as três colunas passam a ocupar 36%, 30% e 34% da tabela. O cadastro interno de pacotes não mudou.
+- **Validações executadas:** `GET /api/contracts/:id` em produção respondeu 500. O log do deploy `07028953-e475-4ce5-9f48-b0ae8cbdcc7a` registrou a coluna `Customer.streetNumber` ausente no schema `work` e mostrou o start `npm run start`, sem `npm run db:deploy`. `prisma migrate status` nesse schema listou só `20261109220000_customer_address_parts` como pendente. `npm run db:deploy`, com `CONFIRM_PRODUCTION=sim`, aplicou essa migração e informou schema `work`. A consulta seguinte listou `complement`, `district`, `streetNumber` e `zipCode`. O contrato não foi reaberto. `npm run typecheck -w @eletrorent/web` passou neste encerramento. No browser local, `/pacotes` em 320 px, 390 px e 430 px mostrou os três títulos, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois da correção.
+- **Resultados:** A migração de endereço está no schema `work`. A tabela de pacotes está só na árvore de trabalho. Não há commit, PR nem publicação dessa tabela. Não há aceite formal.
+- **Pendências:** Reabrir um contrato em `https://eletrorent.com.br` e a página `/pacotes` no iPhone. O deploy observado não executou `npm run db:deploy` sozinho.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge desta tabela.
+
 ## 2026-11-10 — Dev na máquina e produção no Railway
 
 - **Objetivo:** Ter o teste na máquina, gravando no schema `dev`, e levar para a produção só código e estrutura.

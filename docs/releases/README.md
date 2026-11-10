@@ -1,12 +1,20 @@
 # Notas de release
 
+## 2026-11-10 — Tabela pública de pacotes
+
+- **Resumo:** A página `/pacotes` fica com Pacote, Valor Hora e Valor Total. A coluna Tempo sai, e no celular o cabeçalho permanece visível. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Alterações:** `SitePackagesPage.tsx`, `content.ts` e `site.css`. Abaixo de 640 px as colunas ocupam 36%, 30% e 34% da tabela e o texto acompanha a largura da tela.
+- **Impactos:** Os sete preços permanecem. O cadastro interno em `/painel/pacotes` não muda. O site publicado ainda mostra a tabela anterior.
+- **Validações:** `npm run typecheck -w @eletrorent/web` passou. No browser local, 320 px, 390 px e 430 px mostraram o cabeçalho, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois da correção.
+- **Riscos e observações:** Nada desta tabela foi commitado. Não há aceite formal.
+
 ## 2026-11-10 — Dev e produção
 
-- **Resumo:** A máquina passa a testar no schema `dev` do Supabase. A produção, no schema `work`, recebe código e arquivos de migração, sem as linhas de teste. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Resumo:** A máquina passa a testar no schema `dev` do Supabase. A produção, no schema `work`, recebe código e arquivos de migração, sem as linhas de teste. O PR #10 foi mergeado em `main` (`2384ae0`).
 - **Alterações:** `APP_ENV`, trava de banco, `npm run db:migrate`, `npm run db:deploy` e `railway.toml`. O health passa a devolver `environment`.
 - **Impactos:** Cadastro feito no dev permanece nesse schema. Coluna, tabela ou função nova sobe no arquivo de migração, aplicado no schema `work` no deploy. O cadastro que já estava no Postgres local foi copiado uma vez para o schema `dev`, sem os usuários.
 - **Validações:** `npm run typecheck` passou nos três pacotes. `prisma validate` aceitou o schema. A trava e a contagem da cópia foram conferidas. O painel não foi reaberto no schema `dev`.
-- **Riscos e observações:** Nada foi commitado. O processo publicado ainda não tem o `railway.toml`. O próximo deploy de `main` aplica as migrações pendentes no schema `work`.
+- **Riscos e observações:** O deploy observado, `07028953-e475-4ce5-9f48-b0ae8cbdcc7a`, mostrou o start `npm run start` e não mostrou `npm run db:deploy`. A migração `20261109220000_customer_address_parts` foi aplicada no schema `work` a partir desta máquina. O contrato não foi reaberto depois disso. Não há aceite formal.
 
 ## 2026-11-09 — Ajustes gerais
 
