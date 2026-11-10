@@ -20,6 +20,7 @@ No Railway, grave as variáveis no serviço. O processo lê o ambiente em `apps/
 
 | Variável | Produção |
 |---|---|
+| `APP_ENV` | `production`. A máquina de desenvolvimento usa `development` e o schema `dev` |
 | `NODE_ENV` | `production` |
 | `PORT` | o valor injetado pelo Railway |
 | `DATABASE_URL` | string Session pooler do Supabase, porta `5432`. A senha `eletrorent` do Compose vale apenas para a máquina de desenvolvimento |
@@ -80,7 +81,9 @@ Nenhum registro foi alterado nesta sessão.
 
 ## Conferência
 
-`GET /api/health` consulta o PostgreSQL do Supabase e responde `{ "ok": true, "service": "eletrorent" }`. O nome técnico `eletrorent` é o valor gravado na API. A marca exibida no site é EletroRent.
+O caminho entre o schema `dev` desta máquina e o schema `work` desta produção está em [ambientes.md](ambientes.md).
+
+`GET /api/health` consulta o PostgreSQL e responde `ok: true` e `service` `eletrorent`. Na branch `ajustes_gerais`, a resposta também traz `environment`. O nome técnico `eletrorent` é o valor gravado na API. A marca exibida no site é EletroRent.
 
 Ordem de conferência, ainda não executada em um servidor público:
 

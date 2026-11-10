@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-10 — Dev na máquina e produção no Railway
+
+- **Objetivo:** Ter o teste na máquina, gravando no schema `dev`, e levar para a produção só código e estrutura.
+- **Alterações realizadas:** Branch `ajustes_gerais`, sem commit, a partir de `main` (`2683efc`). `APP_ENV=development` aceita o Supabase com `schema=dev` e `NODE_ENV=development`. Produção continua exigindo `schema=work`. `npm run db:migrate` recusa criar migração no schema `work`. `npm run db:deploy` só aplica arquivo de migração nesse schema no Railway, ou com `CONFIRM_PRODUCTION=sim`. O Prisma passou a declarar `SHADOW_DATABASE_URL` para gerar o arquivo de migração. O `railway.toml` pede essa migração antes de subir o processo. O ambiente Railway `development` foi criado e depois removido. O `.env` desta máquina aponta para o schema `dev`. O cadastro do Postgres local `veltroni` foi copiado para esse schema, sem a tabela `Employee`.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes. `prisma validate` aceitou o schema. A trava aceitou a máquina com `schema=dev` e recusou `schema=work`, localhost nesse modo e a criação de migração no schema `work`, antes de chamar o Prisma. Uma consulta respondeu `current_schema()` `dev`. A cópia conferiu as contagens de origem e destino. `GET /api/health` do processo antigo respondeu `environment` `local`; esse processo foi encerrado e as portas 3333 e 5173 deixaram de responder. O `typecheck` não foi repetido neste encerramento: só a documentação mudou.
+- **Resultados:** O código está na árvore de trabalho. Não há commit, PR, aceite formal nem publicação. A produção continua no deploy `b269b438-a7c8-4c5c-b198-796f1640591d`. No schema `dev` ficaram 5 clientes, 3 motos, 7 pacotes, 21 contratos e 1 usuário. O schema `work` não recebeu essa cópia.
+- **Pendências:** Reabrir o painel com `npm run dev` e conferir o health `development` e a equipe com um usuário. Publicar esta branch em `main` para a produção passar a migrar sozinha.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-09 — Ajustes gerais
 
 - **Objetivo:** Enviar o link de assinatura ao criar a locação e aplicar os ajustes pedidos em seguida na mesma branch.

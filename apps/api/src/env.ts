@@ -1,6 +1,7 @@
 import path from "node:path";
 import dotenv from "dotenv";
 import { z } from "zod";
+import { assertDatabaseTarget, resolveAppEnv } from "./lib/databaseTarget";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
@@ -27,7 +28,14 @@ if (!parsed.success) {
   throw new Error(`Variáveis de ambiente inválidas.\n${fields}\nCopie apps/api/.env.example para apps/api/.env.`);
 }
 
-export const env = parsed.data;
+const appEnv = resolveAppEnv(process.env.APP_ENV, parsed.data.NODE_ENV);
+const databaseTarget = assertDatabaseTarget(appEnv, parsed.data.NODE_ENV, parsed.data.DATABASE_URL);
+
+export const env = {
+  ...parsed.data,
+  APP_ENV: appEnv,
+  DATABASE_SCHEMA: databaseTarget.schema,
+};
 
 export const COOKIE_NAME = "eletrorent_session";
 

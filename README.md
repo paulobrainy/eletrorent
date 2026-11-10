@@ -18,37 +18,43 @@ A assinatura deste sistema é eletrônica simples, com trilha de auditoria. Ela 
 ## Requisitos
 
 - Node.js 20 ou superior
-- Docker, para o PostgreSQL local
+- Acesso ao Supabase do projeto, schema `dev`
+- Docker ou o Postgres embutido, só para criar arquivo de migração
 
 ## Subir em desenvolvimento
 
 ```bash
 npm install
-npm run db:up
 copy apps\api\.env.example apps\api\.env
 ```
 
-No `.env`, troque `JWT_SECRET` por uma string longa e ajuste `DATABASE_URL` se o banco não estiver em `localhost:5432`.
-
-Se o Docker não subir, dá para usar um PostgreSQL embutido na porta 5433:
+No `.env`, `APP_ENV` fica `development`. `DATABASE_URL` é a string Session pooler do Supabase com `schema=dev`. Troque `JWT_SECRET` por uma string longa. `APP_PUBLIC_URL` continua `http://localhost:5173`.
 
 ```bash
-npm run db:local
-```
-
-Nesse caso a URL fica `postgresql://eletrorent:eletrorent@127.0.0.1:5433/eletrorent?schema=public`. Esse processo precisa continuar aberto. Os dados ficam em `.data/`, que não entra no git.
-
-```bash
-npm run db:migrate
 npm run create-admin -- --name "Seu Nome" --email "voce@loja.com" --password "Senha123"
 npm run dev
 ```
+
+Esse administrador nasce no schema `dev`. A produção não recebe esse cadastro.
+
+Quando a tarefa mudar tabela, coluna ou outra estrutura:
+
+```bash
+npm run db:local
+npm run db:migrate
+```
+
+`db:local` sobe um Postgres vazio na porta 5433, usado só como sombra pelo Prisma. Os dados de teste continuam no schema `dev`. O arquivo criado em `apps/api/prisma/migrations/` é o que a produção aplica depois.
 
 - Painel: http://localhost:5173
 - API: http://localhost:3333
 - Saúde da API: http://localhost:3333/api/health
 
 Antes de emitir um contrato, um administrador preenche a razão social, o CNPJ, o endereço, a cidade e o telefone em Configurações.
+
+## Ambientes
+
+A máquina testa no schema `dev`. A produção, no Railway, usa o schema `work` e só recebe código e estrutura. O caminho está em [docs/ambientes.md](docs/ambientes.md).
 
 ## Produção
 
