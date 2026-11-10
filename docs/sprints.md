@@ -1,18 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `ajustes_gerais`, sem commit, a partir de `main` (`cc6d22f`).
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `ajustes_gerais`, sem commit, a partir de `main` (`2683efc`).
 
 ## Ciclo atual
 
-- **Período:** 2026-11-09.
-- **Objetivo:** Enviar o link de assinatura ao reservar e reunir os ajustes pedidos na mesma branch.
-- **Itens planejados:** TASK-048 e TASK-049 de `docs/backlog.md`.
-- **Entregáveis:** envio automático do WhatsApp, páginas de privacidade e termos, colunas e filtro da lista de contratos, gráfico por dia da semana, cards de horário do contrato, CPF formatado, endereço do cliente com CEP e a ordem Horas/Diária.
-- **Critérios de aceite:** os descritos em TASK-048 e TASK-049. `npm run typecheck` passou nos três pacotes depois do endereço. `npm run typecheck -w @eletrorent/web` passou de novo depois dos cards de horário. `/privacidade` e `/termos` foram abertas no browser local. As telas logadas não foram abertas.
-- **Status:** sem commit, sem PR e sem publicação. A migração `20261109220000_customer_address_parts` foi aplicada só no Postgres local `127.0.0.1:5433`. Não há aceite formal.
+- **Período:** 2026-11-09 a 2026-11-10.
+- **Objetivo:** Testar na máquina, no schema `dev`, e publicar em produção só o código e a estrutura.
+- **Itens planejados:** TASK-050 de `docs/backlog.md`.
+- **Entregáveis:** `APP_ENV`, trava de banco, migração que não copia linha de teste, `railway.toml` e o procedimento em `docs/ambientes.md`.
+- **Critérios de aceite:** a máquina com `APP_ENV=development` só abre `schema=dev`; produção só abre `schema=work`; `db:migrate` recusa `work`; `db:deploy` de `work` pede o Railway ou confirmação; o health informa o ambiente. A trava foi conferida por script. O painel ligado ao schema `dev` não foi reaberto depois da cópia.
+- **Status:** sem commit, sem PR e sem publicação deste código. O schema `dev` está migrado e recebeu o cadastro local, sem os usuários. O detalhe está em `docs/ambientes.md`.
 
 ## Ciclos anteriores
 
+- **2026-11-09 — Ajustes gerais.** TASK-048 e TASK-049. O PR #9 foi mergeado em `main` (`2683efc`).
 - **2026-11-09 — Site, assinatura e devolução.** TASK-047. Os commits `8175ac2` e `96daff4` estão em `main`. Não houve PR. A migração `20261109170000_contract_discount` foi aplicada no Supabase, schema `work`. O deploy publicado é `418eef0f-f6ed-4b43-b380-1d4b6cdba332`. Não há aceite formal.
 - **2026-11-09 — Publicação e navegação.** TASK-046. Os commits `5d0abdc` e `f26ddc6` foram enviados direto para `main`. Não houve PR. O Railway publicou os dois. O serviço do deploy `f26ddc6` ficou em `us-east4-eqdc4a`.
 - **2026-11-09 — Marca EletroRent e tabela de pacotes.** TASK-044 e TASK-045. O PR #7 foi mergeado em `main` (`305455f`).

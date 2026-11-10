@@ -31,7 +31,7 @@ export function createApp() {
     "/api/health",
     asyncHandler(async (_req, res) => {
       await prisma.$queryRaw`SELECT 1`;
-      res.json({ ok: true, service: "eletrorent" });
+      res.json({ ok: true, service: "eletrorent", environment: env.APP_ENV });
     }),
   );
 

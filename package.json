@@ -16,8 +16,8 @@
     "typecheck": "npm run typecheck -w @eletrorent/shared && npm run typecheck -w @eletrorent/api && npm run typecheck -w @eletrorent/web",
     "db:up": "docker compose up -d",
     "db:local": "node scripts/dev-db.mjs",
-    "db:migrate": "npm exec -w @eletrorent/api -- prisma migrate dev",
-    "db:deploy": "npm exec -w @eletrorent/api -- prisma migrate deploy",
+    "db:migrate": "npm exec -w @eletrorent/api -- tsx src/scripts/db-migrate.ts",
+    "db:deploy": "npm exec -w @eletrorent/api -- tsx src/scripts/db-deploy.ts",
     "create-admin": "npm run create-admin -w @eletrorent/api --",
     "start": "npm run start -w @eletrorent/api"
   },

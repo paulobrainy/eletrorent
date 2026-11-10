@@ -283,3 +283,13 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Decisão:** O cadastro guarda também número, complemento, bairro e CEP. A consulta de CEP e de logradouro usa a ViaCEP no browser. A busca pelo endereço fica restrita a Praia Grande - SP. Apagar o CEP limpa o endereço, o número, o complemento e o bairro.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** A migração `20261109220000_customer_address_parts` foi aplicada no Postgres local. O schema `work` do Supabase não recebeu essas colunas nesta sessão. O texto do contrato passa a montar o endereço com as partes novas.
+
+## Registro de decisão
+
+- **Identificador:** ADR-029
+- **Data:** 2026-11-09
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Contexto:** O Railway de produção acompanha `main` e grava no schema `work`. O teste precisa usar o Supabase sem levar cadastro de teste para a loja.
+- **Decisão:** A máquina usa `APP_ENV=development` e `schema=dev`. A produção usa `APP_ENV=production`, `NODE_ENV=production` e `schema=work`. `npm run db:migrate` cria o arquivo de estrutura no schema `dev` e recusa o schema `work`. `npm run db:deploy` aplica esse arquivo no schema `work` só no Railway, ou com `CONFIRM_PRODUCTION=sim`. Linha de cadastro não entra na migração.
+- **Alternativas consideradas:** um terceiro processo no Railway, publicado pela branch `dev`, foi configurado nesta sessão e deixou de ser o caminho. O teste voltou para a máquina, no schema `dev`.
+- **Consequências:** O merge em `main` publica o código e a estrutura. O schema `dev` guarda o histórico de teste. Em 2026-11-10 o cadastro do Postgres local foi copiado uma vez para esse schema, sem a tabela de usuários. `APP_ENV` ausente com `NODE_ENV=production` continua valendo produção; nos outros casos, vale o Postgres local.

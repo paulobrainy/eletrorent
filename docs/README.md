@@ -10,7 +10,8 @@ Descrever a documentação mantida neste diretório.
 - `historico-sessoes.md`:
 - `sprints.md`:
 - `releases/`:
-- `PRODUCAO.md`: procedimento para publicar o site em um VPS, com o domínio na HostGator.
+- `ambientes.md`: máquina local, dev publicado e produção, e o caminho de um para o outro.
+- `PRODUCAO.md`: procedimento do ambiente de produção no Railway, com o banco no Supabase e o domínio na HostGator.
 
 ## Convenções
 - Registrar somente informações confirmadas.

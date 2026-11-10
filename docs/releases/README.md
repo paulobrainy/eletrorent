@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-10 — Dev e produção
+
+- **Resumo:** A máquina passa a testar no schema `dev` do Supabase. A produção, no schema `work`, recebe código e arquivos de migração, sem as linhas de teste. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Alterações:** `APP_ENV`, trava de banco, `npm run db:migrate`, `npm run db:deploy` e `railway.toml`. O health passa a devolver `environment`.
+- **Impactos:** Cadastro feito no dev permanece nesse schema. Coluna, tabela ou função nova sobe no arquivo de migração, aplicado no schema `work` no deploy. O cadastro que já estava no Postgres local foi copiado uma vez para o schema `dev`, sem os usuários.
+- **Validações:** `npm run typecheck` passou nos três pacotes. `prisma validate` aceitou o schema. A trava e a contagem da cópia foram conferidas. O painel não foi reaberto no schema `dev`.
+- **Riscos e observações:** Nada foi commitado. O processo publicado ainda não tem o `railway.toml`. O próximo deploy de `main` aplica as migrações pendentes no schema `work`.
+
 ## 2026-11-09 — Ajustes gerais
 
 - **Resumo:** O link de assinatura sai ao reservar, e a mesma branch reúne lista, gráfico, contrato, endereço e páginas legais. A alteração está só na branch `ajustes_gerais`, sem commit, e não foi publicada.

@@ -250,7 +250,7 @@ Todos os caminhos abaixo existem nos arquivos de rota citados.
 
 | Método e caminho | Autorização | Arquivo |
 |---|---|---|
-| `GET /api/health` | pública; executa `SELECT 1` | `apps/api/src/app.ts` |
+| `GET /api/health` | pública; executa `SELECT 1` e devolve `environment` | `apps/api/src/app.ts` |
 | `POST /api/auth/login` | pública, 20 / 15 min | `apps/api/src/routes/auth.ts` |
 | `POST /api/auth/logout` | pública | `apps/api/src/routes/auth.ts` |
 | `GET /api/auth/me` | sessão | `apps/api/src/routes/auth.ts` |
@@ -384,6 +384,7 @@ Variáveis em `apps/api/.env.example`:
 | Variável | Efeito no código |
 |---|---|
 | `NODE_ENV` | `development`, `test` ou `production`; default `development` |
+| `APP_ENV` | `development` na máquina, com `schema=dev`; `production` no Railway, com `schema=work`. `local` fica para o Postgres desta máquina e `schema=public`. Sem valor, `NODE_ENV=production` vale `production` e o restante vale `local` |
 | `PORT` | 1–65535; default 3333 |
 | `DATABASE_URL` | obrigatória |
 | `JWT_SECRET` | mínimo 16 caracteres |
@@ -394,9 +395,9 @@ Variáveis em `apps/api/.env.example`:
 | `WHATSAPP_PHONE_NUMBER_ID` | vazio desliga o envio |
 | `WHATSAPP_API_VERSION` | default `v21.0` |
 
-`env.ts` carrega `apps/api/.env` a partir de `src` ou, no bundle, de `dist`. Valor inválido encerra o processo antes de escutar a porta. O `.env` real não foi lido nesta sessão.
+`env.ts` carrega `apps/api/.env` a partir de `src` ou, no bundle, de `dist`. Valor inválido, ou banco de outro ambiente, encerra o processo antes de escutar a porta. O caminho do dia a dia está em `docs/ambientes.md`: a máquina usa o schema `dev` e a produção usa o schema `work`. Os segredos não entram neste documento.
 
-O `README.md` aponta o deploy para `docs/PRODUCAO.md`. Na branch `publicar_app`, esse arquivo descreve o procedimento e o site segue sem publicação. Os comandos que existem para publicação são `npm run build`, `npm run db:deploy`, `create-admin` e `npm start`. A imagem da assinatura fica na tabela `Signature`. Não há script de backup no repositório.
+O `README.md` aponta a produção para `docs/PRODUCAO.md` e o caminho entre os ambientes para `docs/ambientes.md`. Os comandos de publicação são `npm run build`, `npm run db:deploy`, `create-admin` e `npm start`. A imagem da assinatura fica na tabela `Signature`. Não há script de backup no repositório.
 
 Marca: `brand/*.svg` e `brand/site.webmanifest`. O Vite usa `publicDir` apontando para `brand/`. `index.html` referencia `/favicon.svg`, `/app-icon.svg` e `/site.webmanifest`. Cores do Tailwind em `apps/web/tailwind.config.js`: `ink #101B24`, `limebrand #B1F36B`, `forest #172719`, `mist #C6D0D8`, `canvas #F3F6F8`. Impressão em `index.css` esconde `.no-print`, `header` e `aside`. `SignPage.tsx` não tem mais o botão Imprimir. Na página pública, se houver assinatura, o aviso "Contrato Assinado" fica acima do cartão e a frase "Assinado digitalmente em" fica abaixo do bloco "Assinatura registrada". No detalhe interno, essa frase continua no fim do `ContractSheet`.
 
