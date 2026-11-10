@@ -1,6 +1,20 @@
 # Arquitetura
 
-A branch de trabalho é `publicar_app`. O registro anterior da publicação é `96daff4`, já em `main`. O comportamento de site, assinatura e devolução está em `8175ac2`. Antes dele estão a troca dos identificadores `veltroni` para `eletrorent` (`5d0abdc`) e a navegação do painel que reaproveita a última consulta (`f26ddc6`). `96daff4` só registra essa publicação. Presença no código não significa aceite formal.
+A branch de trabalho é `ajustes_gerais`, sem commit, a partir de `main` (`cc6d22f`). O comportamento de site, assinatura e devolução publicado continua em `8175ac2`. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-09 — ajustes gerais, sem commit
+
+Na branch `ajustes_gerais`. Nada desta lista foi commitado, mergeado ou publicado.
+
+- Ao salvar a nova locação, se a loja passa em `storeProfileSchema`, `POST /api/contracts` emite o link e envia o WhatsApp. Sem a loja, a reserva fica `DRAFT`. Se a emissão falha depois da reserva, a resposta é `201` com `issueError`. `POST /api/contracts/:id/issue` também envia sempre. O checkbox saiu. O reenvio do mesmo link continua em `POST /api/contracts/:id/whatsapp`.
+- O período da nova locação lista Horas e depois Diária.
+- A lista de contratos troca a coluna Valor por VL. Previsto, VL. Adicional e VL. Final. Previsto é o valor da locação. Adicional soma `charges`. Final é previsto mais adicional, menos `discountCents`, sem ficar abaixo de zero. O filtro Valor continua comparando o previsto. O filtro Adicional aceita todos, com valor adicional (`additional=1`) e sem valor adicional (`additional=0`). Com adicional exige alguma cobrança com `amountCents` maior que zero.
+- Em Dashboards, abaixo do gráfico de faturamento no período, um gráfico de colunas soma o mesmo valor pela data de retirada, de segunda a domingo.
+- No detalhe do contrato, os cards de horário são Retirada, Devolução prevista e Devolução real. A real usa `completedAt`. Sem devolução, o texto é "Ainda não devolvida". O pacote permanece no mesmo grupo.
+- No cartão do contrato, o CPF abaixo do locatário usa `formatCpf` (`000.000.000-00`). O texto congelado em `contractSheetPlainText` continua só com dígitos.
+- O cabeçalho "Motos em operação" alinha o título e "Ver todos" na mesma linha de base.
+- `/privacidade` e `/termos` são rotas públicas, fora de `siteNav`. No browser local, as duas abriram. Não estão no site publicado.
+- O cliente ganha `streetNumber`, `complement`, `district` e `zipCode`, na migração `20261109220000_customer_address_parts`. `prisma migrate deploy` aplicou essa migração no Postgres `veltroni`, schema `public`, em `127.0.0.1:5433`. O Supabase não foi migrado nesta sessão. O CEP completo consulta a ViaCEP e preenche logradouro e bairro. O endereço consulta a ViaCEP em Praia Grande - SP e, se houver um único CEP, preenche CEP e bairro. Vários CEPs não escolhem um. Apagar o CEP limpa endereço, número, complemento e bairro. O endereço mostrado no contrato junta rua, número, complemento, bairro e CEP por `customerAddressLine`.
 
 ## Acréscimos de 2026-11-09 — site, assinatura e devolução
 
@@ -175,10 +189,10 @@ O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preen
 
 1. `ContractFormPage` carrega clientes, motos `AVAILABLE` e pacotes. Se cliente ou moto vier vazio, a tela não abre o formulário. O período começa em "Selecione".
 2. O pacote fica ao lado do período. A lista mostra só pacotes do tipo escolhido, do menor para o maior (horas ou faixa de diárias). O valor em reais só é preenchido depois que um pacote é escolhido. Na diária, com as duas datas e um pacote já escolhido, a faixa 1, 2 ou 3 ou mais escolhe o pacote correspondente e o valor de uma diária. O total da diária continua sendo dias vezes esse valor. Nas horas, o pacote preenche o valor fechado e a hora final. A caução começa em `0,00`.
-3. `POST /api/contracts` só cria se a moto ainda estiver `AVAILABLE` dentro da transação. O status da moto passa a `RESERVED` e o contrato nasce `DRAFT`.
+3. `POST /api/contracts` só cria se a moto ainda estiver `AVAILABLE` dentro da transação. O status da moto passa a `RESERVED` e o contrato nasce `DRAFT`. Se o perfil da loja passa em `storeProfileSchema`, a mesma resposta emite o link e envia o WhatsApp. Sem esse perfil, a reserva permanece `DRAFT` e nenhuma mensagem é enviada. Se a emissão falha depois da reserva, a resposta continua `201`, com `issueError`, e o contrato fica em rascunho.
 4. O detalhe mostra prévia do texto só quando o perfil da loja passa em `storeProfileSchema`. A prévia não é gravada.
 5. `POST /api/contracts/:id/issue` congela texto, hash, nome, CPF, token e validade. O status vai para `AWAITING_SIGNATURE`. Repetir a emissão nesse status, ou ainda em `DRAFT`, gera outro token e substitui o snapshot.
-6. O checkbox de WhatsApp é opcional. Sem ele, a resposta não traz entrega e a tela diz que nenhuma mensagem foi enviada.
+6. Toda emissão envia o link pelo WhatsApp. Não há checkbox. A entrega pode ser `SENT`, `FAILED` ou `NOT_CONFIGURED`. Sem credenciais, nada é marcado como enviado.
 7. `POST /api/contracts/:id/whatsapp` reenvia o link atual. Não gira o token. Recusa se o status não for `AWAITING_SIGNATURE` ou se `tokenExpiresAt` já passou.
 8. A página pública `GET /api/public/contracts/:token` devolve o snapshot. O formulário só aparece com status `AWAITING_SIGNATURE` e `expired=false`.
 9. `POST /api/public/contracts/:token/sign` grava a assinatura, muda o contrato para `ACTIVE`, preenche `signedAt` e `activatedAt` com o mesmo instante e muda a moto para `RENTED`.
@@ -296,7 +310,7 @@ StoreProfile                  registro único
 
 `Employee`: nome, e-mail único, `passwordHash`, papel `ADMIN`, `GERENTE` ou `ATTENDANT` (default `ATTENDANT`), `active` default true. `ADMIN` vê toda a equipe e cria qualquer papel. `GERENTE` vê gerentes e atendentes, não vê administrador, e não cria administrador. `ATTENDANT` vê só o próprio cadastro e não cria acesso. Exclusão existe para administrador e gerente, não para o próprio usuário, não para o último administrador ativo e não para quem já abriu contrato.
 
-`Customer`: nome, CPF único, telefone, e-mail opcional, CNH opcional, validade da CNH em `@db.Date`, endereço opcional. Índice em `name`.
+`Customer`: nome, CPF único, telefone, e-mail opcional, CNH opcional, validade da CNH em `@db.Date`, endereço opcional, número, complemento, bairro e CEP opcionais. Índice em `name`. Os quatro últimos campos entram na migração `20261109220000_customer_address_parts`, aplicada nesta sessão só no Postgres local `127.0.0.1:5433`.
 
 `Motorcycle`: código único, marca, modelo, ano, cor, placa única opcional, chassi único opcional, `dailyRateCents`, `assetValueCents` default 0, status default `AVAILABLE`, notas opcionais.
 

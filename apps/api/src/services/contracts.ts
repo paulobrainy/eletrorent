@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   contractNumber,
+  customerAddressLine,
   extraHourChargeCents,
   formatDateTimeBR,
   normalizeName,
@@ -191,7 +192,7 @@ export async function createContract(employeeId: string, input: ContractInput) {
   });
 }
 
-export async function issueContract(id: string, employeeId: string, sendWhatsapp: boolean) {
+export async function issueContract(id: string, employeeId: string) {
   await expireUnsignedContracts();
   const profile = await getStoreProfile();
   if (!profileIsComplete(profile)) {
@@ -227,7 +228,7 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
       customerName: contract.customer.name,
       customerCpf: contract.customer.cpf,
       customerPhone: contract.customer.phone,
-      customerAddress: contract.customer.address,
+      customerAddress: customerAddressLine(contract.customer),
       cnh: contract.customer.cnh,
       cnhExpiry: contract.customer.cnhExpiry,
       motorcycle: contract.motorcycle,
@@ -262,27 +263,24 @@ export async function issueContract(id: string, employeeId: string, sendWhatsapp
     return { contract: updated, token, expiresAt, signatureDueAt };
   });
 
-  let delivery = null;
-  if (sendWhatsapp) {
-    const body = messageBody(
-      issued.contract.lesseeName,
-      profile.tradeName,
-      issued.contract.number,
-      signingUrl(issued.token),
-      issued.expiresAt,
-      issued.signatureDueAt,
-    );
-    delivery = await recordSend(issued.contract.id, issued.contract.customer.phone, body);
-    await prisma.auditLog.create({
-      data: {
-        employeeId,
-        action: "contract.whatsapp",
-        entity: "Contract",
-        entityId: id,
-        metadata: { status: delivery.status },
-      },
-    });
-  }
+  const body = messageBody(
+    issued.contract.lesseeName,
+    profile.tradeName,
+    issued.contract.number,
+    signingUrl(issued.token),
+    issued.expiresAt,
+    issued.signatureDueAt,
+  );
+  const delivery = await recordSend(issued.contract.id, issued.contract.customer.phone, body);
+  await prisma.auditLog.create({
+    data: {
+      employeeId,
+      action: "contract.whatsapp",
+      entity: "Contract",
+      entityId: id,
+      metadata: { status: delivery.status },
+    },
+  });
 
   return { contract: issued.contract, delivery };
 }
@@ -511,7 +509,7 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     customerName: contract.customer.name,
     customerCpf: contract.customer.cpf,
     customerPhone: contract.customer.phone,
-    customerAddress: contract.customer.address,
+    customerAddress: customerAddressLine(contract.customer),
     cnh: contract.customer.cnh,
     cnhExpiry: contract.customer.cnhExpiry,
     motorcycle: contract.motorcycle,

@@ -44,6 +44,10 @@ router.post(
         cnh: emptyToNull(req.body.cnh),
         cnhExpiry: req.body.cnhExpiry ? parseDate(req.body.cnhExpiry) : null,
         address: emptyToNull(req.body.address),
+        streetNumber: emptyToNull(req.body.streetNumber),
+        complement: emptyToNull(req.body.complement),
+        district: emptyToNull(req.body.district),
+        zipCode: emptyToNull(onlyDigits(req.body.zipCode ?? "")),
       },
     });
     await prisma.auditLog.create({
@@ -84,6 +88,10 @@ router.patch(
         cnh: emptyToNull(req.body.cnh),
         cnhExpiry: req.body.cnhExpiry ? parseDate(req.body.cnhExpiry) : null,
         address: emptyToNull(req.body.address),
+        streetNumber: emptyToNull(req.body.streetNumber),
+        complement: emptyToNull(req.body.complement),
+        district: emptyToNull(req.body.district),
+        zipCode: emptyToNull(onlyDigits(req.body.zipCode ?? "")),
       },
     });
     await prisma.auditLog.create({

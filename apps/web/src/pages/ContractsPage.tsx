@@ -11,6 +11,8 @@ type Item = {
   startDate: string;
   expectedEndDate: string;
   totalCents: number;
+  additionalCents: number;
+  finalCents: number;
   customer: { name: string };
   motorcycle: { code: string; model: string };
 };
@@ -24,9 +26,10 @@ type Filters = {
   date: string;
   value: string;
   status: string;
+  additional: string;
 };
 
-const emptyFilters: Filters = { code: "", customer: "", motorcycle: "", date: "", value: "", status: "" };
+const emptyFilters: Filters = { code: "", customer: "", motorcycle: "", date: "", value: "", status: "", additional: "" };
 
 export function ContractsPage() {
   const initialContracts = peek<{ items: Item[] }>("/api/contracts");
@@ -65,6 +68,7 @@ export function ContractsPage() {
     if (filters.date) params.set("date", filters.date);
     if (filters.value.trim()) params.set("value", filters.value.trim());
     if (filters.status) params.set("status", filters.status);
+    if (filters.additional) params.set("additional", filters.additional);
     const query = params.toString();
     const path = `/api/contracts${query ? `?${query}` : ""}`;
     if (!peek(path)) setLoading(true);
@@ -126,6 +130,14 @@ export function ContractsPage() {
             ))}
           </select>
         </label>
+        <label className="block">
+          <span className="label">Adicional</span>
+          <select className="field" value={filters.additional} onChange={(event) => setFilter("additional", event.target.value)}>
+            <option value="">Todos</option>
+            <option value="1">Com valor adicional</option>
+            <option value="0">Sem valor adicional</option>
+          </select>
+        </label>
         <div className="flex items-end">
           <button type="button" className="btn-secondary" disabled={!filtering} onClick={() => setFilters(emptyFilters)}>Limpar</button>
         </div>
@@ -147,7 +159,9 @@ export function ContractsPage() {
                 <th className="px-5 py-3 font-semibold">Cliente</th>
                 <th className="px-5 py-3 font-semibold">Moto</th>
                 <th className="px-5 py-3 font-semibold">Período</th>
-                <th className="px-5 py-3 font-semibold">Valor</th>
+                <th className="px-5 py-3 font-semibold">VL. Previsto</th>
+                <th className="px-5 py-3 font-semibold">VL. Adicional</th>
+                <th className="px-5 py-3 font-semibold">VL. Final</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
               </tr>
             </thead>
@@ -159,6 +173,8 @@ export function ContractsPage() {
                   <td className="px-5 py-4">{item.motorcycle.code} · {item.motorcycle.model}</td>
                   <td className="px-5 py-4">{formatDateBR(item.startDate)} – {formatDateBR(item.expectedEndDate)}</td>
                   <td className="px-5 py-4">{formatBRL(item.totalCents)}</td>
+                  <td className="px-5 py-4">{formatBRL(item.additionalCents)}</td>
+                  <td className="px-5 py-4">{formatBRL(item.finalCents)}</td>
                   <td className="px-5 py-4"><ContractStatusPill status={item.status} /></td>
                 </tr>
               ))}

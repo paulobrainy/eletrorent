@@ -18,6 +18,7 @@ import { SignPage } from "./pages/SignPage";
 import { TeamPage } from "./pages/TeamPage";
 import { SiteHomePage } from "./site/SiteHomePage";
 import { SiteLayout } from "./site/SiteLayout";
+import { PrivacyPage, TermsPage } from "./site/LegalPage";
 import { SiteModelsPage } from "./site/SiteModelsPage";
 import { SitePackagesPage } from "./site/SitePackagesPage";
 import { SiteSupportPage } from "./site/SiteSupportPage";
@@ -35,6 +36,8 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/acesso-interno" element={<LoginPage />} />
       <Route path="/assinatura/:token" element={<SignPage />} />
+      <Route path="/privacidade" element={<PrivacyPage />} />
+      <Route path="/termos" element={<TermsPage />} />
       <Route element={<SiteLayout />}>
         <Route index element={<SiteHomePage />} />
         <Route path="modelos" element={<SiteModelsPage />} />

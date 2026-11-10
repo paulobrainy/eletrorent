@@ -72,8 +72,12 @@ model Customer {
   email     String?
   cnh       String?
   cnhExpiry DateTime?  @db.Date
-  address   String?
-  createdAt DateTime   @default(now())
+  address      String?
+  streetNumber String?
+  complement   String?
+  district     String?
+  zipCode      String?
+  createdAt    DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   contracts Contract[]
 

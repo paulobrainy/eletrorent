@@ -1,5 +1,5 @@
 import type { Customer, OutboundMessage } from "@prisma/client";
-import { contractNumber, contractTotalCents, rentalDays } from "@eletrorent/shared";
+import { contractNumber, contractTotalCents, customerAddressLine, rentalDays } from "@eletrorent/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";
@@ -14,6 +14,10 @@ export function presentCustomer(customer: Customer) {
     cnh: customer.cnh,
     cnhExpiry: customer.cnhExpiry ? dateToIso(customer.cnhExpiry) : null,
     address: customer.address,
+    streetNumber: customer.streetNumber,
+    complement: customer.complement,
+    district: customer.district,
+    zipCode: customer.zipCode,
     createdAt: customer.createdAt.toISOString(),
     updatedAt: customer.updatedAt.toISOString(),
   };
@@ -117,7 +121,7 @@ export function presentPublicContract(contract: ContractRecord) {
     totalCents: contractTotalCents(contract.billingMode, days, contract.dailyRateCents),
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
-    address: contract.customer.address,
+    address: customerAddressLine(contract.customer),
     terms: contract.termsSnapshot,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
     signatureDueAt: contract.signatureDueAt?.toISOString() ?? null,

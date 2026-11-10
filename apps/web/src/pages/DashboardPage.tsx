@@ -99,12 +99,12 @@ export function DashboardPage() {
         ))}
       </section>
       <section className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-          <div>
-            <h2 className="font-bold">Motos em operação</h2>
-            <p className="mt-1 text-sm text-ink/60">Locadas, reservadas e aguardando assinatura.</p>
+        <div className="flex items-baseline justify-between gap-4 border-b border-ink/10 px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="font-bold leading-6">Motos em operação</h2>
+            <p className="mt-1 text-sm leading-5 text-ink/60">Locadas, reservadas e aguardando assinatura.</p>
           </div>
-          <Link to="/contratos" className="text-sm font-semibold text-forest">
+          <Link to="/contratos" className="shrink-0 text-sm font-semibold leading-6 text-forest">
             Ver todos
           </Link>
         </div>

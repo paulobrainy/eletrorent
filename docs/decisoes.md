@@ -263,3 +263,23 @@ Quando não existe comparação de alternativas no repositório, isso é dito no
 - **Decisão:** O nome visível é `EletroRent`, com essa capitalização. O cabeçalho do contrato é `EletroRent Locações`. O perfil da loja criado pela primeira vez e o fallback da emissão usam `EletroRent`.
 - **Alternativas consideradas:** não há registro no repositório.
 - **Consequências:** Pacotes npm, cookie de sessão, banco e `GET /api/health` continuam com o identificador `eletrorent`. Um `StoreProfile` já gravado mantém o nome fantasia anterior até ser editado. Um link de assinatura já emitido guarda o texto antigo até ser gerado de novo.
+
+## Registro de decisão
+
+- **Identificador:** ADR-027
+- **Data:** 2026-11-09
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Contexto:** A reserva já avisava que o contrato seguiria pelo WhatsApp, mas o envio dependia de um checkbox desmarcado no detalhe.
+- **Decisão:** Salvar a locação, com a loja configurada, emite o link e envia o WhatsApp. Gerar ou substituir o link também envia. O reenvio do mesmo link continua manual. Sem credenciais da Meta, o registro fica `NOT_CONFIGURED`.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** A mensagem da Meta só sai se as credenciais estiverem preenchidas. Sem o cadastro da loja, a reserva permanece em rascunho.
+
+## Registro de decisão
+
+- **Identificador:** ADR-028
+- **Data:** 2026-11-09
+- **Status:** vigente na árvore de trabalho de `ajustes_gerais`, ainda não commitado
+- **Contexto:** O cliente tinha um único campo de endereço.
+- **Decisão:** O cadastro guarda também número, complemento, bairro e CEP. A consulta de CEP e de logradouro usa a ViaCEP no browser. A busca pelo endereço fica restrita a Praia Grande - SP. Apagar o CEP limpa o endereço, o número, o complemento e o bairro.
+- **Alternativas consideradas:** não há registro no repositório.
+- **Consequências:** A migração `20261109220000_customer_address_parts` foi aplicada no Postgres local. O schema `work` do Supabase não recebeu essas colunas nesta sessão. O texto do contrato passa a montar o endereço com as partes novas.

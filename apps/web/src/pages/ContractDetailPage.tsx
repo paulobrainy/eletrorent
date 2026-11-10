@@ -1,5 +1,6 @@
 import {
   contractEquipmentName,
+  customerAddressLine,
   contractSheetMatchesSnapshot,
   extraHourChargeCents,
   formatBRL,
@@ -60,7 +61,16 @@ type Contract = {
   signedAt: string | null;
   completedAt: string | null;
   cancelReason: string | null;
-  customer: { name: string; phone: string; cpf: string; address: string | null };
+  customer: {
+    name: string;
+    phone: string;
+    cpf: string;
+    address: string | null;
+    streetNumber: string | null;
+    complement: string | null;
+    district: string | null;
+    zipCode: string | null;
+  };
   motorcycle: { code: string; brand: string; model: string; assetValueCents: number };
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
@@ -90,7 +100,6 @@ export function ContractDetailPage() {
   const [loading, setLoading] = useState(true);
   const notice = useNotice();
   const [busy, setBusy] = useState(false);
-  const [sendWhatsapp, setSendWhatsapp] = useState(false);
   const [reason, setReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
@@ -124,7 +133,6 @@ export function ContractDetailPage() {
     await run(async () => {
       const result = await api<{ contract: Contract; delivery: Delivery }>(`/api/contracts/${id}/issue`, {
         method: "POST",
-        body: JSON.stringify({ sendWhatsapp }),
       });
       setContract(result.contract);
       return deliveryNotice(result.delivery);
@@ -207,9 +215,10 @@ export function ContractDetailPage() {
       <ContractSheet data={sheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
       {!contract.termsSnapshot ? <p className="text-center text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <Info label="Início" value={formatDateAtTime(contract.startDate, contract.startTime)} />
-        <Info label="Fim" value={formatDateAtTime(contract.expectedEndDate, contract.endTime)} />
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Info label="Retirada" value={formatDateAtTime(contract.startDate, contract.startTime)} />
+        <Info label="Devolução prevista" value={formatDateAtTime(contract.expectedEndDate, contract.endTime)} />
+        <Info label="Devolução real" value={contract.completedAt ? clock(contract.completedAt) : "Ainda não devolvida"} />
         <Info label="Pacote" value={rentalPackageLabel(contract.packageName, contract.billingMode)} />
       </section>
       <section className="grid gap-4 md:grid-cols-4">
@@ -259,10 +268,11 @@ export function ContractDetailPage() {
       {canIssue ? (
         <form onSubmit={issue} className="card space-y-3 p-5">
           <h2 className="font-bold">{contract.status === "DRAFT" ? "Emitir para assinatura" : "Gerar novo link"}</h2>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={sendWhatsapp} onChange={(event) => setSendWhatsapp(event.target.checked)} />
-            <span>Pedir envio pelo WhatsApp. O status só fica como enviado se a API da Meta aceitar a mensagem.</span>
-          </label>
+          <p className="text-sm text-ink/70">
+            {contract.status === "DRAFT"
+              ? "O link é gerado e enviado automaticamente pelo WhatsApp do cliente. O status só fica como enviado se a API da Meta aceitar a mensagem."
+              : "O link anterior deixa de valer. O novo link é enviado automaticamente pelo WhatsApp. O status só fica como enviado se a API da Meta aceitar a mensagem."}
+          </p>
           <button className="btn-primary" disabled={busy || notice.active}>{busy ? "Processando" : contract.status === "DRAFT" ? "Gerar link" : "Substituir link"}</button>
         </form>
       ) : null}
@@ -337,7 +347,6 @@ export function ContractDetailPage() {
       ) : null}
 
       {contract.signedAt ? <p className="text-sm text-ink/60">Assinado em {formatDateTimeBR(contract.signedAt)}.</p> : null}
-      {contract.completedAt ? <p className="text-sm text-ink/60">Devolvido em {formatDateTimeBR(contract.completedAt)}.</p> : null}
     </div>
   );
 }
@@ -347,7 +356,7 @@ function sheetData(contract: Contract): ContractSheetData {
     number: contract.number,
     lesseeName: contract.lesseeName || contract.customer.name,
     lesseeCpf: contract.lesseeCpf || contract.customer.cpf,
-    address: contract.customer.address,
+    address: customerAddressLine(contract.customer),
     equipmentName: contractEquipmentName(contract.motorcycle.brand, contract.motorcycle.model),
     totalCents: contract.totalCents,
     packageName: rentalPackageLabel(contract.packageName, contract.billingMode),
@@ -501,11 +510,9 @@ function ReturnForm({
                 </select>
               </Field>
             </div>
-            {lines.length > 1 ? (
-              <button type="button" className="btn-secondary" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>
-                Remover
-              </button>
-            ) : null}
+            <button type="button" className="btn-secondary" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>
+              Remover
+            </button>
           </div>
           {line.reason === "LATE_RETURN" ? (
             <div className="grid gap-4 md:grid-cols-2">
@@ -623,6 +630,14 @@ function GrowingTextarea({ value, onChange }: { value: string; onChange: (value:
       }}
     />
   );
+}
+
+function clock(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return formatDateAtTime(day, `${pad(date.getHours())}:${pad(date.getMinutes())}`);
 }
 
 function Info({ label, value }: { label: string; value: string }) {

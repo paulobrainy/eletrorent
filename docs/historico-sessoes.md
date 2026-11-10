@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-09 — Ajustes gerais
+
+- **Objetivo:** Enviar o link de assinatura ao criar a locação e aplicar os ajustes pedidos em seguida na mesma branch.
+- **Alterações realizadas:** Branch `ajustes_gerais`, sem commit, a partir de `main` (`cc6d22f`). O link de assinatura passa a ser emitido e enviado pelo WhatsApp ao salvar a locação, quando a loja está configurada, e também ao gerar ou substituir o link. A lista de contratos ganha VL. Previsto, VL. Adicional, VL. Final e o filtro Adicional. Dashboards ganha o gráfico por dia da semana. O detalhe do contrato mostra Retirada, Devolução prevista e Devolução real. O CPF do cartão usa ponto e traço. O cliente ganha número, complemento, bairro e CEP, com consulta à ViaCEP. O período da nova locação lista Horas antes de Diária. O título do quadro de motos em operação alinha com "Ver todos". Entram `/privacidade` e `/termos`, fora do menu. Migração `20261109220000_customer_address_parts`.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes depois do cadastro de endereço. `npm run typecheck -w @eletrorent/web` passou de novo depois dos cards de horário. `prisma migrate deploy` aplicou a migração nova no Postgres `veltroni`, schema `public`, em `127.0.0.1:5433`. `prisma generate` falhou com `EPERM` ao trocar o engine, com o arquivo em uso; os tipos do client foram atualizados. No browser local, `/privacidade` e `/termos` abriram, e o menu público continuou só com Início, Modelos, Pacotes e Suporte. As telas logadas não foram abertas.
+- **Resultados:** O código está na árvore de trabalho. Não há commit, PR, aceite formal nem publicação. O schema `work` do Supabase não recebeu a migração nova.
+- **Pendências:** Conferir no painel o envio do link, a lista, o gráfico, os cards de horário e o cadastro de endereço. Publicar as páginas legais antes de cadastrá-las na Meta. Aplicar a migração nova no Supabase antes de publicar.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-09 — Encerramento depois da publicação
 
 - **Objetivo:** Conferir o que ficou em `main`, no Supabase e no Railway, e alinhar a documentação a isso.

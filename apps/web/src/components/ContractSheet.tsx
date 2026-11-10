@@ -1,4 +1,4 @@
-import { CONTRACT_COMPANY_NAME, contractRuleSections, formatBRL, onlyDigits, type ContractSheetData } from "@eletrorent/shared";
+import { CONTRACT_COMPANY_NAME, contractRuleSections, formatBRL, formatCpf, type ContractSheetData } from "@eletrorent/shared";
 
 export function signedLine(iso: string) {
   const date = new Date(iso);
@@ -28,7 +28,7 @@ export function ContractSheet({ data, signedAt }: { data: ContractSheetData; sig
             </p>
             <p>
               <span className="font-extrabold">CPF: </span>
-              <span className="font-medium">{onlyDigits(data.lesseeCpf)}</span>
+              <span className="font-medium">{formatCpf(data.lesseeCpf)}</span>
             </p>
             <p>
               <span className="font-extrabold">ENDEREÇO: </span>
