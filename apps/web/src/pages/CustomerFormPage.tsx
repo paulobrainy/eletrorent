@@ -1,7 +1,8 @@
-import { customerSchema, formatCpf, formatPhone } from "@eletrorent/shared";
-import { FormEvent, useEffect, useState } from "react";
+import { customerSchema, formatCpf, formatPhone, maskCep, onlyDigits } from "@eletrorent/shared";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
+import { lookupStreet, lookupZip } from "../lib/cep";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
@@ -14,10 +15,26 @@ type Customer = {
   cnh: string | null;
   cnhExpiry: string | null;
   address: string | null;
+  streetNumber: string | null;
+  complement: string | null;
+  district: string | null;
+  zipCode: string | null;
   contracts?: number;
 };
 
-const empty = { name: "", cpf: "", phone: "", email: "", cnh: "", cnhExpiry: "", address: "" };
+const empty = {
+  name: "",
+  cpf: "",
+  phone: "",
+  email: "",
+  cnh: "",
+  cnhExpiry: "",
+  zipCode: "",
+  address: "",
+  streetNumber: "",
+  complement: "",
+  district: "",
+};
 
 export function CustomerFormPage() {
   const { id } = useParams();
@@ -29,7 +46,9 @@ export function CustomerFormPage() {
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lookupNote, setLookupNote] = useState("");
   const notice = useNotice();
+  const streetTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -42,7 +61,11 @@ export function CustomerFormPage() {
           email: customer.email ?? "",
           cnh: customer.cnh ?? "",
           cnhExpiry: customer.cnhExpiry ?? "",
+          zipCode: maskCep(customer.zipCode ?? ""),
           address: customer.address ?? "",
+          streetNumber: customer.streetNumber ?? "",
+          complement: customer.complement ?? "",
+          district: customer.district ?? "",
         });
         setContracts(customer.contracts ?? 0);
       })
@@ -52,6 +75,95 @@ export function CustomerFormPage() {
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  useEffect(() => {
+    return () => {
+      if (streetTimer.current) window.clearTimeout(streetTimer.current);
+    };
+  }, []);
+
+  function onZip(value: string) {
+    const zipCode = maskCep(value);
+    const digits = onlyDigits(zipCode);
+    if (digits.length === 0) {
+      if (streetTimer.current) window.clearTimeout(streetTimer.current);
+      setLookupNote("");
+      setForm((current) => ({
+        ...current,
+        zipCode: "",
+        address: "",
+        streetNumber: "",
+        complement: "",
+        district: "",
+      }));
+      return;
+    }
+    set("zipCode", zipCode);
+    if (digits.length !== 8) {
+      setLookupNote("");
+      return;
+    }
+    void fillFromZip(digits);
+  }
+
+  async function fillFromZip(digits: string) {
+    setLookupNote("");
+    try {
+      const found = await lookupZip(digits);
+      if (!found) {
+        setLookupNote("CEP não encontrado.");
+        return;
+      }
+      setForm((current) => {
+        if (onlyDigits(current.zipCode) !== digits) return current;
+        return {
+          ...current,
+          address: found.street || current.address,
+          district: found.district || current.district,
+        };
+      });
+    } catch {
+      setLookupNote("Não foi possível consultar o CEP.");
+    }
+  }
+
+  function onAddress(value: string) {
+    set("address", value);
+    if (streetTimer.current) window.clearTimeout(streetTimer.current);
+    const street = value.trim();
+    if (street.length < 3) {
+      setLookupNote("");
+      return;
+    }
+    streetTimer.current = window.setTimeout(() => {
+      void fillFromStreet(street);
+    }, 600);
+  }
+
+  async function fillFromStreet(street: string) {
+    setLookupNote("");
+    try {
+      const found = await lookupStreet(street);
+      if (found === "many") {
+        setLookupNote("Há mais de um CEP para este endereço em Praia Grande.");
+        return;
+      }
+      if (!found) {
+        setLookupNote("Nenhum CEP encontrado para este endereço em Praia Grande.");
+        return;
+      }
+      setForm((current) => {
+        if (current.address.trim() !== street) return current;
+        return {
+          ...current,
+          zipCode: maskCep(found.zipCode),
+          district: found.district || current.district,
+        };
+      });
+    } catch {
+      setLookupNote("Não foi possível consultar o endereço.");
+    }
   }
 
   async function onSubmit(event: FormEvent) {
@@ -124,9 +236,26 @@ export function CustomerFormPage() {
             <input className="field" type="date" value={form.cnhExpiry} onChange={(event) => set("cnhExpiry", event.target.value)} />
           </Field>
         </div>
-        <Field label="Endereço" error={fields.address}>
-          <input className="field" value={form.address} onChange={(event) => set("address", event.target.value)} />
-        </Field>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="CEP" error={fields.zipCode}>
+            <input className="field" inputMode="numeric" value={form.zipCode} onChange={(event) => onZip(event.target.value)} placeholder="00000-000" />
+          </Field>
+          <Field label="Endereço" error={fields.address}>
+            <input className="field" value={form.address} onChange={(event) => onAddress(event.target.value)} />
+          </Field>
+          <Field label="Número" error={fields.streetNumber}>
+            <input className="field" value={form.streetNumber} onChange={(event) => set("streetNumber", event.target.value)} />
+          </Field>
+          <Field label="Complemento" error={fields.complement}>
+            <input className="field" value={form.complement} onChange={(event) => set("complement", event.target.value)} />
+          </Field>
+          <Field label="Bairro" error={fields.district}>
+            <input className="field" value={form.district} onChange={(event) => set("district", event.target.value)} />
+          </Field>
+        </div>
+        <p className="text-sm text-ink/70">
+          {lookupNote || "O CEP completa o endereço. O endereço busca o CEP em Praia Grande - SP."}
+        </p>
         <p className="text-sm text-ink/70">A CNH pode ficar em branco no cadastro. A cláusula do contrato registra o que estiver preenchido.</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>

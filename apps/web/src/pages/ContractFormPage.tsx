@@ -27,6 +27,24 @@ function nowTime() {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
+function reservationNotice(saved: {
+  profileReady: boolean | null;
+  delivery: { status: "SENT" | "FAILED" | "NOT_CONFIGURED" | "PENDING"; error: string | null } | null;
+  issueError?: string;
+}) {
+  if (saved.issueError) return `Reserva criada, mas o link não foi enviado. ${saved.issueError}`;
+  if (!saved.delivery) {
+    return "Reserva criada. Cadastre os dados da loja em Configurações para gerar e enviar o link de assinatura.";
+  }
+  if (saved.delivery.status === "SENT") {
+    return "Reserva criada com sucesso, oriente o cliente a assinar o contrato enviado pelo WhatsApp para finalizar a locação.";
+  }
+  if (saved.delivery.status === "NOT_CONFIGURED") {
+    return "Reserva criada e o link de assinatura foi gerado, mas o WhatsApp não está configurado. Nenhuma mensagem foi enviada.";
+  }
+  return `Reserva criada e o link foi gerado, mas o WhatsApp recusou o envio. ${saved.delivery.error ?? ""}`.trim();
+}
+
 export function ContractFormPage() {
   const navigate = useNavigate();
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -171,8 +189,13 @@ export function ContractFormPage() {
     setError("");
     setFields({});
     try {
-      const saved = await api<{ id: string }>("/api/contracts", { method: "POST", body: JSON.stringify(parsed.data) });
-      notice.open("Reserva criada com sucesso, oriente o cliente a assinar o contrato enviado pelo WhatsApp para finalizar a locação.", { then: () => navigate(`/contratos/${saved.id}`) });
+      const saved = await api<{
+        id: string;
+        profileReady: boolean | null;
+        delivery: { status: "SENT" | "FAILED" | "NOT_CONFIGURED" | "PENDING"; error: string | null } | null;
+        issueError?: string;
+      }>("/api/contracts", { method: "POST", body: JSON.stringify(parsed.data) });
+      notice.open(reservationNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -199,7 +222,7 @@ export function ContractFormPage() {
 
   return (
     <div>
-      <PageHeader title="Nova locação" description="A moto fica reservada ao salvar. O texto definitivo do contrato é gravado quando o link de assinatura é gerado." />
+      <PageHeader title="Nova locação" description="A moto fica reservada ao salvar. Com a loja configurada, o link de assinatura é gerado e enviado pelo WhatsApp do cliente." />
       {notice.dialog}
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
@@ -241,8 +264,8 @@ export function ContractFormPage() {
               }
             }}>
               <option value="">Selecione</option>
-              <option value="DAILY">Diária</option>
               <option value="HOURS">Horas</option>
+              <option value="DAILY">Diária</option>
             </select>
           </Field>
           <Field label="Pacote" error={fields.packageId}>
@@ -321,7 +344,7 @@ export function ContractFormPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Reservar e criar"}</button>
+          <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Reservar e enviar"}</button>
           <Link to="/contratos" className="btn-secondary">Voltar</Link>
         </div>
       </form>

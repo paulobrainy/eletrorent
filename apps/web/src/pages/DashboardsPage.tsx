@@ -155,6 +155,7 @@ export function DashboardsPage() {
           </section>
 
           <RevenueChart contracts={report.contracts} from={report.from} to={report.to} />
+          <WeekdayChart contracts={report.contracts} />
 
           <section className="grid gap-4 lg:grid-cols-2">
             <Split title="Horas" count={report.summary.hours.count} cents={report.summary.hours.cents} total={report.summary.revenueCents} />
@@ -338,6 +339,100 @@ function RevenueChart({ contracts, from, to }: { contracts: Report["contracts"];
       )}
     </section>
   );
+}
+
+const weekdays = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+function WeekdayChart({ contracts }: { contracts: Report["contracts"] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const days = useMemo(() => weekdayTotals(contracts), [contracts]);
+  const width = 760;
+  const height = 280;
+  const pad = { left: 76, right: 16, top: 28, bottom: 36 };
+  const max = Math.max(...days.map((day) => day.cents), 0);
+  const innerWidth = width - pad.left - pad.right;
+  const innerHeight = height - pad.top - pad.bottom;
+  const baseline = pad.top + innerHeight;
+  const slot = innerWidth / days.length;
+  const barWidth = slot * 0.46;
+  const yAt = (cents: number) => baseline - (max === 0 ? 0 : (cents / max) * (innerHeight - 8));
+  const ticks = [0, 0.5, 1].map((ratio) => Math.round(max * ratio));
+  const active = hover != null ? days[hover] : null;
+  const hasRevenue = days.some((day) => day.cents > 0);
+
+  return (
+    <section className="card p-5">
+      <h2 className="font-bold">Faturamento por dia da semana</h2>
+      <p className="mt-1 text-sm text-ink/60">Soma o valor das locações retiradas em cada dia da semana, dentro do recorte.</p>
+      {!hasRevenue ? (
+        <p className="px-2 py-16 text-center text-sm text-ink/70">Nenhuma locação neste recorte.</p>
+      ) : (
+        <div className="relative mt-4">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="h-72 w-full"
+            role="img"
+            aria-label="Gráfico de colunas do faturamento por dia da semana"
+            onMouseLeave={() => setHover(null)}
+          >
+            {ticks.map((tick) => (
+              <text key={tick} x={pad.left - 10} y={yAt(tick) + 4} textAnchor="end" className="fill-ink/50" fontSize="12">
+                {axisMoney(tick)}
+              </text>
+            ))}
+            <line x1={pad.left} x2={width - pad.right} y1={baseline} y2={baseline} stroke="#172719" strokeOpacity="0.18" />
+            {days.map((day, index) => {
+              const x = pad.left + index * slot + (slot - barWidth) / 2;
+              const y = yAt(day.cents);
+              const barHeight = Math.max(0, baseline - y);
+              return (
+                <g key={day.label} onMouseEnter={() => setHover(index)}>
+                  <rect x={x} y={y} width={barWidth} height={barHeight} rx="6" fill="#B1F36B" stroke="#172719" strokeWidth="1.5" />
+                  {day.cents > 0 ? (
+                    <text x={x + barWidth / 2} y={Math.max(16, y - 8)} textAnchor="middle" fill="#172719" fontSize="12" fontWeight="700">
+                      {formatBRL(day.cents)}
+                    </text>
+                  ) : null}
+                  <text x={x + barWidth / 2} y={height - 10} textAnchor="middle" className="fill-ink/50" fontSize="12">
+                    {day.short}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+          {active ? (
+            <div className="pointer-events-none absolute top-2 rounded-xl bg-ink px-3 py-2 text-sm text-white shadow-card" style={{ left: `min(${((pad.left + hover! * slot) / width) * 100}%, calc(100% - 11rem))` }}>
+              <p className="font-semibold text-limebrand">{formatBRL(active.cents)}</p>
+              <p className="text-mist">{active.label} · {countLabel(active.count)}</p>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function weekdayTotals(contracts: Report["contracts"]) {
+  const cents = [0, 0, 0, 0, 0, 0, 0];
+  const count = [0, 0, 0, 0, 0, 0, 0];
+  for (const contract of contracts) {
+    const index = weekdayIndex(contract.startDate);
+    if (index < 0) continue;
+    cents[index] += contract.cents;
+    count[index] += 1;
+  }
+  return weekdays.map((label, index) => ({
+    label,
+    short: label.slice(0, 3),
+    cents: cents[index],
+    count: count[index],
+  }));
+}
+
+function weekdayIndex(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return -1;
+  return (new Date(year, month - 1, day).getDay() + 6) % 7;
 }
 
 function buildSeries(contracts: Report["contracts"], grain: Grain, from: string | null, to: string | null) {

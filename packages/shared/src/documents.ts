@@ -22,6 +22,25 @@ export function formatCpf(value: string): string {
   return `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
 }
 
+export function maskCep(value: string): string {
+  const cep = onlyDigits(value).slice(0, 8);
+  if (cep.length <= 5) return cep;
+  return `${cep.slice(0, 5)}-${cep.slice(5)}`;
+}
+
+export function customerAddressLine(parts: {
+  address?: string | null;
+  streetNumber?: string | null;
+  complement?: string | null;
+  district?: string | null;
+  zipCode?: string | null;
+}): string {
+  const street = [parts.address?.trim(), parts.streetNumber?.trim()].filter(Boolean).join(", ");
+  const line = [street, parts.complement?.trim(), parts.district?.trim()].filter(Boolean).join(", ");
+  const cep = maskCep(parts.zipCode ?? "");
+  return [line, cep.length === 9 ? cep : ""].filter(Boolean).join(", ");
+}
+
 export function isValidCnpj(value: string): boolean {
   const cnpj = onlyDigits(value);
   if (cnpj.length !== 14 || /^(\d)\1+$/.test(cnpj)) return false;

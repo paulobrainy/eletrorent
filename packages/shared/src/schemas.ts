@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidCnpj, isValidCpf } from "./documents";
+import { isValidCnpj, isValidCpf, onlyDigits } from "./documents";
 import { isValidPhone } from "./phone";
 import { rentalDays } from "./text";
 
@@ -64,6 +64,13 @@ export const customerSchema = z.object({
   cnh: optionalText(20),
   cnhExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida").optional().or(z.literal("")),
   address: optionalText(240),
+  streetNumber: optionalText(20),
+  complement: optionalText(80),
+  district: optionalText(80),
+  zipCode: z
+    .string()
+    .trim()
+    .refine((value) => onlyDigits(value).length === 0 || onlyDigits(value).length === 8, "CEP inválido"),
 });
 
 const currentYear = new Date().getFullYear();

@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { z } from "zod";
 import { cancelSchema, contractChargesSchema, contractNumber, contractSchema, contractTotalCents, reaisToCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
@@ -22,10 +21,6 @@ import { getStoreProfile, profileIsComplete } from "../services/store";
 const router = Router();
 router.use(requireAuth);
 
-const issueSchema = z.object({
-  sendWhatsapp: z.boolean().optional().default(false),
-});
-
 router.get(
   "/",
   asyncHandler(async (req, res) => {
@@ -35,11 +30,13 @@ router.get(
     const date = String(req.query.date ?? "").trim();
     const value = String(req.query.value ?? "").trim();
     const status = String(req.query.status ?? "").trim();
+    const additional = String(req.query.additional ?? "").trim();
     const allowed = ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE", "COMPLETED", "CANCELLED"];
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new AppError(422, "VALIDATION", "Data inválida.");
     const valueCents = value ? reaisToCents(value) : null;
     if (value && valueCents == null) throw new AppError(422, "VALIDATION", "Valor inválido.");
     if (status && !allowed.includes(status)) throw new AppError(422, "VALIDATION", "Status inválido.");
+    if (additional && additional !== "1" && additional !== "0") throw new AppError(422, "VALIDATION", "Filtro inválido.");
 
     const where: Prisma.ContractWhereInput = {};
     if (status) where.status = status as "DRAFT";
@@ -50,12 +47,15 @@ router.get(
       where.startDate = { lte: day };
       where.expectedEndDate = { gte: day };
     }
+    if (additional === "1") where.charges = { some: { amountCents: { gt: 0 } } };
+    if (additional === "0") where.charges = { none: { amountCents: { gt: 0 } } };
 
     const rows = await prisma.contract.findMany({
       where,
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         motorcycle: { select: { id: true, code: true, brand: true, model: true } },
+        charges: { select: { amountCents: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -65,6 +65,8 @@ router.get(
         const startDate = dateToIso(item.startDate);
         const expectedEndDate = dateToIso(item.expectedEndDate);
         const days = rentalDays(startDate, expectedEndDate);
+        const totalCents = contractTotalCents(item.billingMode, days, item.dailyRateCents);
+        const additionalCents = item.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
         return {
           id: item.id,
           code: contractNumber(item.number),
@@ -72,7 +74,9 @@ router.get(
           startDate,
           expectedEndDate,
           days,
-          totalCents: contractTotalCents(item.billingMode, days, item.dailyRateCents),
+          totalCents,
+          additionalCents,
+          finalCents: Math.max(0, totalCents + additionalCents - item.discountCents),
           customer: item.customer,
           motorcycle: item.motorcycle,
           createdAt: item.createdAt.toISOString(),
@@ -94,8 +98,38 @@ router.post(
   "/",
   validate(contractSchema),
   asyncHandler(async (req, res) => {
-    const contract = await createContract(req.employee!.id, req.body);
-    res.status(201).json(presentContract(contract));
+    const created = await createContract(req.employee!.id, req.body);
+    const profile = await getStoreProfile();
+    if (!profileIsComplete(profile)) {
+      res.status(201).json({
+        ...presentContract(created, { profileReady: false }),
+        delivery: null,
+      });
+      return;
+    }
+
+    try {
+      const result = await issueContract(created.id, req.employee!.id);
+      const fresh = await prisma.contract.findUniqueOrThrow({
+        where: { id: created.id },
+        include: contractInclude,
+      });
+      res.status(201).json({
+        ...presentContract(fresh, { profileReady: true }),
+        delivery: {
+          status: result.delivery.status,
+          error: result.delivery.error,
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      const message = error instanceof AppError ? error.message : "Não foi possível gerar o link de assinatura.";
+      res.status(201).json({
+        ...presentContract(created, { profileReady: true }),
+        delivery: null,
+        issueError: message,
+      });
+    }
   }),
 );
 
@@ -118,9 +152,8 @@ router.get(
 
 router.post(
   "/:id/issue",
-  validate(issueSchema),
   asyncHandler(async (req, res) => {
-    const result = await issueContract(req.params.id, req.employee!.id, req.body.sendWhatsapp);
+    const result = await issueContract(req.params.id, req.employee!.id);
     const fresh = await prisma.contract.findUniqueOrThrow({
       where: { id: result.contract.id },
       include: contractInclude,

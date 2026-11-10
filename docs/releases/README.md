@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-09 — Ajustes gerais
+
+- **Resumo:** O link de assinatura sai ao reservar, e a mesma branch reúne lista, gráfico, contrato, endereço e páginas legais. A alteração está só na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Alterações:** Envio automático do WhatsApp na reserva e na emissão. Colunas VL. Previsto, VL. Adicional e VL. Final, com filtro de adicional. Gráfico de colunas por dia da semana. Cards Retirada, Devolução prevista e Devolução real. CPF do cartão com ponto e traço. Cliente com número, complemento, bairro e CEP. Período com Horas antes de Diária. Páginas `/privacidade` e `/termos`.
+- **Impactos:** A migração `20261109220000_customer_address_parts` foi aplicada no Postgres local `127.0.0.1:5433`. O Supabase não foi migrado. Sem credenciais da Meta, o envio fica `NOT_CONFIGURED`. A busca de CEP pelo endereço vale para Praia Grande - SP.
+- **Validações:** `npm run typecheck` passou nos três pacotes depois do endereço. `npm run typecheck -w @eletrorent/web` passou de novo depois dos cards de horário. `/privacidade` e `/termos` abriram no browser local. As telas logadas não foram abertas.
+- **Riscos e observações:** Nada foi commitado. Publicar sem a migração nova quebra o cadastro de cliente em produção. Os links legais do Railway só respondem depois da publicação.
+
 ## 2026-11-09 — Site, assinatura e devolução
 
 - **Resumo:** O site espera a foto antes de mostrar a tela, o WhatsApp público muda de número e o contrato separa despesa adicional de devolução. O código está em `8175ac2`. `96daff4` registrou a publicação anterior. Não houve PR.
