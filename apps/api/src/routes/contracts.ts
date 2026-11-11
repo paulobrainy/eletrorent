@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { cancelSchema, contractChargesSchema, contractNumber, contractSchema, contractTotalCents, reaisToCents, rentalDays } from "@eletrorent/shared";
+import { cancelSchema, contractChargesSchema, contractNumber, contractRentalCents, contractSchema, reaisToCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -41,7 +41,7 @@ router.get(
     const where: Prisma.ContractWhereInput = {};
     if (status) where.status = status as "DRAFT";
     if (customer) where.customer = { name: { contains: customer, mode: "insensitive" } };
-    if (motorcycle) where.motorcycleId = motorcycle;
+    if (motorcycle) where.OR = [{ motorcycleId: motorcycle }, { items: { some: { motorcycleId: motorcycle } } }];
     if (date) {
       const day = parseDate(date);
       where.startDate = { lte: day };
@@ -55,6 +55,7 @@ router.get(
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         motorcycle: { select: { id: true, code: true, brand: true, model: true } },
+        items: { orderBy: { sortOrder: "asc" }, select: { motorcycle: { select: { code: true, model: true } } } },
         charges: { select: { amountCents: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -65,7 +66,8 @@ router.get(
         const startDate = dateToIso(item.startDate);
         const expectedEndDate = dateToIso(item.expectedEndDate);
         const days = rentalDays(startDate, expectedEndDate);
-        const totalCents = contractTotalCents(item.billingMode, days, item.dailyRateCents);
+        const itemCount = item.items.length > 0 ? item.items.length : 1;
+        const totalCents = contractRentalCents(item.billingMode, days, item.dailyRateCents, itemCount);
         const additionalCents = item.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
         return {
           id: item.id,
@@ -76,9 +78,11 @@ router.get(
           days,
           totalCents,
           additionalCents,
+          discountCents: item.discountCents,
           finalCents: Math.max(0, totalCents + additionalCents - item.discountCents),
           customer: item.customer,
           motorcycle: item.motorcycle,
+          items: (item.items.length > 0 ? item.items.map((row) => row.motorcycle) : [item.motorcycle]),
           createdAt: item.createdAt.toISOString(),
         };
       })

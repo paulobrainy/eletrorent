@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Shell } from "./components/Shell";
 import { Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
@@ -30,8 +31,37 @@ function RequireAuth() {
   return <Shell />;
 }
 
+const phoneViewport = "width=device-width, initial-scale=1";
+
+function FitPhoneScreen() {
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) active.blur();
+    window.scrollTo(0, 0);
+    document.documentElement.scrollLeft = 0;
+    document.body.scrollLeft = 0;
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    meta.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1");
+    const timer = window.setTimeout(() => {
+      meta.setAttribute("content", phoneViewport);
+    }, 100);
+    return () => {
+      window.clearTimeout(timer);
+      meta.setAttribute("content", phoneViewport);
+    };
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
+    <>
+    <FitPhoneScreen />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/acesso-interno" element={<LoginPage />} />
@@ -62,5 +92,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/painel" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

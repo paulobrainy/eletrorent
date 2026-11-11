@@ -1,4 +1,4 @@
-import { contractEquipmentName, contractSheetMatchesSnapshot, formatDateAtTime, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
+import { contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
@@ -16,6 +16,7 @@ type PublicContract = {
   startDate: string;
   expectedEndDate: string;
   billingMode: "DAILY" | "HOURS";
+  dailyRateCents: number;
   packageName: string;
   startTime: string;
   endTime: string;
@@ -32,6 +33,7 @@ type PublicContract = {
   cancelReason: string | null;
   signedAt: string | null;
   motorcycle: { brand: string; model: string; code: string; assetValueCents: number };
+  items?: { brand: string; model: string; code: string; assetValueCents: number }[];
   signature: { signerName: string; signedAt: string; signaturePng: string } | null;
 };
 
@@ -163,7 +165,7 @@ export function SignPage() {
                   <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
                 </Field>
                 <Field label="CPF" error={fields.signerCpf}>
-                  <input className="field" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder="123.456.789.00" />
+                  <input className="field" inputMode="numeric" maxLength={14} value={cpf} onChange={(event) => setCpf(maskCpf(event.target.value))} placeholder="123.456.789-00" />
                 </Field>
                 <div role="group" aria-labelledby="assinatura-label">
                   <span className="label" id="assinatura-label">Assinatura</span>
@@ -183,6 +185,14 @@ export function SignPage() {
       </main>
     </div>
   );
+}
+
+function maskCpf(value: string) {
+  const digits = onlyDigits(value).slice(0, 11);
+  const parts = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9)].filter((part) => part.length > 0);
+  const head = parts.join(".");
+  const tail = digits.slice(9);
+  return tail ? `${head}-${tail}` : head;
 }
 
 function SignatureCountdown({ secondsLeft, onElapsed }: { secondsLeft: number; onElapsed: () => void }) {
@@ -228,12 +238,15 @@ function sheetData(contract: PublicContract): ContractSheetData {
     lesseeName: contract.lesseeName ?? "",
     lesseeCpf: contract.lesseeCpf ?? "",
     address: contract.address,
-    equipmentName: contractEquipmentName(contract.motorcycle.brand, contract.motorcycle.model),
-    totalCents: contract.totalCents,
+    ...equipmentSheet({
+      bikes: contract.items && contract.items.length > 0 ? contract.items : [contract.motorcycle],
+      billingMode: contract.billingMode,
+      days: contract.days,
+      rateCents: contract.dailyRateCents,
+    }),
     packageName: rentalPackageLabel(contract.packageName, contract.billingMode),
     startsAt: formatDateAtTime(contract.startDate, contract.startTime),
     endsAt: formatDateAtTime(contract.expectedEndDate, contract.endTime),
-    assetValueCents: contract.motorcycle.assetValueCents,
   };
 }
 

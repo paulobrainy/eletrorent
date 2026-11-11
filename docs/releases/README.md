@@ -1,12 +1,20 @@
 # Notas de release
 
+## 2026-11-10 — Vários itens na locação
+
+- **Resumo:** Uma locação pode reunir até 10 motos no mesmo cliente e no mesmo contrato. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Alterações:** Nova locação em popup, com OK, Limpar e Cancelar, e "Reservar e Enviar" para um único contrato. `ContractItem`. Somas de locação e de roubo, furto ou perda total. Card Desconto e coluna VL. Desconto. Dashboards pelo valor final, sem a caução. CPF da assinatura formatado ao digitar. Tela recentralizada no celular ao trocar de rota. Capacete obrigatório nas regras de segurança. "Enviar pelo WhatsApp" abre `wa.me` com o link.
+- **Impactos:** A migração `20261110210000_contract_items` está no schema `dev`. O schema `work` não a recebeu. Contrato antigo, sem itens, continua como uma moto. Link de assinatura já emitido guarda o texto anterior, inclusive a cláusula do capacete, até ser gerado de novo. Período, pacote, valor, caução e observação do contrato são os do primeiro item.
+- **Validações:** `npm run typecheck` passou nos três pacotes neste encerramento. No browser local, o cliente da segunda linha ficou travado e a troca na primeira atualizou as duas linhas. "Reservar e Enviar" não foi clicado.
+- **Riscos e observações:** Publicar sem aplicar a migração nova no schema `work` quebra a locação. Não há aceite formal.
+
 ## 2026-11-10 — Tabela pública de pacotes
 
-- **Resumo:** A página `/pacotes` fica com Pacote, Valor Hora e Valor Total. A coluna Tempo sai, e no celular o cabeçalho permanece visível. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Resumo:** A página `/pacotes` fica com Pacote, Valor Hora e Valor Total. A coluna Tempo sai, e no celular o cabeçalho permanece visível. O PR #11 levou isso para `main` (`97726cf`). A publicação no site não foi conferida neste encerramento.
 - **Alterações:** `SitePackagesPage.tsx`, `content.ts` e `site.css`. Abaixo de 640 px as colunas ocupam 36%, 30% e 34% da tabela e o texto acompanha a largura da tela.
-- **Impactos:** Os sete preços permanecem. O cadastro interno em `/painel/pacotes` não muda. O site publicado ainda mostra a tabela anterior.
-- **Validações:** `npm run typecheck -w @eletrorent/web` passou. No browser local, 320 px, 390 px e 430 px mostraram o cabeçalho, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois da correção.
-- **Riscos e observações:** Nada desta tabela foi commitado. Não há aceite formal.
+- **Impactos:** Os sete preços permanecem. O cadastro interno em `/painel/pacotes` não muda.
+- **Validações:** `npm run typecheck -w @eletrorent/web` passou antes do merge. No browser local, 320 px, 390 px e 430 px mostraram o cabeçalho, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois da correção.
+- **Riscos e observações:** O código está em `main`. Este encerramento não conferiu se o site publicado já mostra esta tabela. Não há aceite formal.
 
 ## 2026-11-10 — Dev e produção
 

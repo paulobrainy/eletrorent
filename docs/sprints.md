@@ -1,17 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `ajustes_gerais`, em `5756091`, com a tabela de `/pacotes` ainda sem commit. `origin/main` está em `2384ae0`.
+Nenhum prazo foi atribuído pelo repositório. A branch de trabalho é `ajustes_gerais`, no mesmo commit de `origin/main` (`97726cf`). As alterações deste ciclo estão sem commit.
 
 ## Ciclo atual
 
 - **Período:** 2026-11-10.
-- **Objetivo:** Tirar a coluna Tempo da tabela pública de pacotes e manter o cabeçalho visível no celular.
-- **Itens planejados:** TASK-051 de `docs/backlog.md`.
-- **Entregáveis:** `/pacotes` com Pacote, Valor Hora e Valor Total, e o cabeçalho visível abaixo de 640 px.
-- **Critérios de aceite:** a coluna Tempo não aparece; os sete preços permanecem; no celular os três títulos aparecem e a tabela cabe na largura. No browser local, 320 px, 390 px e 430 px cumpriram isso. O iPhone físico não foi reaberto depois da correção.
-- **Status:** sem commit, sem PR e sem publicação. `npm run typecheck -w @eletrorent/web` passou.
+- **Objetivo:** Aceitar várias motos numa locação e num contrato, e aplicar os ajustes pedidos em seguida na mesma tela.
+- **Itens planejados:** TASK-052 e TASK-053 de `docs/backlog.md`.
+- **Entregáveis:** Nova locação com itens no mesmo cliente e um único contrato. Card Desconto, coluna VL. Desconto e Dashboards pelo valor final. CPF da assinatura formatado. Tela do celular recentralizada ao trocar de rota. Capacete obrigatório nas regras de segurança. Botão de WhatsApp do contrato abre `wa.me` com o link.
+- **Critérios de aceite:** o segundo item não troca o cliente; mudar o primeiro atualiza os demais; "Reservar e Enviar" abre um contrato com todas as motos; as somas de locação e de roubo incluem os itens; o link já emitido guarda o texto anterior. No browser, o cliente travado foi conferido. O envio da reserva, a ordem dos botões, o cabeçalho e a cláusula do capacete não foram abertos.
+- **Status:** sem commit, sem PR e sem publicação. `npm run typecheck` passou nos três pacotes neste encerramento. A migração nova está no schema `dev` e não está no schema `work`.
 
 ## Ciclos anteriores
+
+- **2026-11-10 — Tabela pública de pacotes.** TASK-051. O PR #11 foi mergeado em `main` (`97726cf`). Não há aceite formal. A publicação no site não foi conferida neste encerramento.
 
 - **2026-11-10 — Dev e produção.** TASK-050. O PR #10 foi mergeado em `main` (`2384ae0`). O deploy observado foi `07028953-e475-4ce5-9f48-b0ae8cbdcc7a`. A migração de endereço foi aplicada no schema `work` a partir desta máquina. Não há aceite formal.
 - **2026-11-09 — Ajustes gerais.** TASK-048 e TASK-049. O PR #9 foi mergeado em `main` (`2683efc`).

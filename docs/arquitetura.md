@@ -1,12 +1,26 @@
 # Arquitetura
 
-Em 2026-11-10, `origin/main` está em `2384ae0`, merge do PR #10. A branch `ajustes_gerais` está em `5756091`, com a tabela pública de `/pacotes` ainda sem commit. Presença no código não significa aceite formal.
+Em 2026-11-10, `origin/main` está em `97726cf`, merge do PR #11. A branch `ajustes_gerais` está nesse mesmo commit, com as alterações abaixo ainda sem commit. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-10 — vários itens na locação, sem commit
+
+Na branch `ajustes_gerais`, a partir de `main` (`97726cf`). Nada desta lista foi commitado, mergeado ou publicado. A migração `20261110210000_contract_items` está no schema `dev`. O schema `work` não a recebeu.
+
+- A nova locação abre só com "Adicionar Item". O formulário fica num popup, com os botões OK, Limpar e Cancelar, nessa ordem. OK grava a linha na tabela local. "Reservar e Enviar" aparece depois da primeira linha. Há no máximo 10 motos, sem repetir. Da segunda linha em diante o cliente fica travado no cliente da primeira; mudar o cliente da primeira atualiza as linhas já escolhidas. O `POST /api/contracts` manda todas as motos e usa período, pacote, valor, caução e observação da primeira linha. O OK do aviso abre `/contratos/:id`.
+- `Contract.motorcycleId` continua sendo a primeira moto. Cada moto vira uma linha `ContractItem`. Contrato antigo, sem essas linhas, segue como uma moto. Criar reserva todas. Assinar passa todas a `RENTED`. Cancelar, concluir ou expirar a assinatura libera as que nenhum outro contrato aberto ainda segura. A consulta e a exclusão da moto também enxergam `ContractItem`.
+- O valor da locação é `contractRentalCents`: o total do pacote multiplicado pela quantidade de motos. A frase de roubo, furto ou perda total soma `assetValueCents`. Com uma moto, a linha de equipamento do texto continua `1x` marca e modelo. Com mais de uma, há uma linha por moto e o total soma essas linhas.
+- No detalhe, o card Desconto fica depois de Adicional e usa `discountCents`. Valor total é previsto mais adicional, menos desconto, sem ficar abaixo de zero. A caução continua de fora. A lista ganha VL. Desconto depois de VL. Adicional; célula vazia quando o desconto é zero. O nome do cliente no cabeçalho do detalhe não repete as motos. Elas seguem no cartão e na coluna da lista.
+- `GET /api/reports` calcula cards, gráficos e a lista do recorte com locação vezes a quantidade de motos, mais cobranças, menos desconto. A caução continua a soma de `depositCents`.
+- "Enviar pelo WhatsApp" abre `wa.me` do telefone do cliente com o link de assinatura no texto. Sem link, o botão fica desabilitado, com o mesmo rótulo. `POST /api/contracts/:id/whatsapp` e o envio automático não mudam.
+- Na assinatura, o CPF é formatado enquanto a pessoa digita, no placeholder `123.456.789-00`. A API continua comparando só os dígitos.
+- Abaixo de 1024 px, trocar de rota no painel zera o deslocamento e, por 100 ms, limita o zoom do viewport. Texto de `input`, `select` e `textarea` fica em 16 px. O desktop permanece em 14 px.
+- A seção "1. REGRAS DE USO E SEGURANÇA" ganha a cláusula "É obrigatório o uso de capacete para a condução de scooter elétrica." O cartão e o texto congelado na próxima emissão usam essa cláusula. Link já emitido guarda o texto anterior até ser gerado de novo.
 
 ## Acréscimos de 2026-11-10 — produção e tabela de pacotes
 
 O PR #10 entrou em `main` (`2384ae0`). O deploy observado no Railway foi `07028953-e475-4ce5-9f48-b0ae8cbdcc7a`, com sucesso. O log desse deploy mostrou o passo de start `npm run start` e não mostrou `npm run db:deploy`. `GET /api/contracts/:id` respondia 500 porque a coluna `Customer.streetNumber` não existia no schema `work`. A migração `20261109220000_customer_address_parts` foi aplicada nesse schema a partir desta máquina, com `CONFIRM_PRODUCTION=sim`. A consulta seguinte listou `streetNumber`, `complement`, `district` e `zipCode`. O contrato não foi reaberto depois disso.
 
-Na mesma branch, ainda sem commit, a tabela pública de `/pacotes` ficou com Pacote, Valor Hora e Valor Total. A coluna Tempo saiu. Abaixo de 640 px o cabeçalho permanece visível e as três colunas usam 36%, 30% e 34% da tabela, com texto em `clamp` pela largura da tela. O cadastro interno em `/painel/pacotes` não mudou. No browser local, a tabela foi conferida em 320 px, 390 px e 430 px, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois dessa correção.
+A tabela pública de `/pacotes` entrou em `main` no PR #11 (`97726cf`). Ela ficou com Pacote, Valor Hora e Valor Total. A coluna Tempo saiu. Abaixo de 640 px o cabeçalho permanece visível e as três colunas usam 36%, 30% e 34% da tabela, com texto em `clamp` pela largura da tela. O cadastro interno em `/painel/pacotes` não mudou. No browser local, a tabela foi conferida em 320 px, 390 px e 430 px, sem corte de texto e sem rolagem horizontal da página. O iPhone físico não foi reaberto depois dessa correção.
 
 ## Acréscimos de 2026-11-09 — ajustes gerais, sem commit
 
@@ -193,9 +207,9 @@ O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preen
 
 ### Locação
 
-1. `ContractFormPage` carrega clientes, motos `AVAILABLE` e pacotes. Se cliente ou moto vier vazio, a tela não abre o formulário. O período começa em "Selecione".
-2. O pacote fica ao lado do período. A lista mostra só pacotes do tipo escolhido, do menor para o maior (horas ou faixa de diárias). O valor em reais só é preenchido depois que um pacote é escolhido. Na diária, com as duas datas e um pacote já escolhido, a faixa 1, 2 ou 3 ou mais escolhe o pacote correspondente e o valor de uma diária. O total da diária continua sendo dias vezes esse valor. Nas horas, o pacote preenche o valor fechado e a hora final. A caução começa em `0,00`.
-3. `POST /api/contracts` só cria se a moto ainda estiver `AVAILABLE` dentro da transação. O status da moto passa a `RESERVED` e o contrato nasce `DRAFT`. Se o perfil da loja passa em `storeProfileSchema`, a mesma resposta emite o link e envia o WhatsApp. Sem esse perfil, a reserva permanece `DRAFT` e nenhuma mensagem é enviada. Se a emissão falha depois da reserva, a resposta continua `201`, com `issueError`, e o contrato fica em rascunho.
+1. `ContractFormPage` carrega clientes, motos `AVAILABLE` e pacotes. Se cliente ou moto vier vazio, a tela mostra "Ainda falta cadastro" e não abre o formulário. Com cadastro, a tela começa em "Adicionar Item". O formulário abre em popup. O período começa em "Selecione". OK grava uma linha local. Da segunda linha em diante o cliente fica no cliente da primeira.
+2. Dentro do popup, o pacote fica ao lado do período. A lista mostra só pacotes do tipo escolhido, do menor para o maior (horas ou faixa de diárias). O valor em reais só é preenchido depois que um pacote é escolhido. Na diária, com as duas datas e um pacote já escolhido, a faixa 1, 2 ou 3 ou mais escolhe o pacote correspondente e o valor de uma diária. O total da diária de cada linha é dias vezes esse valor. Nas horas, o pacote preenche o valor fechado e a hora final. A caução começa em `0,00`.
+3. "Reservar e Enviar" chama `POST /api/contracts` com `motorcycleIds` e com período, pacote, valor, caução e observação da primeira linha. A transação só cria se todas ainda estiverem `AVAILABLE`. Todas passam a `RESERVED`. `Contract.motorcycleId` recebe a primeira e cada moto vira `ContractItem`. O contrato nasce `DRAFT`. Se o perfil da loja passa em `storeProfileSchema`, a mesma resposta emite o link e envia o WhatsApp. Sem esse perfil, a reserva permanece `DRAFT` e nenhuma mensagem é enviada. Se a emissão falha depois da reserva, a resposta continua `201`, com `issueError`, e o contrato fica em rascunho. O aviso abre esse único contrato.
 4. O detalhe mostra prévia do texto só quando o perfil da loja passa em `storeProfileSchema`. A prévia não é gravada.
 5. `POST /api/contracts/:id/issue` congela texto, hash, nome, CPF, token e validade. O status vai para `AWAITING_SIGNATURE`. Repetir a emissão nesse status, ou ainda em `DRAFT`, gera outro token e substitui o snapshot.
 6. Toda emissão envia o link pelo WhatsApp. Não há checkbox. A entrega pode ser `SENT`, `FAILED` ou `NOT_CONFIGURED`. Sem credenciais, nada é marcado como enviado.
@@ -336,13 +350,13 @@ Status de moto: `AVAILABLE`, `RESERVED`, `RENTED`, `MAINTENANCE`, `INACTIVE`. O 
 
 Status de contrato: `DRAFT`, `AWAITING_SIGNATURE`, `ACTIVE`, `COMPLETED`, `CANCELLED`.
 
-Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts` aceita `1.250,50` ou `1250.50` e devolve `null` se o texto não for um valor de até duas casas. Diária máxima no Zod: `100_000_00` centavos. Caução mínima 0 e o mesmo máximo. Na diária, o total previsto é `rentalDays * dailyRateCents`. Nas horas, o total é o valor do pacote, sem multiplicar pelos dias. A caução não entra nessa soma.
+Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts` aceita `1.250,50` ou `1250.50` e devolve `null` se o texto não for um valor de até duas casas. Diária máxima no Zod: `100_000_00` centavos. Caução mínima 0 e o mesmo máximo. Na diária, o total de uma moto é `rentalDays * dailyRateCents`. Nas horas, o total de uma moto é o valor do pacote, sem multiplicar pelos dias. `contractRentalCents` multiplica esse total pela quantidade de motos. Contrato sem `ContractItem` conta como uma. A caução não entra nessa soma.
 
 `rentalDays` (`packages/shared/src/text.ts`) exige `YYYY-MM-DD`, interpreta meia-noite UTC, rejeita devolução anterior e devolve no mínimo 1. O mesmo dia vale 1. A data final não soma diária extra. `parseDate` grava `T00:00:00.000Z`. `dateToIso` devolve os dez primeiros caracteres do ISO.
 
 Número exibido: `VL-` + inteiro com cinco dígitos (`contractNumber`).
 
-O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo Eletrorent Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, uma linha `1x` marca e modelo com o total da locação, total a pagar e três blocos: regras de uso, responsabilidades e foro. A frase de roubo, furto ou perda total usa `formatBRL(assetValueCents)` da moto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
+O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo EletroRent Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, os equipamentos, o total a pagar e três blocos: regras de uso, responsabilidades e foro. Com uma moto, a linha de equipamento é `1x` marca e modelo. Com mais de uma, há uma linha por moto. A frase de roubo, furto ou perda total soma `assetValueCents`. A seção de segurança inclui a obrigatoriedade do capacete na scooter elétrica. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
 
 Hash: SHA-256 hex do texto UTF-8. Na assinatura o hash é recalculado e comparado ao valor gravado.
 

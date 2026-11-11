@@ -101,6 +101,7 @@ model Motorcycle {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   contracts      Contract[]
+  contractItems  ContractItem[]
 }
 
 model RentalPackage {
@@ -156,12 +157,25 @@ model Contract {
   signature         Signature?
   messages          OutboundMessage[]
   charges           ContractCharge[]
+  items             ContractItem[]
 
   @@index([status])
   @@index([customerId])
   @@index([motorcycleId])
   @@index([packageId])
   @@index([signatureDueAt])
+}
+
+model ContractItem {
+  id           String     @id @default(cuid())
+  contractId   String
+  contract     Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  motorcycleId String
+  motorcycle   Motorcycle @relation(fields: [motorcycleId], references: [id])
+  sortOrder    Int        @default(0)
+
+  @@index([contractId])
+  @@index([motorcycleId])
 }
 
 model ContractCharge {

@@ -2,6 +2,16 @@ export function contractTotalCents(billingMode: "DAILY" | "HOURS", days: number,
   return billingMode === "HOURS" ? rateCents : days * rateCents;
 }
 
+export function contractRentalCents(
+  billingMode: "DAILY" | "HOURS",
+  days: number,
+  rateCents: number,
+  itemCount = 1,
+): number {
+  const count = itemCount > 0 ? itemCount : 1;
+  return contractTotalCents(billingMode, days, rateCents) * count;
+}
+
 export function rentalPackageLabel(name: string, billingMode: "DAILY" | "HOURS"): string {
   const trimmed = name.trim();
   if (trimmed) return trimmed;

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { contractNumber, contractTotalCents, rentalDays } from "@eletrorent/shared";
+import { contractNumber, contractRentalCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler } from "../lib/middleware";
@@ -24,13 +24,25 @@ function readDate(value: unknown, label: string) {
   return text;
 }
 
-function amount(contract: { billingMode: Mode; startDate: Date; expectedEndDate: Date; dailyRateCents: number }) {
+function amount(contract: {
+  billingMode: Mode;
+  startDate: Date;
+  expectedEndDate: Date;
+  dailyRateCents: number;
+  discountCents: number;
+  items: unknown[];
+  charges: { amountCents: number }[];
+}) {
+  const itemCount = contract.items.length > 0 ? contract.items.length : 1;
+  const additionalCents = contract.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
+  let rental = 0;
   try {
     const days = rentalDays(dateToIso(contract.startDate), dateToIso(contract.expectedEndDate));
-    return contractTotalCents(contract.billingMode, days, contract.dailyRateCents);
+    rental = contractRentalCents(contract.billingMode, days, contract.dailyRateCents, itemCount);
   } catch {
-    return contract.billingMode === "HOURS" ? contract.dailyRateCents : 0;
+    rental = contract.billingMode === "HOURS" ? contract.dailyRateCents * itemCount : 0;
   }
+  return Math.max(0, rental + additionalCents - contract.discountCents);
 }
 
 router.get(
@@ -64,6 +76,8 @@ router.get(
         include: {
           customer: { select: { id: true, name: true } },
           motorcycle: { select: { id: true, brand: true, model: true, code: true } },
+          items: { orderBy: { sortOrder: "asc" }, select: { motorcycle: { select: { id: true, brand: true, model: true, code: true } } } },
+          charges: { select: { amountCents: true } },
         },
         orderBy: [{ startDate: "desc" }, { number: "desc" }],
       });
@@ -88,8 +102,12 @@ router.get(
         customerId: contract.customer.id,
         customerName: contract.customer.name,
         motorcycleId: contract.motorcycle.id,
-        model: `${contract.motorcycle.brand} ${contract.motorcycle.model}`.trim(),
-        motorcycleCode: contract.motorcycle.code,
+        model: (contract.items.length > 0 ? contract.items.map((item) => item.motorcycle) : [contract.motorcycle])
+          .map((bike) => `${bike.brand} ${bike.model}`.trim())
+          .join(", "),
+        motorcycleCode: (contract.items.length > 0 ? contract.items.map((item) => item.motorcycle) : [contract.motorcycle])
+          .map((bike) => bike.code)
+          .join(", "),
       }))
       .filter((contract) => (status === "ALL" ? true : status === "BILLED" ? contract.status === "ACTIVE" || contract.status === "COMPLETED" : contract.status === status));
 

@@ -28,6 +28,7 @@ async function loadDashboard() {
       include: {
         customer: { select: { name: true, phone: true } },
         motorcycle: { select: { code: true, model: true, plate: true } },
+        items: { orderBy: { sortOrder: "asc" }, select: { motorcycle: { select: { code: true, model: true, plate: true } } } },
         package: { select: { extraHourCents: true } },
       },
     }),
@@ -74,7 +75,9 @@ router.get(
         status: item.status,
         customerName: item.customer.name,
         customerPhone: item.customer.phone,
-        motorcycle: `${item.motorcycle.code} · ${item.motorcycle.model}`,
+        motorcycle: (item.items.length > 0 ? item.items.map((row) => row.motorcycle) : [item.motorcycle])
+          .map((bike) => `${bike.code} · ${bike.model}`)
+          .join(", "),
         plate: item.motorcycle.plate,
         packageName: item.packageName,
         extraHourCents: item.package?.extraHourCents ?? null,

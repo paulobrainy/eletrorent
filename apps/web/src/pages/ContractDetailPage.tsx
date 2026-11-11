@@ -1,6 +1,6 @@
 import {
-  contractEquipmentName,
   customerAddressLine,
+  equipmentSheet,
   contractSheetMatchesSnapshot,
   extraHourChargeCents,
   formatBRL,
@@ -12,6 +12,7 @@ import {
   rentalPackageLabel,
   SIGNATURE_WINDOW_MINUTES,
   formatPhone,
+  toWhatsappNumber,
   messageStatusLabel,
   type ContractSheetData,
   type ContractStatus,
@@ -72,6 +73,7 @@ type Contract = {
     zipCode: string | null;
   };
   motorcycle: { code: string; brand: string; model: string; assetValueCents: number };
+  items: { code: string; brand: string; model: string; assetValueCents: number }[];
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
   messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
@@ -139,15 +141,6 @@ export function ContractDetailPage() {
     });
   }
 
-  async function resend() {
-    await run(async () => {
-      const result = await api<{ delivery: NonNullable<Delivery> }>(`/api/contracts/${id}/whatsapp`, { method: "POST" });
-      const fresh = await api<Contract>(`/api/contracts/${id}`);
-      setContract(fresh);
-      return deliveryNotice(result.delivery);
-    });
-  }
-
   async function cancel(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -204,7 +197,6 @@ export function ContractDetailPage() {
       <PageHeader
         eyebrow={contract.code}
         title={contract.customer.name}
-        description={`${contract.motorcycle.code} · ${contract.motorcycle.brand} ${contract.motorcycle.model}`}
         action={<ContractStatusPill status={contract.status} />}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
@@ -221,9 +213,10 @@ export function ContractDetailPage() {
         <Info label="Devolução real" value={contract.completedAt ? clock(contract.completedAt) : "Ainda não devolvida"} />
         <Info label="Pacote" value={rentalPackageLabel(contract.packageName, contract.billingMode)} />
       </section>
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-5">
         <Info label="Valor previsto" value={previsto} />
         <Info label="Adicional" value={formatBRL(additionalCents)} />
+        <Info label="Desconto" value={formatBRL(discountCents)} />
         <Info label="Valor total" value={formatBRL(Math.max(0, contract.totalCents + additionalCents - discountCents))} />
         <Info label="Caução" value={formatBRL(contract.depositCents)} />
       </section>
@@ -281,7 +274,18 @@ export function ContractDetailPage() {
         <div className="card p-5">
           <h2 className="font-bold">Reenviar o link atual</h2>
           <p className="mt-2 text-sm text-ink/70">Usa o mesmo link. Se a integração não estiver configurada, o histórico registra que nada foi enviado.</p>
-          <button className="btn-secondary mt-3" disabled={busy || notice.active} onClick={() => void resend()}>Enviar pelo WhatsApp</button>
+          {contract.signingUrl ? (
+            <a
+              className="btn-secondary mt-3"
+              href={`https://wa.me/${toWhatsappNumber(contract.customer.phone)}?text=${encodeURIComponent(contract.signingUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Enviar pelo WhatsApp
+            </a>
+          ) : (
+            <button type="button" className="btn-secondary mt-3" disabled>Enviar pelo WhatsApp</button>
+          )}
         </div>
       ) : null}
 
@@ -357,12 +361,15 @@ function sheetData(contract: Contract): ContractSheetData {
     lesseeName: contract.lesseeName || contract.customer.name,
     lesseeCpf: contract.lesseeCpf || contract.customer.cpf,
     address: customerAddressLine(contract.customer),
-    equipmentName: contractEquipmentName(contract.motorcycle.brand, contract.motorcycle.model),
-    totalCents: contract.totalCents,
+    ...equipmentSheet({
+      bikes: contract.items.length > 0 ? contract.items : [contract.motorcycle],
+      billingMode: contract.billingMode,
+      days: contract.days,
+      rateCents: contract.dailyRateCents,
+    }),
     packageName: rentalPackageLabel(contract.packageName, contract.billingMode),
     startsAt: formatDateAtTime(contract.startDate, contract.startTime),
     endsAt: formatDateAtTime(contract.expectedEndDate, contract.endTime),
-    assetValueCents: contract.motorcycle.assetValueCents,
   };
 }
 

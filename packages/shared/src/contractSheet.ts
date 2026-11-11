@@ -1,5 +1,6 @@
 import { onlyDigits } from "./documents";
 import { formatBRL } from "./money";
+import { contractTotalCents } from "./text";
 
 export const CONTRACT_COMPANY_NAME = "EletroRent Locações";
 
@@ -9,6 +10,8 @@ export type ContractRuleSection = {
   title: string;
   clauses: TextRun[][];
 };
+
+export type ContractEquipmentLine = { name: string; totalCents: number };
 
 export type ContractSheetData = {
   number: number;
@@ -21,7 +24,28 @@ export type ContractSheetData = {
   startsAt: string;
   endsAt: string;
   assetValueCents: number;
+  items?: ContractEquipmentLine[];
 };
+
+export function equipmentSheet(input: {
+  bikes: { brand: string; model: string; assetValueCents: number }[];
+  billingMode: "DAILY" | "HOURS";
+  days: number;
+  rateCents: number;
+}): Pick<ContractSheetData, "equipmentName" | "totalCents" | "assetValueCents" | "items"> {
+  const bikes = input.bikes.length > 0 ? input.bikes : [{ brand: "", model: "", assetValueCents: 0 }];
+  const line = contractTotalCents(input.billingMode, input.days, input.rateCents);
+  const items = bikes.map((bike) => ({
+    name: contractEquipmentName(bike.brand, bike.model),
+    totalCents: line,
+  }));
+  return {
+    equipmentName: items[0]?.name ?? "",
+    totalCents: line * bikes.length,
+    assetValueCents: bikes.reduce((sum, bike) => sum + bike.assetValueCents, 0),
+    items: bikes.length > 1 ? items : undefined,
+  };
+}
 
 export function contractRuleSections(assetValueCents: number): ContractRuleSection[] {
   return [
@@ -40,6 +64,7 @@ export function contractRuleSections(assetValueCents: number): ContractRuleSecti
       ],
       [{ text: "Proibido transitar por ruas, calçadas, praças ou locais exclusivos de pedestres." }],
       [{ text: "Proibido realizar manobras perigosas, empinar ou transportar passageiros fora dos assentos designados." }],
+      [{ text: "É obrigatório o uso de capacete para a condução de scooter elétrica." }],
     ],
   },
   {
@@ -107,9 +132,11 @@ export function contractSheetPlainText(input: ContractSheetData): string {
     `Fim: ${input.endsAt}`,
     "",
     "EQUIPAMENTOS:",
-    `1x ${input.equipmentName}  ${formatBRL(input.totalCents)}`,
+    ...(input.items && input.items.length > 1
+      ? input.items.map((item) => `1x ${item.name}  ${formatBRL(item.totalCents)}`)
+      : [`1x ${input.equipmentName}  ${formatBRL(input.totalCents)}`]),
     "",
-    `TOTAL A PAGAR: ${formatBRL(input.totalCents)}`,
+    `TOTAL A PAGAR: ${formatBRL(input.items && input.items.length > 1 ? input.items.reduce((sum, item) => sum + item.totalCents, 0) : input.totalCents)}`,
     "",
   ];
 

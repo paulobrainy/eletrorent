@@ -1,5 +1,5 @@
 import type { Motorcycle, StoreProfile } from "@prisma/client";
-import { contractEquipmentName, contractSheetPlainText, contractTotalCents, formatDateAtTime, rentalDays, rentalPackageLabel } from "@eletrorent/shared";
+import { contractSheetPlainText, equipmentSheet, formatDateAtTime, rentalDays, rentalPackageLabel } from "@eletrorent/shared";
 
 export function renderContractText(input: {
   number: number;
@@ -10,7 +10,7 @@ export function renderContractText(input: {
   customerAddress: string | null;
   cnh: string | null;
   cnhExpiry: Date | null;
-  motorcycle: Pick<Motorcycle, "brand" | "model" | "year" | "color" | "code" | "plate" | "assetValueCents">;
+  motorcycles: Pick<Motorcycle, "brand" | "model" | "assetValueCents">[];
   startDate: string;
   expectedEndDate: string;
   billingMode: "DAILY" | "HOURS";
@@ -27,11 +27,14 @@ export function renderContractText(input: {
     lesseeName: input.customerName,
     lesseeCpf: input.customerCpf,
     address: input.customerAddress,
-    equipmentName: contractEquipmentName(input.motorcycle.brand, input.motorcycle.model),
-    totalCents: contractTotalCents(input.billingMode, days, input.dailyRateCents),
+    ...equipmentSheet({
+      bikes: input.motorcycles,
+      billingMode: input.billingMode,
+      days,
+      rateCents: input.dailyRateCents,
+    }),
     packageName: rentalPackageLabel(input.packageName, input.billingMode),
     startsAt: formatDateAtTime(input.startDate, input.startTime),
     endsAt: formatDateAtTime(input.expectedEndDate, input.endTime),
-    assetValueCents: input.motorcycle.assetValueCents,
   });
 }
