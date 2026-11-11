@@ -8,6 +8,7 @@ import {
   normalizeName,
   onlyDigits,
   rentalDays,
+  zonedDateTimeMs,
   SIGNATURE_WINDOW_MINUTES,
   signatureTimeoutReason,
   type ContractInput,
@@ -403,9 +404,7 @@ export async function completeContract(id: string, employeeId: string) {
 }
 
 function delayMinutes(contract: { expectedEndDate: Date; endTime: string; completedAt: Date | null }, now = Date.now()) {
-  const [year, month, day] = dateToIso(contract.expectedEndDate).split("-").map(Number);
-  const [hour, minute] = (contract.endTime || "00:00").split(":").map(Number);
-  const due = new Date(year || 0, (month || 1) - 1, day || 1, hour || 0, minute || 0).getTime();
+  const due = zonedDateTimeMs(dateToIso(contract.expectedEndDate), contract.endTime || "00:00");
   const end = contract.completedAt ? contract.completedAt.getTime() : now;
   return Math.max(0, Math.floor((end - due) / 60_000));
 }

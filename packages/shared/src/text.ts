@@ -22,6 +22,34 @@ export function formatDateAtTime(date: string, time: string): string {
   return `${formatDateBR(date)} às ${time}`;
 }
 
+const STORE_TIME_ZONE = "America/Sao_Paulo";
+
+export function zonedDateTimeMs(date: string, time: string, timeZone = STORE_TIME_ZONE): number {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = (time || "00:00").split(":").map(Number);
+  const utc = Date.UTC(year || 0, (month || 1) - 1, day || 1, hour || 0, minute || 0);
+  const offset = zoneOffsetMs(utc, timeZone);
+  const adjusted = utc - offset;
+  return adjusted - (zoneOffsetMs(adjusted, timeZone) - offset);
+}
+
+function zoneOffsetMs(utcMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(utcMs));
+  const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  const hour = value("hour") === 24 ? 0 : value("hour");
+  const zoned = Date.UTC(value("year"), value("month") - 1, value("day"), hour, value("minute"), value("second"));
+  return zoned - utcMs;
+}
+
 export function addHours(date: string, time: string, hours: number): { date: string; time: string } {
   const [year, month, day] = date.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
