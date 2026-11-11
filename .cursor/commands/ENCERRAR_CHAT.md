@@ -11,7 +11,8 @@ Consolidar a documentação da tarefa implementada antes da criação do PR.
 5. Registre uma entrada datada no histórico da sessão.
 6. Crie ou atualize uma nota de release quando a alteração for relevante.
 7. Revise as alterações documentais e confirme que não há afirmações sem evidência.
-8. Execute novamente as verificações necessárias se a documentação ou o código tiverem mudado.
+8. Se `apps/api/prisma/schema.prisma` mudou, confira se há uma migração nova em `apps/api/prisma/migrations/` e se o SQL tem só estrutura. Se faltar o arquivo, ou se ele tiver `INSERT`, `UPDATE`, `DELETE`, `COPY` ou linha de teste, registre isso como pendência. Não aplique nada no schema `work` nesta etapa.
+9. Execute novamente as verificações necessárias se a documentação ou o código tiverem mudado.
 
 ## Restrições
 - Não registre implementação como mergeada ou publicada sem confirmação.
