@@ -87,7 +87,9 @@ router.get(
   asyncHandler(async (req, res) => {
     const motorcycle = await prisma.motorcycle.findUnique({ where: { id: req.params.id } });
     if (!motorcycle) throw new AppError(404, "NOT_FOUND", "Motocicleta não encontrada.");
-    const contracts = await prisma.contract.count({ where: { motorcycleId: motorcycle.id } });
+    const contracts = await prisma.contract.count({
+      where: { OR: [{ motorcycleId: motorcycle.id }, { items: { some: { motorcycleId: motorcycle.id } } }] },
+    });
     res.json({ ...motorcycle, contracts });
   }),
 );
@@ -128,7 +130,9 @@ router.patch(
 router.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    const contracts = await prisma.contract.count({ where: { motorcycleId: req.params.id } });
+    const contracts = await prisma.contract.count({
+      where: { OR: [{ motorcycleId: req.params.id }, { items: { some: { motorcycleId: req.params.id } } }] },
+    });
     if (contracts > 0) {
       throw new AppError(409, "IN_USE", "Motocicletas com contrato não podem ser excluídas.");
     }

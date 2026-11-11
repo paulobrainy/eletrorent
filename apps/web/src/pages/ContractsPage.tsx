@@ -12,9 +12,11 @@ type Item = {
   expectedEndDate: string;
   totalCents: number;
   additionalCents: number;
+  discountCents?: number;
   finalCents: number;
   customer: { name: string };
   motorcycle: { code: string; model: string };
+  items?: { code: string; model: string }[];
 };
 
 type MotorcycleOption = { id: string; code: string; brand: string; model: string };
@@ -152,7 +154,7 @@ export function ContractsPage() {
       ) : null}
       {!error && items.length > 0 ? (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="border-b border-ink/10 text-xs uppercase tracking-wider text-ink/50">
               <tr>
                 <th className="px-5 py-3 font-semibold">Contrato</th>
@@ -161,6 +163,7 @@ export function ContractsPage() {
                 <th className="px-5 py-3 font-semibold">Período</th>
                 <th className="px-5 py-3 font-semibold">VL. Previsto</th>
                 <th className="px-5 py-3 font-semibold">VL. Adicional</th>
+                <th className="px-5 py-3 font-semibold">VL. Desconto</th>
                 <th className="px-5 py-3 font-semibold">VL. Final</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
               </tr>
@@ -170,10 +173,11 @@ export function ContractsPage() {
                 <tr key={item.id} className="border-b border-ink/5 last:border-0">
                   <td className="px-5 py-4 font-semibold"><Link to={`/contratos/${item.id}`}>{item.code}</Link></td>
                   <td className="px-5 py-4">{item.customer.name}</td>
-                  <td className="px-5 py-4">{item.motorcycle.code} · {item.motorcycle.model}</td>
+                  <td className="px-5 py-4">{(item.items && item.items.length > 0 ? item.items : [item.motorcycle]).map((moto) => `${moto.code} · ${moto.model}`).join(", ")}</td>
                   <td className="px-5 py-4">{formatDateBR(item.startDate)} – {formatDateBR(item.expectedEndDate)}</td>
                   <td className="px-5 py-4">{formatBRL(item.totalCents)}</td>
                   <td className="px-5 py-4">{formatBRL(item.additionalCents)}</td>
+                  <td className="px-5 py-4">{item.discountCents ? formatBRL(item.discountCents) : ""}</td>
                   <td className="px-5 py-4">{formatBRL(item.finalCents)}</td>
                   <td className="px-5 py-4"><ContractStatusPill status={item.status} /></td>
                 </tr>

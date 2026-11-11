@@ -28,7 +28,45 @@ export const contractInclude = {
   messages: { orderBy: { createdAt: "desc" as const } },
   package: { select: { extraHourCents: true } },
   charges: { orderBy: { sortOrder: "asc" as const } },
+  items: { orderBy: { sortOrder: "asc" as const }, include: { motorcycle: true } },
 } satisfies Prisma.ContractInclude;
+
+function contractBikes<T extends { id: string }>(contract: {
+  motorcycle: T;
+  items?: { motorcycleId: string; motorcycle: T }[];
+}) {
+  const bikes = (contract.items ?? []).map((item) => item.motorcycle);
+  if (!bikes.some((bike) => bike.id === contract.motorcycle.id)) bikes.unshift(contract.motorcycle);
+  return bikes;
+}
+
+function heldMotorcycleIds(contract: { motorcycleId: string; items?: { motorcycleId: string }[] }) {
+  const ids = (contract.items ?? []).map((item) => item.motorcycleId);
+  if (!ids.includes(contract.motorcycleId)) ids.unshift(contract.motorcycleId);
+  return [...new Set(ids)];
+}
+
+async function releaseMotorcycles(
+  tx: Prisma.TransactionClient,
+  contractId: string,
+  ids: string[],
+  statuses: Array<"RESERVED" | "RENTED">,
+) {
+  for (const motorcycleId of ids) {
+    const stillHolding = await tx.contract.count({
+      where: {
+        id: { not: contractId },
+        status: { in: ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE"] },
+        OR: [{ motorcycleId }, { items: { some: { motorcycleId } } }],
+      },
+    });
+    if (stillHolding > 0) continue;
+    await tx.motorcycle.updateMany({
+      where: { id: motorcycleId, status: { in: statuses } },
+      data: { status: "AVAILABLE" },
+    });
+  }
+}
 
 export type ContractRecord = Prisma.ContractGetPayload<{ include: typeof contractInclude }>;
 
@@ -59,7 +97,7 @@ type ContractDb = Prisma.TransactionClient | typeof prisma;
 async function expireUnsignedOn(db: ContractDb, now: Date) {
   const due = await db.contract.findMany({
     where: { status: "AWAITING_SIGNATURE", signatureDueAt: { lte: now } },
-    select: { id: true, motorcycleId: true },
+    select: { id: true, motorcycleId: true, items: { select: { motorcycleId: true } } },
   });
   for (const item of due) {
     const cancelled = await db.contract.updateMany({
@@ -71,19 +109,7 @@ async function expireUnsignedOn(db: ContractDb, now: Date) {
       },
     });
     if (cancelled.count !== 1) continue;
-    const stillHolding = await db.contract.count({
-      where: {
-        motorcycleId: item.motorcycleId,
-        id: { not: item.id },
-        status: { in: ["DRAFT", "AWAITING_SIGNATURE", "ACTIVE"] },
-      },
-    });
-    if (stillHolding === 0) {
-      await db.motorcycle.updateMany({
-        where: { id: item.motorcycleId, status: "RESERVED" },
-        data: { status: "AVAILABLE" },
-      });
-    }
+    await releaseMotorcycles(db as Prisma.TransactionClient, item.id, heldMotorcycleIds(item), ["RESERVED"]);
     await db.auditLog.create({
       data: { action: "contract.signature_expired", entity: "Contract", entityId: item.id },
     });
@@ -138,10 +164,14 @@ export async function createContract(employeeId: string, input: ContractInput) {
   await expireUnsignedContracts();
   return prisma.$transaction(async (tx) => {
     const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
-    const motorcycle = await tx.motorcycle.findUnique({ where: { id: input.motorcycleId } });
+    const motorcycleIds = input.motorcycleIds;
+    if (new Set(motorcycleIds).size !== motorcycleIds.length) {
+      throw new AppError(422, "VALIDATION", "Esta motocicleta já foi incluída.");
+    }
+    const motorcycles = await tx.motorcycle.findMany({ where: { id: { in: motorcycleIds } } });
     if (!customer) throw new AppError(404, "NOT_FOUND", "Cliente não encontrado.");
-    if (!motorcycle) throw new AppError(404, "NOT_FOUND", "Motocicleta não encontrada.");
-    if (motorcycle.status !== "AVAILABLE") {
+    if (motorcycles.length !== motorcycleIds.length) throw new AppError(404, "NOT_FOUND", "Motocicleta não encontrada.");
+    if (motorcycles.some((motorcycle) => motorcycle.status !== "AVAILABLE")) {
       throw new AppError(409, "UNAVAILABLE", "Esta motocicleta não está disponível.");
     }
 
@@ -158,17 +188,18 @@ export async function createContract(employeeId: string, input: ContractInput) {
       throw new AppError(409, "INVALID_PACKAGE", "Este pacote não corresponde ao período escolhido.");
     }
     const reserved = await tx.motorcycle.updateMany({
-      where: { id: motorcycle.id, status: "AVAILABLE" },
+      where: { id: { in: motorcycleIds }, status: "AVAILABLE" },
       data: { status: "RESERVED" },
     });
-    if (reserved.count !== 1) throw new AppError(409, "UNAVAILABLE", "Esta motocicleta não está disponível.");
+    if (reserved.count !== motorcycleIds.length) throw new AppError(409, "UNAVAILABLE", "Esta motocicleta não está disponível.");
 
     const now = new Date();
     const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const contract = await tx.contract.create({
       data: {
         customerId: customer.id,
-        motorcycleId: motorcycle.id,
+        motorcycleId: motorcycleIds[0],
+        items: { create: motorcycleIds.map((motorcycleId, sortOrder) => ({ motorcycleId, sortOrder })) },
         createdById: employeeId,
         startDate: parseDate(input.startDate),
         expectedEndDate: parseDate(input.expectedEndDate),
@@ -206,7 +237,7 @@ export async function issueContract(id: string, employeeId: string) {
   const issued = await prisma.$transaction(async (tx) => {
     const contract = await tx.contract.findUnique({
       where: { id },
-      include: { customer: true, motorcycle: true },
+      include: { customer: true, motorcycle: true, items: { orderBy: { sortOrder: "asc" }, include: { motorcycle: true } } },
     });
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     if (contract.status === "CANCELLED" && contract.cancelReason === signatureTimeoutReason) {
@@ -231,7 +262,7 @@ export async function issueContract(id: string, employeeId: string) {
       customerAddress: customerAddressLine(contract.customer),
       cnh: contract.customer.cnh,
       cnhExpiry: contract.customer.cnhExpiry,
-      motorcycle: contract.motorcycle,
+      motorcycles: contractBikes(contract),
       startDate,
       expectedEndDate,
       billingMode: contract.billingMode,
@@ -325,7 +356,7 @@ export async function sendContractWhatsapp(id: string, employeeId: string) {
 
 export async function cancelContract(id: string, employeeId: string, reason: string) {
   return prisma.$transaction(async (tx) => {
-    const contract = await tx.contract.findUnique({ where: { id } });
+    const contract = await tx.contract.findUnique({ where: { id }, include: { items: { select: { motorcycleId: true } } } });
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     if (contract.status !== "DRAFT" && contract.status !== "AWAITING_SIGNATURE" && contract.status !== "ACTIVE") {
       throw new AppError(409, "INVALID_STATE", "Este contrato não pode ser cancelado.");
@@ -340,10 +371,7 @@ export async function cancelContract(id: string, employeeId: string, reason: str
       },
       include: contractInclude,
     });
-    await tx.motorcycle.updateMany({
-      where: { id: contract.motorcycleId, status: { in: ["RESERVED", "RENTED"] } },
-      data: { status: "AVAILABLE" },
-    });
+    await releaseMotorcycles(tx, id, heldMotorcycleIds(contract), ["RESERVED", "RENTED"]);
     await tx.auditLog.create({
       data: { employeeId, action: "contract.cancelled", entity: "Contract", entityId: id },
     });
@@ -353,7 +381,7 @@ export async function cancelContract(id: string, employeeId: string, reason: str
 
 export async function completeContract(id: string, employeeId: string) {
   return prisma.$transaction(async (tx) => {
-    const contract = await tx.contract.findUnique({ where: { id } });
+    const contract = await tx.contract.findUnique({ where: { id }, include: { items: { select: { motorcycleId: true } } } });
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     if (contract.status !== "ACTIVE") {
       throw new AppError(409, "INVALID_STATE", "Só uma locação em andamento pode ser devolvida.");
@@ -363,8 +391,8 @@ export async function completeContract(id: string, employeeId: string) {
       data: { status: "COMPLETED", completedAt: new Date() },
       include: contractInclude,
     });
-    await tx.motorcycle.update({
-      where: { id: contract.motorcycleId },
+    await tx.motorcycle.updateMany({
+      where: { id: { in: heldMotorcycleIds(contract) }, status: "RENTED" },
       data: { status: "AVAILABLE" },
     });
     await tx.auditLog.create({
@@ -483,8 +511,12 @@ export async function signContract(token: string, input: SignatureInput, meta: {
         contentHash: hash,
       },
     });
-    await tx.motorcycle.update({
-      where: { id: contract.motorcycleId },
+    const signed = await tx.contract.findUniqueOrThrow({
+      where: { id: contract.id },
+      include: { items: { select: { motorcycleId: true } } },
+    });
+    await tx.motorcycle.updateMany({
+      where: { id: { in: heldMotorcycleIds(signed) } },
       data: { status: "RENTED" },
     });
     await tx.auditLog.create({
@@ -512,7 +544,7 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     customerAddress: customerAddressLine(contract.customer),
     cnh: contract.customer.cnh,
     cnhExpiry: contract.customer.cnhExpiry,
-    motorcycle: contract.motorcycle,
+    motorcycles: contractBikes(contract),
     startDate: dateToIso(contract.startDate),
     expectedEndDate: dateToIso(contract.expectedEndDate),
     billingMode: contract.billingMode,

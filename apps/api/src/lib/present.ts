@@ -1,5 +1,5 @@
 import type { Customer, OutboundMessage } from "@prisma/client";
-import { contractNumber, contractTotalCents, customerAddressLine, rentalDays } from "@eletrorent/shared";
+import { contractNumber, contractRentalCents, customerAddressLine, rentalDays } from "@eletrorent/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";
@@ -21,6 +21,21 @@ export function presentCustomer(customer: Customer) {
     createdAt: customer.createdAt.toISOString(),
     updatedAt: customer.updatedAt.toISOString(),
   };
+}
+
+function listedBikes(contract: ContractRecord) {
+  const bikes = contract.items.map((item) => item.motorcycle);
+  if (!bikes.some((bike) => bike.id === contract.motorcycle.id)) bikes.unshift(contract.motorcycle);
+  return bikes;
+}
+
+function presentItems(contract: ContractRecord) {
+  return listedBikes(contract).map((bike) => ({
+    code: bike.code,
+    brand: bike.brand,
+    model: bike.model,
+    assetValueCents: bike.assetValueCents,
+  }));
 }
 
 function presentMessage(message: OutboundMessage) {
@@ -62,7 +77,8 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: contractTotalCents(contract.billingMode, days, contract.dailyRateCents),
+    totalCents: contractRentalCents(contract.billingMode, days, contract.dailyRateCents, listedBikes(contract).length),
+    items: presentItems(contract),
     notes: contract.notes,
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
@@ -118,7 +134,8 @@ export function presentPublicContract(contract: ContractRecord) {
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: contractTotalCents(contract.billingMode, days, contract.dailyRateCents),
+    totalCents: contractRentalCents(contract.billingMode, days, contract.dailyRateCents, listedBikes(contract).length),
+    items: presentItems(contract),
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
     address: customerAddressLine(contract.customer),

@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-10 — Vários itens na locação
+
+- **Objetivo:** Aceitar mais de uma moto na mesma locação e no mesmo contrato, e aplicar os ajustes pedidos em seguida nessa tela e no contrato.
+- **Alterações realizadas:** Branch `ajustes_gerais`, sem commit, no mesmo commit de `main` (`97726cf`). Nova locação com "Adicionar Item", popup OK, Limpar e Cancelar, e "Reservar e Enviar" para um único contrato. O cliente das linhas seguintes fica no cliente da primeira. Migração `20261110210000_contract_items`, aplicada no schema `dev`. Valor da locação e frase de roubo somam os itens. Card Desconto, coluna VL. Desconto e Dashboards pelo valor final, sem a caução. O cabeçalho do detalhe deixa de listar as motos. CPF da assinatura formatado ao digitar. Abaixo de 1024 px, a troca de rota recentraliza a tela. A regra de segurança inclui o capacete na scooter elétrica. "Enviar pelo WhatsApp" abre `wa.me` do cliente com o link. TASK-052 e TASK-053.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes neste encerramento. No browser local, o segundo item deixou o cliente desabilitado e a troca do cliente no primeiro item atualizou as duas linhas. "Reservar e Enviar" não foi clicado. Não havia moto disponível para abrir de novo o popup e conferir a ordem OK, Limpar e Cancelar. O cabeçalho sem as motos e a cláusula do capacete não foram abertos: o preenchimento do login para essa conferência foi bloqueado. O atendente temporário dessa tentativa foi excluído.
+- **Resultados:** O código está na árvore de trabalho. Não há commit, PR, aceite formal nem publicação. O schema `work` não recebeu a migração nova. Link já emitido guarda o texto anterior.
+- **Pendências:** Clicar em "Reservar e Enviar" e conferir o contrato único. Abrir a ordem dos botões, o cabeçalho e a cláusula do capacete. Aplicar a migração nova no schema `work` antes de publicar.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-10 — Pacotes no celular e migração do endereço em produção
 
 - **Objetivo:** Abrir o contrato em produção e deixar a tabela pública de pacotes com Pacote, Valor Hora e Valor Total, visível no celular.

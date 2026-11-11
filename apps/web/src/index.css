@@ -25,6 +25,18 @@
   }
 }
 
+@media (max-width: 1023px) {
+  html {
+    overflow-x: clip;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media print {
   .no-print,
   header,

@@ -116,7 +116,7 @@ export const rentalPackageSchema = z
 export const contractSchema = z
   .object({
     customerId: z.string().min(1, "Selecione o cliente"),
-    motorcycleId: z.string().min(1, "Selecione a motocicleta"),
+    motorcycleIds: z.array(z.string().min(1)).min(1, "Selecione a motocicleta").max(10),
     billingMode: z.enum(["DAILY", "HOURS"]),
     packageId: z.string().optional().or(z.literal("")),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
@@ -128,6 +128,9 @@ export const contractSchema = z
     notes: optionalText(1000),
   })
   .superRefine((value, ctx) => {
+    if (new Set(value.motorcycleIds).size !== value.motorcycleIds.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["motorcycleIds"], message: "Esta motocicleta já foi incluída." });
+    }
     try {
       rentalDays(value.startDate, value.expectedEndDate);
     } catch (error) {

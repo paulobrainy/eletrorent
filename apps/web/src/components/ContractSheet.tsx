@@ -46,15 +46,19 @@ export function ContractSheet({ data, signedAt }: { data: ContractSheetData; sig
 
         <h3 className="pb-1 pt-5 text-[18px] font-extrabold leading-7 text-[#117A65]">EQUIPAMENTOS:</h3>
         <div className="border-b border-[#D9E2DE] py-2.5 pl-5">
-          <div className="flex items-center justify-between gap-4">
-            <span>1x {data.equipmentName}</span>
-            <span className="shrink-0 tabular-nums">{formatBRL(data.totalCents)}</span>
-          </div>
+          {(data.items && data.items.length > 1 ? data.items : [{ name: data.equipmentName, totalCents: data.totalCents }]).map((item, index) => (
+            <div key={`${item.name}-${index}`} className="flex items-center justify-between gap-4">
+              <span>1x {item.name}</span>
+              <span className="shrink-0 tabular-nums">{formatBRL(item.totalCents)}</span>
+            </div>
+          ))}
         </div>
 
         <div className="contract-sheet-total mt-4 flex items-center justify-between gap-4 rounded-lg bg-[#E6F6F1] px-4 py-3">
           <span className="text-[16px] font-extrabold leading-6">TOTAL A PAGAR:</span>
-          <span className="text-[28px] font-extrabold leading-none text-[#117A65] tabular-nums">{formatBRL(data.totalCents)}</span>
+          <span className="text-[28px] font-extrabold leading-none text-[#117A65] tabular-nums">
+            {formatBRL(data.items && data.items.length > 1 ? data.items.reduce((sum, item) => sum + item.totalCents, 0) : data.totalCents)}
+          </span>
         </div>
 
         {contractRuleSections(data.assetValueCents).map((section) => (
