@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-13 — Atraso do adicional e estrutura em produção
+
+- **Objetivo:** Descobrir por que o card Adicional divergia entre dev e produção, e deixar nos comandos que código, cálculo e estrutura do dev vão para a produção, sem as linhas cadastradas.
+- **Alterações realizadas:** Branch `calculo_adicional`, commit `a2058f4`. `delayMinutes` usa `zonedDateTimeMs` com `America/Sao_Paulo`. `CRIAR_FEATURE`, `ENCERRAR_CHAT` e `CRIAR_PR` registram a regra. O PR #15 foi mergeado em `main` (`dc7e538`). Nesta data só a documentação mudou.
+- **Validações executadas:** Em 2026-11-11, a comparação de colunas entre `dev` e `work` não achou diferença. Os dois schemas tinham 11 migrações. `npm run typecheck` passou em shared e API. 22:00 em São Paulo corresponde a 01:00 UTC. `npm run db:deploy` no schema `work` informou que não havia migração pendente. O card em produção não foi reaberto depois do merge. O `typecheck` não foi repetido neste encerramento: só a documentação mudou.
+- **Resultados:** A estrutura não era a causa. O servidor de produção lia o vencimento em UTC e gravava um atraso maior. O código do cálculo está em `main`. Cobrança já gravada não foi alterada. Não há aceite formal. O processo no Railway não foi conferido depois do merge.
+- **Pendências:** Publicar o commit no processo em execução, se ainda não estiver, e confirmar de novo a despesa adicional dos contratos que foram gravados com o valor antigo. Esta documentação está sem commit.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido, só para esta documentação. Não há merge desta documentação.
+
 ## 2026-11-10 — Vários itens na locação
 
 - **Objetivo:** Aceitar mais de uma moto na mesma locação e no mesmo contrato, e aplicar os ajustes pedidos em seguida nessa tela e no contrato.
