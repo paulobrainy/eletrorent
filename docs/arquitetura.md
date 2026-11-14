@@ -1,10 +1,14 @@
 # Arquitetura
 
-Em 2026-11-10, `origin/main` está em `97726cf`, merge do PR #11. A branch `ajustes_gerais` está nesse mesmo commit, com as alterações abaixo ainda sem commit. Presença no código não significa aceite formal.
+Em 2026-11-13, `origin/main` está em `dc7e538`, merge do PR #15. Presença no código não significa aceite formal.
 
-## Acréscimos de 2026-11-10 — vários itens na locação, sem commit
+## Acréscimos de 2026-11-11 — atraso no horário de São Paulo
 
-Na branch `ajustes_gerais`, a partir de `main` (`97726cf`). Nada desta lista foi commitado, mergeado ou publicado. A migração `20261110210000_contract_items` está no schema `dev`. O schema `work` não a recebeu.
+O PR #15 entrou em `main` (`dc7e538`), a partir do commit `a2058f4`. O card Adicional continua somando `ContractCharge.amountCents`. No motivo de atraso, `saveContractCharges` grava de novo esse valor com `extraHourChargeCents`. O vencimento deixa de usar o fuso do servidor e passa a usar `America/Sao_Paulo`, em `zonedDateTimeMs`. Uma cobrança já gravada não muda até a despesa adicional ser confirmada outra vez. Não há migração nova. Em 2026-11-11, `dev` e `work` tinham as mesmas 11 migrações e as mesmas colunas. `npm run db:deploy` no schema `work` informou que não havia migração pendente. O processo publicado no Railway não foi conferido depois do merge.
+
+## Acréscimos de 2026-11-10 — vários itens na locação
+
+O texto abaixo foi escrito antes do PR #12. Esse PR entrou em `main` (`a053aa2`). A migração `20261110210000_contract_items` foi aplicada no schema `work` em 2026-11-11, a partir desta máquina. Nenhuma linha de cadastro foi copiada.
 
 - A nova locação abre só com "Adicionar Item". O formulário fica num popup, com os botões OK, Limpar e Cancelar, nessa ordem. OK grava a linha na tabela local. "Reservar e Enviar" aparece depois da primeira linha. Há no máximo 10 motos, sem repetir. Da segunda linha em diante o cliente fica travado no cliente da primeira; mudar o cliente da primeira atualiza as linhas já escolhidas. O `POST /api/contracts` manda todas as motos e usa período, pacote, valor, caução e observação da primeira linha. O OK do aviso abre `/contratos/:id`.
 - `Contract.motorcycleId` continua sendo a primeira moto. Cada moto vira uma linha `ContractItem`. Contrato antigo, sem essas linhas, segue como uma moto. Criar reserva todas. Assinar passa todas a `RENTED`. Cancelar, concluir ou expirar a assinatura libera as que nenhum outro contrato aberto ainda segura. A consulta e a exclusão da moto também enxergam `ContractItem`.
@@ -221,7 +225,7 @@ O JSON público inclui `lesseeName` e `lesseeCpf`. A página de assinatura preen
 
 Contrato `COMPLETED` ou `CANCELLED` não tem emissão, reenvio, devolução nem novo cancelamento.
 
-Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Na branch `ajustes_gerais_3`, o valor proporcional da hora adicional fica no painel e no popup de devolução, não nesse aviso.
+Atraso: no detalhe, se o status é `ACTIVE` e a data local de hoje (`todayIso` no fuso do browser) é posterior a `expectedEndDate`, a tela avisa que nenhuma diária extra foi lançada. Na branch `ajustes_gerais_3`, o valor proporcional da hora adicional fica no painel e no popup de devolução, não nesse aviso. Desde o PR #15, a gravação do atraso interpreta a data e a hora do contrato em `America/Sao_Paulo`.
 
 O detalhe e a página pública desenham o contrato em `ContractSheet`, com largura máxima de 600px. O nome exibido no cabeçalho é a constante `Eletrorent Locações`. O texto congelado na emissão é o de `contractSheetPlainText`, não mais o bloco antigo de sete cláusulas.
 
