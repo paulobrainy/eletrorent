@@ -72,8 +72,8 @@ type Contract = {
     district: string | null;
     zipCode: string | null;
   };
-  motorcycle: { code: string; brand: string; model: string; assetValueCents: number };
-  items: { code: string; brand: string; model: string; assetValueCents: number }[];
+  motorcycle: { code: string; brand: string; model: string; assetValueCents: number; maxWeightKg: number };
+  items: { code: string; brand: string; model: string; assetValueCents: number; maxWeightKg: number }[];
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
   messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];

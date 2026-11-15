@@ -11,7 +11,7 @@ export type ContractRuleSection = {
   clauses: TextRun[][];
 };
 
-export type ContractEquipmentLine = { name: string; totalCents: number };
+export type ContractEquipmentLine = { name: string; totalCents: number; maxWeightKg: number };
 
 export type ContractSheetData = {
   number: number;
@@ -24,27 +24,40 @@ export type ContractSheetData = {
   startsAt: string;
   endsAt: string;
   assetValueCents: number;
+  maxWeightKg: number;
   items?: ContractEquipmentLine[];
 };
 
 export function equipmentSheet(input: {
-  bikes: { brand: string; model: string; assetValueCents: number }[];
+  bikes: { brand: string; model: string; assetValueCents: number; maxWeightKg: number }[];
   billingMode: "DAILY" | "HOURS";
   days: number;
   rateCents: number;
-}): Pick<ContractSheetData, "equipmentName" | "totalCents" | "assetValueCents" | "items"> {
-  const bikes = input.bikes.length > 0 ? input.bikes : [{ brand: "", model: "", assetValueCents: 0 }];
+}): Pick<ContractSheetData, "equipmentName" | "totalCents" | "assetValueCents" | "maxWeightKg" | "items"> {
+  const bikes = input.bikes.length > 0 ? input.bikes : [{ brand: "", model: "", assetValueCents: 0, maxWeightKg: 0 }];
   const line = contractTotalCents(input.billingMode, input.days, input.rateCents);
   const items = bikes.map((bike) => ({
     name: contractEquipmentName(bike.brand, bike.model),
     totalCents: line,
+    maxWeightKg: bike.maxWeightKg,
   }));
   return {
     equipmentName: items[0]?.name ?? "",
     totalCents: line * bikes.length,
     assetValueCents: bikes.reduce((sum, bike) => sum + bike.assetValueCents, 0),
+    maxWeightKg: items[0]?.maxWeightKg ?? 0,
     items: bikes.length > 1 ? items : undefined,
   };
+}
+
+export function contractEquipmentLines(input: Pick<ContractSheetData, "equipmentName" | "totalCents" | "maxWeightKg" | "items">): ContractEquipmentLine[] {
+  if (input.items && input.items.length > 1) return input.items;
+  return [{ name: input.equipmentName, totalCents: input.totalCents, maxWeightKg: input.maxWeightKg }];
+}
+
+export function maxWeightLine(kg: number): string | null {
+  if (kg <= 0) return null;
+  return `Peso máximo permitido: ${kg} kg`;
 }
 
 export function contractRuleSections(assetValueCents: number): ContractRuleSection[] {
@@ -65,6 +78,7 @@ export function contractRuleSections(assetValueCents: number): ContractRuleSecti
       [{ text: "Proibido transitar por ruas, calçadas, praças ou locais exclusivos de pedestres." }],
       [{ text: "Proibido realizar manobras perigosas, empinar ou transportar passageiros fora dos assentos designados." }],
       [{ text: "É obrigatório o uso de capacete para a condução de scooter elétrica." }],
+      [{ text: "É obrigatório respeitar o peso da moto conforme a descrição do equipamento." }],
     ],
   },
   {
@@ -132,9 +146,10 @@ export function contractSheetPlainText(input: ContractSheetData): string {
     `Fim: ${input.endsAt}`,
     "",
     "EQUIPAMENTOS:",
-    ...(input.items && input.items.length > 1
-      ? input.items.map((item) => `1x ${item.name}  ${formatBRL(item.totalCents)}`)
-      : [`1x ${input.equipmentName}  ${formatBRL(input.totalCents)}`]),
+    ...contractEquipmentLines(input).flatMap((item) => {
+      const weight = maxWeightLine(item.maxWeightKg);
+      return weight ? [`1x ${item.name}  ${formatBRL(item.totalCents)}`, weight] : [`1x ${item.name}  ${formatBRL(item.totalCents)}`];
+    }),
     "",
     `TOTAL A PAGAR: ${formatBRL(input.items && input.items.length > 1 ? input.items.reduce((sum, item) => sum + item.totalCents, 0) : input.totalCents)}`,
     "",

@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-15 — Busca de cliente, peso da moto e o J da página inicial
+
+- **Resumo:** A lista de clientes filtra ao digitar, o item da locação pesquisa o nome no próprio campo, a moto passa a ter peso e o contrato o mostra, e o "j" da página inicial aparece inteiro. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.
+- **Alterações:** Consulta da lista cerca de 200 ms depois da digitação. Campo Cliente com seta e lista sobreposta. Coluna `maxWeightKg`. Linha "Peso máximo permitido" e a cláusula de respeitar o peso da moto conforme a descrição do equipamento. Classe `site-home-title-line`.
+- **Impactos:** A migração `20261114220000_motorcycle_max_weight` está no schema `dev` e não está no schema `work`. O SQL só adiciona a coluna. Moto já gravada fica com peso 0 até ser editada. Peso 0 não escreve a linha de peso máximo. Link já emitido guarda o texto anterior até ser gerado de novo.
+- **Validações:** `npm run typecheck` passou nos três pacotes antes do ajuste final do campo Cliente e da cláusula. `npm run typecheck -w @eletrorent/web` passou depois desse campo. `npm run typecheck -w @eletrorent/shared` passou depois da cláusula. A página inicial foi conferida em 1440 px e em 390 px. As telas logadas não foram abertas.
+- **Riscos e observações:** Não há aceite formal. Publicar sem aplicar a migração no schema `work` quebra a leitura da moto. `npm run db:migrate` pediu reset do schema `dev` e o reset não foi feito. Nenhuma linha de cadastro entra nessa migração.
+
 ## 2026-11-11 — Atraso no horário de São Paulo
 
 - **Resumo:** O adicional de atraso deixa de usar o fuso do servidor e passa a usar o horário de São Paulo. O PR #15 foi mergeado em `main` (`dc7e538`). O processo publicado no Railway não foi conferido depois disso.

@@ -1,4 +1,4 @@
-import { CONTRACT_COMPANY_NAME, contractRuleSections, formatBRL, formatCpf, type ContractSheetData } from "@eletrorent/shared";
+import { CONTRACT_COMPANY_NAME, contractEquipmentLines, contractRuleSections, formatBRL, formatCpf, maxWeightLine, type ContractSheetData } from "@eletrorent/shared";
 
 export function signedLine(iso: string) {
   const date = new Date(iso);
@@ -46,10 +46,13 @@ export function ContractSheet({ data, signedAt }: { data: ContractSheetData; sig
 
         <h3 className="pb-1 pt-5 text-[18px] font-extrabold leading-7 text-[#117A65]">EQUIPAMENTOS:</h3>
         <div className="border-b border-[#D9E2DE] py-2.5 pl-5">
-          {(data.items && data.items.length > 1 ? data.items : [{ name: data.equipmentName, totalCents: data.totalCents }]).map((item, index) => (
-            <div key={`${item.name}-${index}`} className="flex items-center justify-between gap-4">
-              <span>1x {item.name}</span>
-              <span className="shrink-0 tabular-nums">{formatBRL(item.totalCents)}</span>
+          {contractEquipmentLines(data).map((item, index) => (
+            <div key={`${item.name}-${index}`}>
+              <div className="flex items-center justify-between gap-4">
+                <span>1x {item.name}</span>
+                <span className="shrink-0 tabular-nums">{formatBRL(item.totalCents)}</span>
+              </div>
+              {maxWeightLine(item.maxWeightKg) ? <p>{maxWeightLine(item.maxWeightKg)}</p> : null}
             </div>
           ))}
         </div>

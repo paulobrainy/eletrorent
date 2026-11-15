@@ -15,12 +15,13 @@ type Motorcycle = {
   plate: string | null;
   chassis: string | null;
   assetValueCents: number;
+  maxWeightKg: number;
   status: "AVAILABLE" | "RESERVED" | "RENTED" | "MAINTENANCE" | "INACTIVE";
   notes: string | null;
   contracts?: number;
 };
 
-const empty = { code: "", brand: "", model: "", year: String(new Date().getFullYear()), color: "", plate: "", chassis: "", assetValue: "", status: "AVAILABLE", notes: "" };
+const empty = { code: "", brand: "", model: "", year: String(new Date().getFullYear()), color: "", plate: "", chassis: "", assetValue: "", weight: "", status: "AVAILABLE", notes: "" };
 
 export function MotorcycleFormPage() {
   const { id } = useParams();
@@ -48,6 +49,7 @@ export function MotorcycleFormPage() {
           plate: moto.plate ?? "",
           chassis: moto.chassis ?? "",
           assetValue: centsToInput(moto.assetValueCents),
+          weight: moto.maxWeightKg > 0 ? String(moto.maxWeightKg) : "",
           status: moto.status === "RESERVED" || moto.status === "RENTED" ? "AVAILABLE" : moto.status,
           notes: moto.notes ?? "",
         });
@@ -66,6 +68,7 @@ export function MotorcycleFormPage() {
     event.preventDefault();
     if (notice.active) return;
     const assetValueCents = reaisToCents(form.assetValue);
+    const weight = form.weight.trim();
     const payload = {
       code: form.code,
       brand: form.brand,
@@ -75,6 +78,7 @@ export function MotorcycleFormPage() {
       plate: form.plate,
       chassis: form.chassis,
       assetValueCents: assetValueCents ?? -1,
+      maxWeightKg: /^\d+$/.test(weight) ? Number(weight) : -1,
       status: lockedStatus ? undefined : form.status,
       notes: form.notes,
     };
@@ -132,6 +136,7 @@ export function MotorcycleFormPage() {
           <Field label="Placa" error={fields.plate}><input className="field" value={form.plate} onChange={(event) => set("plate", event.target.value)} /></Field>
           <Field label="Chassi" error={fields.chassis}><input className="field" value={form.chassis} onChange={(event) => set("chassis", event.target.value)} /></Field>
           <Field label="Valor pago (R$)" error={fields.assetValueCents}><input className="field" value={form.assetValue} onChange={(event) => set("assetValue", event.target.value)} placeholder="22000,00" /></Field>
+          <Field label="Peso (kg)" error={fields.maxWeightKg}><input className="field" inputMode="numeric" value={form.weight} onChange={(event) => set("weight", event.target.value)} placeholder="150" /></Field>
           <Field label="Status" error={fields.status}>
             <select className="field" value={form.status} disabled={lockedStatus} onChange={(event) => set("status", event.target.value)}>
               {(["AVAILABLE", "MAINTENANCE", "INACTIVE"] as const).map((value) => (

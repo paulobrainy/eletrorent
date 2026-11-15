@@ -1,17 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `dc7e538`, merge do PR #15. A documentação deste encerramento está sem commit.
+Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `2008c2e`, merge do PR #16. A documentação deste encerramento está sem commit.
 
 ## Ciclo atual
 
-- **Período:** 2026-11-11.
-- **Objetivo:** Corrigir o card Adicional em produção e registrar que código, cálculo e estrutura do dev vão para a produção, sem as linhas cadastradas.
-- **Itens planejados:** TASK-054 de `docs/backlog.md`.
-- **Entregáveis:** Atraso gravado no horário de São Paulo. Comandos `CRIAR_FEATURE`, `ENCERRAR_CHAT` e `CRIAR_PR` com essa regra.
-- **Critérios de aceite:** o vencimento do atraso não depende do fuso do servidor; 22:00 em São Paulo vale 01:00 UTC; nenhuma linha de cadastro é copiada. O card de uma cobrança já gravada só muda depois de nova confirmação.
-- **Status:** o PR #15 foi mergeado em `main` (`dc7e538`). Não há aceite formal. O processo publicado no Railway não foi conferido depois do merge. Esta documentação está sem commit.
+- **Período:** 2026-11-15.
+- **Objetivo:** Filtrar clientes ao digitar, informar o peso da moto no contrato e mostrar o "j" da página inicial por inteiro.
+- **Itens planejados:** TASK-055 de `docs/backlog.md`.
+- **Entregáveis:** Busca da lista e do item de locação. Campo Peso (kg). Linha de peso máximo e cláusula nas regras de uso. Correção do gancho do "j".
+- **Critérios de aceite:** a lista filtra sem o botão Buscar; o nome é digitado no campo Cliente e a lista não empurra o formulário; o contrato usa o peso cadastrado da moto; o "j" aparece inteiro. Não há aceite formal.
+- **Status:** o código está na branch `ajustes_gerais`, sem commit, a partir de `main` (`2008c2e`). A migração de `maxWeightKg` está no schema `dev` e não está no schema `work`. Esta documentação está sem commit.
 
 ## Ciclos anteriores
+
+- **2026-11-11 — Atraso no horário de São Paulo.** TASK-054. O PR #15 foi mergeado em `main` (`dc7e538`). Não há aceite formal. O processo publicado no Railway não foi conferido depois do merge.
 
 - **2026-11-10 — Vários itens na locação.** TASK-052 e TASK-053. O PR #12 foi mergeado em `main` (`a053aa2`). A migração `20261110210000_contract_items` foi aplicada no schema `work` em 2026-11-11. Não há aceite formal. O processo publicado não foi conferido neste encerramento.
 - **2026-11-10 — Tabela pública de pacotes.** TASK-051. O PR #11 foi mergeado em `main` (`97726cf`). Não há aceite formal. A publicação no site não foi conferida neste encerramento.

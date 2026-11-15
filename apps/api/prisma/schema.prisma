@@ -96,6 +96,7 @@ model Motorcycle {
   chassis        String?          @unique
   dailyRateCents  Int
   assetValueCents Int              @default(0)
+  maxWeightKg     Int              @default(0)
   status          MotorcycleStatus @default(AVAILABLE)
   notes          String?
   createdAt      DateTime         @default(now())

@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-15 — Busca, peso da moto e o J da página inicial
+
+- **Objetivo:** Filtrar a lista de clientes ao digitar, pesquisar o cliente dentro do item da locação, gravar o peso da moto e levá-lo ao contrato, e mostrar por inteiro o "j" de "de um jeito diferente!".
+- **Alterações realizadas:** Branch `ajustes_gerais`, sem commit, a partir de `main` (`2008c2e`). A lista de clientes dispara a consulta cerca de 200 ms depois da digitação e o botão Buscar saiu. O campo Cliente do item ficou um texto com seta; a lista abre por cima do formulário e filtra o nome sem diferenciar acento. `Motorcycle.maxWeightKg` entrou no schema, no Zod e no formulário "Peso (kg)". A migração `20261114220000_motorcycle_max_weight` só adiciona a coluna. O contrato mostra "Peso máximo permitido: N kg" quando o peso é maior que zero e ganha a cláusula de respeitar o peso da moto conforme a descrição do equipamento. A linha "de um jeito diferente!" ganhou `site-home-title-line`.
+- **Validações executadas:** `npm run typecheck` passou nos três pacotes antes do ajuste final do campo Cliente e da cláusula. Depois do campo com seta e lista sobreposta, `npm run typecheck -w @eletrorent/web` passou. Depois da cláusula, `npm run typecheck -w @eletrorent/shared` passou. A página inicial foi aberta em 1440 px e em 390 px: o gancho do "j" apareceu inteiro e o traço verde não o cobria. As telas logadas não foram abertas. `npm run db:migrate` pediu reset do schema `dev` e o reset não foi feito. A coluna foi aplicada no schema `dev` com `prisma db execute` e a migração foi marcada como aplicada. `prisma generate` terminou com `EPERM` no engine, com o arquivo em uso. O schema `work` não foi alterado.
+- **Resultados:** O código está na árvore de trabalho. Não há commit, PR, aceite formal nem publicação. Moto já gravada permanece com peso 0 até ser editada. Link já emitido guarda o texto anterior.
+- **Pendências:** Abrir as telas logadas. Preencher o peso das motos que ficaram em 0. Levar a migração ao schema `work` no `/CRIAR_PR`, sem copiar cadastro. Esta documentação está sem commit.
+- **Próximos passos:** `/CRIAR_PR` quando for pedido. Não há merge.
+
 ## 2026-11-13 — Atraso do adicional e estrutura em produção
 
 - **Objetivo:** Descobrir por que o card Adicional divergia entre dev e produção, e deixar nos comandos que código, cálculo e estrutura do dev vão para a produção, sem as linhas cadastradas.

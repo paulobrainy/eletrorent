@@ -62,7 +62,7 @@ export function SiteHomePage() {
           </p>
           <h1 className="site-title mt-4 text-[2.1rem] leading-[1.02] sm:text-5xl lg:mt-[calc(9.3*var(--u))] lg:whitespace-nowrap lg:text-[length:calc(37.2*var(--u))] lg:font-bold lg:leading-[calc(37*var(--u))]">
             Curta a Praia Grande
-            <span className="site-title-lime relative block lg:text-[length:calc(40*var(--u))] lg:leading-[calc(37*var(--u))]">de um jeito diferente!</span>
+            <span className="site-title-lime site-home-title-line relative block lg:text-[length:calc(40*var(--u))] lg:leading-[calc(37*var(--u))]">de um jeito diferente!</span>
           </h1>
           <BrushStroke className="mt-1 h-3 w-48 lg:absolute lg:left-[calc(227*var(--u))] lg:top-[calc(114*var(--u))] lg:mt-0 lg:h-[calc(16*var(--u))] lg:w-[calc(221*var(--u))]" />
           <p className="mt-4 text-base font-medium leading-snug text-white/95 sm:text-lg lg:mt-[calc(33.6*var(--u))] lg:text-[length:calc(13.1*var(--u))] lg:leading-[calc(19.5*var(--u))]">

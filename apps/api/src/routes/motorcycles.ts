@@ -17,6 +17,7 @@ function clean(body: {
   plate?: string;
   chassis?: string;
   assetValueCents: number;
+  maxWeightKg: number;
   status?: "AVAILABLE" | "MAINTENANCE" | "INACTIVE";
   notes?: string;
 }) {
@@ -29,6 +30,7 @@ function clean(body: {
     plate: emptyToNull(body.plate)?.toUpperCase() ?? null,
     chassis: emptyToNull(body.chassis)?.toUpperCase() ?? null,
     assetValueCents: body.assetValueCents,
+    maxWeightKg: body.maxWeightKg,
     notes: emptyToNull(body.notes),
     status: body.status,
   };
