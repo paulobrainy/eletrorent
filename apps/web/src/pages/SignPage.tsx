@@ -32,8 +32,8 @@ type PublicContract = {
   signatureSecondsLeft: number | null;
   cancelReason: string | null;
   signedAt: string | null;
-  motorcycle: { brand: string; model: string; code: string; assetValueCents: number };
-  items?: { brand: string; model: string; code: string; assetValueCents: number }[];
+  motorcycle: { brand: string; model: string; code: string; assetValueCents: number; maxWeightKg: number };
+  items?: { brand: string; model: string; code: string; assetValueCents: number; maxWeightKg: number }[];
   signature: { signerName: string; signedAt: string; signaturePng: string } | null;
 };
 

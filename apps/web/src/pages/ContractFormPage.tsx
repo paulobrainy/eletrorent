@@ -1,5 +1,6 @@
 import { addHours, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, rentalDays, reaisToCents } from "@eletrorent/shared";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useNotice } from "../components/NoticeDialog";
@@ -33,6 +34,10 @@ const bracketLabel: Record<number, string> = {
   2: "2 Diárias",
   3: "3 Diárias ou Mais",
 };
+
+function customerSearchKey(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
 
 function todayIso() {
   const now = new Date();
@@ -82,11 +87,33 @@ export function ContractFormPage() {
   const [dailyRate, setDailyRate] = useState("");
   const [deposit, setDeposit] = useState("0,00");
   const [notes, setNotes] = useState("");
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const customerAnchor = useRef<HTMLDivElement>(null);
+  const customerInput = useRef<HTMLInputElement>(null);
+  const [customerBox, setCustomerBox] = useState<{ top: number; left: number; width: number } | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const notice = useNotice();
+
+  useEffect(() => {
+    if (!customerOpen) return;
+    function place() {
+      const rect = customerAnchor.current?.getBoundingClientRect();
+      if (!rect) return;
+      setCustomerBox({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    }
+    place();
+    customerInput.current?.select();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [customerOpen]);
 
   useEffect(() => {
     Promise.all([
@@ -115,6 +142,11 @@ export function ContractFormPage() {
   }, [billingMode, packageId, startDate, expectedEndDate, dailyRate]);
 
   const selectedCustomer = customers.find((item) => item.id === customerId);
+  const customerNeedle = customerSearchKey(customerQuery.trim());
+  const selectedCustomerKey = customerSearchKey(selectedCustomer?.name ?? "");
+  const visibleCustomers = !customerNeedle || customerNeedle === selectedCustomerKey
+    ? customers
+    : customers.filter((item) => customerSearchKey(item.name).includes(customerNeedle));
   const selectedPackage = packages.find((item) => item.id === packageId);
   const visiblePackages = useMemo(() => {
     if (!billingMode) return [];
@@ -184,6 +216,8 @@ export function ContractFormPage() {
 
   function resetForm() {
     setCustomerId("");
+    setCustomerQuery("");
+    setCustomerOpen(false);
     setMotorcycleId("");
     setBillingMode("");
     setPackageId("");
@@ -421,12 +455,79 @@ export function ContractFormPage() {
             {error ? <Banner tone="error">{error}</Banner> : null}
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Cliente" error={fields.customerId}>
-                <select className="field" value={customerId} disabled={customerLocked} onChange={(event) => setCustomerId(event.target.value)}>
-                  <option value="">Selecione</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>{customer.name}</option>
-                  ))}
-                </select>
+                <div className="relative" ref={customerAnchor}>
+                  <input
+                    ref={customerInput}
+                    className="field pr-9"
+                    value={customerOpen ? customerQuery : (selectedCustomer?.name ?? "")}
+                    disabled={customerLocked}
+                    placeholder="Selecione"
+                    aria-expanded={customerOpen}
+                    onFocus={() => {
+                      if (customerLocked) return;
+                      setCustomerQuery(selectedCustomer?.name ?? "");
+                      setCustomerOpen(true);
+                    }}
+                    onBlur={() => setCustomerOpen(false)}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setCustomerQuery(next);
+                      setCustomerOpen(true);
+                      if (selectedCustomer && customerSearchKey(selectedCustomer.name) !== customerSearchKey(next.trim())) setCustomerId("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.preventDefault();
+                      if (event.key === "Escape") setCustomerOpen(false);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-ink/70"
+                    aria-label="Abrir lista de clientes"
+                    disabled={customerLocked}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      if (customerOpen) {
+                        setCustomerOpen(false);
+                        return;
+                      }
+                      setCustomerQuery(selectedCustomer?.name ?? "");
+                      setCustomerOpen(true);
+                      customerInput.current?.focus();
+                    }}
+                  >
+                    <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
+                      <path d="M1 1.5 L6 6.5 L11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+                {customerOpen && !customerLocked && customerBox
+                  ? createPortal(
+                      <ul
+                        className="fixed z-[60] max-h-48 overflow-auto rounded-xl border border-ink/10 bg-white py-1 shadow-card"
+                        style={{ top: customerBox.top, left: customerBox.left, width: customerBox.width }}
+                      >
+                        {visibleCustomers.map((customer) => (
+                          <li key={customer.id}>
+                            <button
+                              type="button"
+                              className="w-full px-3 py-2 text-left text-sm hover:bg-canvas"
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => {
+                                setCustomerId(customer.id);
+                                setCustomerQuery("");
+                                setCustomerOpen(false);
+                              }}
+                            >
+                              {customer.name}
+                            </button>
+                          </li>
+                        ))}
+                        {visibleCustomers.length === 0 ? <li className="px-3 py-2 text-sm text-ink/60">Nenhum cliente encontrado</li> : null}
+                      </ul>,
+                      document.body,
+                    )
+                  : null}
               </Field>
               <Field label="Motocicleta disponível" error={fields.motorcycleIds}>
                 <select className="field" value={motorcycleId} onChange={(event) => setMotorcycleId(event.target.value)}>
@@ -539,7 +640,12 @@ export function ContractFormPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <button className="btn-primary">OK</button>
-              <button type="button" className="btn-secondary" onClick={() => { const kept = customerLocked ? lines[0].customerId : ""; resetForm(); if (kept) setCustomerId(kept); setError(""); }}>Limpar</button>
+              <button type="button" className="btn-secondary" onClick={() => {
+                const kept = customerLocked ? lines[0].customerId : "";
+                resetForm();
+                if (kept) setCustomerId(kept);
+                setError("");
+              }}>Limpar</button>
               <button type="button" className="btn-secondary" onClick={() => { setEditor(null); setError(""); setFields({}); }}>Cancelar</button>
             </div>
           </form>

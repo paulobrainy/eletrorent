@@ -10,7 +10,7 @@ export function renderContractText(input: {
   customerAddress: string | null;
   cnh: string | null;
   cnhExpiry: Date | null;
-  motorcycles: Pick<Motorcycle, "brand" | "model" | "assetValueCents">[];
+  motorcycles: Pick<Motorcycle, "brand" | "model" | "assetValueCents" | "maxWeightKg">[];
   startDate: string;
   expectedEndDate: string;
   billingMode: "DAILY" | "HOURS";

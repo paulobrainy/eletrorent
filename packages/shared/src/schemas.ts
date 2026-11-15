@@ -89,6 +89,7 @@ export const motorcycleSchema = z.object({
   plate: optionalText(8),
   chassis: optionalText(30),
   assetValueCents: z.number().int().positive("Informe o valor pago").max(10_000_000_00),
+  maxWeightKg: z.number().int().positive("Informe o peso").max(1000, "O peso máximo é 1000 kg"),
   status: z.enum(["AVAILABLE", "MAINTENANCE", "INACTIVE"]).optional(),
   notes: optionalText(1000),
 });

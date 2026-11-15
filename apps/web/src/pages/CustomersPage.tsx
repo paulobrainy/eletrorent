@@ -1,5 +1,5 @@
 import { formatCpf, formatPhone } from "@eletrorent/shared";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, peek } from "../lib/api";
 import { EmptyState, Loading, PageHeader, PrimaryLink } from "../components/ui";
@@ -15,32 +15,38 @@ export function CustomersPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!initial);
 
-  async function load(query = q) {
-    const path = `/api/customers?q=${encodeURIComponent(query)}`;
-    const hit = peek<CustomerList>(path);
-    if (!hit) setLoading(true);
-    setError("");
-    try {
-      const data = await api<CustomerList>(path);
-      setItems(data.items);
-      setMeta({ total: data.total, shown: data.shown });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível carregar os clientes.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    void load("");
-    // A lista inicial não depende de digitar a busca.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void load(q);
-  }
+    let ignore = false;
+    const path = `/api/customers?q=${encodeURIComponent(q)}`;
+    const hit = peek<CustomerList>(path);
+    if (hit) {
+      setItems(hit.items);
+      setMeta({ total: hit.total, shown: hit.shown });
+      setLoading(false);
+      setError("");
+    }
+    const timer = window.setTimeout(() => {
+      if (!hit) setLoading(true);
+      setError("");
+      void api<CustomerList>(path)
+        .then((data) => {
+          if (ignore) return;
+          setItems(data.items);
+          setMeta({ total: data.total, shown: data.shown });
+        })
+        .catch((err) => {
+          if (ignore) return;
+          setError(err instanceof ApiError ? err.message : "Não foi possível carregar os clientes.");
+        })
+        .finally(() => {
+          if (!ignore) setLoading(false);
+        });
+    }, 200);
+    return () => {
+      ignore = true;
+      window.clearTimeout(timer);
+    };
+  }, [q]);
 
   return (
     <div>
@@ -49,16 +55,15 @@ export function CustomersPage() {
         description="Quem pode receber um contrato de locação."
         action={<PrimaryLink to="/clientes/novo">Novo cliente</PrimaryLink>}
       />
-      <form onSubmit={onSubmit} className="mb-4 flex gap-2">
-        <input className="field" placeholder="Nome, CPF ou telefone" value={q} onChange={(event) => setQ(event.target.value)} />
-        <button className="btn-secondary">Buscar</button>
-      </form>
+      <div className="mb-4">
+        <input className="field" placeholder="Nome, CPF ou telefone" value={q} onChange={(event) => setQ(event.target.value)} aria-label="Pesquisar clientes" />
+      </div>
       {error ? <p className="mb-4 text-sm font-medium">{error}</p> : null}
-      {loading ? <Loading /> : null}
+      {loading && items.length === 0 ? <Loading /> : null}
       {!loading && items.length === 0 ? (
         <EmptyState title="Nenhum cliente encontrado" text="Cadastre a pessoa que vai assinar o contrato." action={<PrimaryLink to="/clientes/novo">Novo cliente</PrimaryLink>} />
       ) : null}
-      {!loading && items.length > 0 ? (
+      {items.length > 0 ? (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-ink/10 text-xs uppercase tracking-wider text-ink/50">

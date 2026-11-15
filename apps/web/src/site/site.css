@@ -87,6 +87,17 @@
   color: transparent;
 }
 
+.site-home-title-line {
+  padding-bottom: 0.32em;
+  margin-bottom: -0.32em;
+}
+
+@media (max-width: 1023px) {
+  .site-home-title-line {
+    margin-bottom: 0;
+  }
+}
+
 /* ---------- Botão de WhatsApp ---------- */
 
 .site-cta {

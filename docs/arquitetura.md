@@ -1,6 +1,16 @@
 # Arquitetura
 
-Em 2026-11-13, `origin/main` está em `dc7e538`, merge do PR #15. Presença no código não significa aceite formal.
+Em 2026-11-15, `origin/main` está em `2008c2e`, merge do PR #16. A branch de trabalho é `ajustes_gerais`, no mesmo commit, com as alterações abaixo ainda sem commit. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-15 — busca, peso e o J da página inicial
+
+Na branch `ajustes_gerais`, sem commit, a partir de `main` (`2008c2e`).
+
+- A lista de clientes consulta `GET /api/customers?q=` cerca de 200 ms depois de cada digitação. O botão Buscar saiu. A API continua buscando nome, CPF ou telefone.
+- No item da nova locação, o campo Cliente é um texto com seta à direita. A lista abre por cima do formulário e filtra o nome, sem diferenciar acento. A segunda linha continua travada no cliente da primeira.
+- A moto ganha `maxWeightKg`, inteiro de 1 a 1000 no cadastro, com rótulo "Peso (kg)". A migração `20261114220000_motorcycle_max_weight` só adiciona a coluna, com default 0. Ela foi aplicada no schema `dev`. O schema `work` não a recebeu. Moto já gravada fica em 0 até ser editada.
+- No contrato, cada equipamento com peso maior que zero mostra "Peso máximo permitido: N kg". A seção "1. REGRAS DE USO E SEGURANÇA" ganha a cláusula "É obrigatório respeitar o peso da moto conforme a descrição do equipamento." Link já emitido guarda o texto anterior até ser gerado de novo.
+- Em "de um jeito diferente!", o gancho do "j" deixa de ser cortado pelo recorte do degradê. Abaixo de 1024 px, o traço verde fica abaixo desse gancho. O restante da página inicial não mudou.
 
 ## Acréscimos de 2026-11-11 — atraso no horário de São Paulo
 

@@ -35,6 +35,7 @@ function presentItems(contract: ContractRecord) {
     brand: bike.brand,
     model: bike.model,
     assetValueCents: bike.assetValueCents,
+    maxWeightKg: bike.maxWeightKg,
   }));
 }
 
@@ -156,6 +157,7 @@ export function presentPublicContract(contract: ContractRecord) {
       code: contract.motorcycle.code,
       plate: contract.motorcycle.plate,
       assetValueCents: contract.motorcycle.assetValueCents,
+      maxWeightKg: contract.motorcycle.maxWeightKg,
     },
     signature: contract.signature
       ? {
