@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-17 — Devolução, botão OK e fundo dos cards
+
+- **Resumo:** A devolução confirmada avisa que a moto foi devolvida e o OK abre a lista de contratos. O botão OK fica com a largura do Cancelar. Pacotes e Suporte ganham um brilho verde atrás do ícone. A alteração entra no commit da branch `ajustes_gerais` e não foi publicada.
+- **Alterações:** Aviso "A moto foi devolvida com sucesso." Classe `btn-ok`. Brilho radial nos cards Pacotes e Suporte.
+- **Impactos:** Não há migração. O card Modelos permanece com o verde da foto. Se a devolução falha, a tela não sai do contrato.
+- **Validações:** `npm run typecheck -w @eletrorent/web` passou. A lista de contratos abriu o login. O Sim não foi clicado. OK e Cancelar mediram 94 por 44 px na página de login. A página inicial foi aberta em 1024 px, 1440 px e 390 px.
+- **Riscos e observações:** Não há aceite formal. O usuário informou que as faixas sólidas não ficaram iguais ao print. O brilho radial ainda não foi confirmado.
+
 ## 2026-11-15 — Busca de cliente, peso da moto e o J da página inicial
 
 - **Resumo:** A lista de clientes filtra ao digitar, o item da locação pesquisa o nome no próprio campo, a moto passa a ter peso e o contrato o mostra, e o "j" da página inicial aparece inteiro. A alteração está na branch `ajustes_gerais`, sem commit, e não foi publicada.

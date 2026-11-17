@@ -8,7 +8,7 @@ export function NoticeDialog({ title = "Concluído", message, onOk }: { title?: 
         <h2 id="notice-dialog-title" className="text-lg font-bold text-ink">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-ink/80">{message}</p>
         <div className="mt-5 flex justify-end">
-          <button type="button" className="btn-primary" autoFocus onClick={onOk}>OK</button>
+          <button type="button" className="btn-primary btn-ok" autoFocus onClick={onOk}>OK</button>
         </div>
       </div>
     </div>,

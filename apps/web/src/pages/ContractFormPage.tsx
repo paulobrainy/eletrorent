@@ -639,7 +639,7 @@ export function ContractFormPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button className="btn-primary">OK</button>
+              <button className="btn-primary btn-ok">OK</button>
               <button type="button" className="btn-secondary" onClick={() => {
                 const kept = customerLocked ? lines[0].customerId : "";
                 resetForm();
