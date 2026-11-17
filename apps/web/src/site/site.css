@@ -94,14 +94,59 @@
 
 .site-card {
   isolation: isolate;
+  border: 1px solid rgba(204, 228, 236, 0.14);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
-.site-card:not(:first-child)::before {
+.site-card--models {
+  background: linear-gradient(
+    270deg,
+    #07141b 0%,
+    #0f1f25 16%,
+    #102026 36%,
+    #09161b 57.3%,
+    #050f14 78.7%,
+    #030b10 100%
+  );
+}
+
+.site-card--models::after {
   content: "";
   position: absolute;
-  z-index: -1;
   inset: 0;
-  background: radial-gradient(46% 78% at 80% 48%, rgba(166, 214, 152, 0.5) 0%, rgba(118, 176, 122, 0.2) 46%, transparent 74%);
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    270deg,
+    transparent 0%,
+    transparent 31%,
+    rgba(44, 86, 74, 0.06) 37%,
+    rgba(30, 62, 55, 0.03) 57.3%,
+    rgba(16, 36, 33, 0.01) 78.7%,
+    transparent 100%
+  );
+}
+
+.site-card--packages {
+  background:
+    radial-gradient(45% 68% at 4% 12%, rgba(24, 45, 56, 0.32) 0%, transparent 72%),
+    linear-gradient(116deg, transparent 50%, rgba(20, 39, 44, 0.46) 58%, rgba(20, 39, 44, 0.48) 73%, transparent 82%),
+    #041018;
+}
+
+.site-card--support {
+  background:
+    radial-gradient(40% 72% at 6% 18%, rgba(24, 46, 58, 0.55) 0%, transparent 74%),
+    #020f17;
+}
+
+.site-card .site-cta {
+  background: linear-gradient(90deg, #a7f647 0%, #aef24f 60%, #c1f979 100%);
+  color: #08160b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
 @media (max-width: 1023px) {
@@ -148,8 +193,9 @@
   align-items: center;
   gap: 0.35rem;
   width: fit-content;
-  border: 1px solid rgba(174, 242, 79, 0.75);
+  border: 1px solid rgba(178, 238, 108, 0.74);
   border-radius: 9999px;
+  background: rgba(4, 16, 20, 0.45);
   padding: 0.4rem 0.9rem;
   font-weight: 600;
   color: #fff;
@@ -659,6 +705,30 @@
   }
 
   /* ----- Página inicial (print 1024 x 576) ----- */
+
+  .site-card--models {
+    background: linear-gradient(
+      270deg,
+      #051219 0%,
+      #0e1d24 calc(42 * var(--u)),
+      #102026 calc(140 * var(--u)),
+      #09161b calc(140 * var(--u) + (100% - 140 * var(--u)) * 0.333),
+      #050f14 calc(140 * var(--u) + (100% - 140 * var(--u)) * 0.667),
+      #030b10 100%
+    );
+  }
+
+  .site-card--models::after {
+    background: linear-gradient(
+      270deg,
+      transparent 0%,
+      transparent calc(120 * var(--u)),
+      rgba(44, 86, 74, 0.06) calc(142 * var(--u)),
+      rgba(30, 62, 55, 0.03) calc(142 * var(--u) + (100% - 142 * var(--u)) * 0.333),
+      rgba(16, 36, 33, 0.01) calc(142 * var(--u) + (100% - 142 * var(--u)) * 0.667),
+      transparent 100%
+    );
+  }
 
   .site-root[data-page="home"] {
     --ftr-h: calc(46 * var(--u));

@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-17 — Layout dos três cards da página inicial
+
+- **Objetivo:** Reproduzir com fidelidade visual os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) conforme a imagem de referência anexada e refinar o degradê esquerdo do card `Nossos Modelos` em queda progressiva de três terços até zerar no início do card.
+- **Alterações realizadas:** Branch `ajustar_laryout_tela_inicial_web`, sem commit, criada a partir de `main` (`b31c2c1`, PR #18). Ajustados `apps/web/src/site/SiteHomePage.tsx`, `apps/web/src/site/site.css` e `apps/web/src/site/icons.tsx`: contêiner dos cards com `left: 21u`, `right: 17u`, `top: 396u`, `height: 123u`, `gap: 13u` e proporções `342 : 302 : 316`; removido o `::before` radial verde anterior; `ScooterIcon` ganhou `variant="card"` voltado à esquerda sem alterar o ícone do menu e de `/modelos`; `bike-card.webp` ajustada para `184u × 138u` (`right: 1u`, `top: -13.5u`) mantendo a diagonal verde-sálvia à direita e degradê suavizando da traseira da moto até zerar em `#030b10` na borda esquerda; `<Tag>` espelhado (`-scale-x-100`); `CalendarClockArt` (`81u × 81u`) e `AgentArt` (`67u × 89u`) redesenhados conforme a referência; painel lateral curvo em SVG e botão sólido de WhatsApp (`179u × 33u`, ícone `20u × 20u`, sem sombra neon externa) em `Suporte`. Não há alteração em `schema.prisma`, API ou cálculos.
+- **Validações executadas:** `npm run typecheck` (nos três pacotes), `npm run build -w @eletrorent/web` e leitura de lints passaram sem erros; após o ajuste final do degradê de `Nossos Modelos`, `npm run typecheck -w @eletrorent/web` passou novamente. No browser local (`http://localhost:5173/`), foram conferidas medidas e capturas em `1024×602`, `1440×900`, `1920×1080`, `965 px` e `390×844`, sem rolagem horizontal e sem impacto em cabeçalho, hero ou rodapé. O usuário conferiu as capturas e aprovou o resultado visual.
+- **Resultados:** O código e esta documentação estão na árvore de trabalho da branch `ajustar_laryout_tela_inicial_web`. Não há commit, PR, merge nem publicação.
+- **Pendências:** Executar commit e abrir o PR; na etapa `/CRIAR_PR`, conferir e aplicar no schema `work` eventuais migrações estruturais pendentes de `apps/api/prisma/migrations/` (sem linhas de cadastro). Nada foi aplicado no schema `work` nesta etapa.
+- **Próximos passos:** `/CRIAR_PR` quando for solicitado.
+
 ## 2026-11-17 — Devolução, botão OK e fundo dos cards
 
 - **Objetivo:** Depois do Sim da devolução, avisar que a moto foi devolvida e abrir a lista de contratos. Deixar o OK do mesmo tamanho do Cancelar. Ajustar o fundo dos cards Pacotes e Suporte da página inicial ao print.

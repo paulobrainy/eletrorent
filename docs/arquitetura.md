@@ -1,10 +1,19 @@
 # Arquitetura
 
-Em 2026-11-17, `origin/main` está em `f284966`, merge do PR #17. A branch de trabalho é `ajustes_gerais`, criada a partir desse commit. As alterações abaixo entram no commit desta branch. Não há merge. Presença no código não significa aceite formal.
+Em 2026-11-17, `origin/main` está em `b31c2c1`, merge do PR #18. A branch de trabalho é `ajustar_laryout_tela_inicial_web`, criada a partir desse commit, ainda sem commit, PR ou merge.
+
+## Acréscimos de 2026-11-17 — layout dos três cards da página inicial
+
+Na branch `ajustar_laryout_tela_inicial_web`, sem commit, a partir de `main` (`b31c2c1`). Só `apps/web/src/site/SiteHomePage.tsx`, `apps/web/src/site/site.css` e `apps/web/src/site/icons.tsx` mudaram, além da documentação. Não há mudança de tabela, coluna, rota nem cálculo. O schema `work` não foi alterado nesta etapa.
+
+- O contêiner dos três cards da página inicial (`[aria-label="Conheça a EletroRent"]`) usa `left: 21u`, `right: 17u`, `top: 396u`, `height: 123u`, `gap: 13u` e proporções `342 : 302 : 316` a partir de 1024 px, com borda `1px solid rgba(204, 228, 236, 0.14)` e `border-radius: 10u`. O `::before` de brilho radial verde em `.site-card:not(:first-child)` saiu. Cabeçalho, hero, menu, rodapé, textos e links não mudaram.
+- Em **Nossos Modelos** (`.site-card--models`), `ScooterIcon` recebe a variante opcional `variant="card"` (`25u × 20u`, voltada para a esquerda, preservando o ícone padrão no cabeçalho e em `/modelos`), descrição em `9.5u` / `leading 13u`, botão *ghost* de `148u × 24u` e `bike-card.webp` em `184u × 138u` (`right: 1u`, `top: -13.5u`), preservando o recorte diagonal verde-sálvia à direita da moto. O degradê escuro-esverdeado parte da traseira da moto e decai em três terços até zerar na base escura `#030b10` na borda esquerda, tanto abaixo quanto acima de 1024 px.
+- Em **Nossos Pacotes** (`.site-card--packages`), o fundo usa `#041018` com faixa diagonal sutil em ardósia escuro, `<Tag>` fica espelhado horizontalmente (`-scale-x-100`, `24u × 24u`), o botão *ghost* mede `137u × 24u` e `CalendarClockArt` (`81u × 81u`) desenha as argolas recortando o topo e a barra interna verde-lima por `<mask>`, divisória horizontal branca, grade com cantos `┌` nas cinco células visíveis e relógio com anel bipartido branco/verde-lima.
+- Em **Suporte** (`.site-card--support`), o fundo `#020f17` recebe à direita um painel SVG escuro esverdeado de ombro curvo e lateral diagonal (`#13262D → #0C1C22 → #192F2E`), `<Headset>` em `28u × 25u`, botão sólido de WhatsApp (`179u × 33u`, `#a7f647 → #c1f979`, sem sombra neon externa, com ícone de `20u × 20u`) e `AgentArt` (`67u × 89u`) com arco, conchas, rosto oval com mecha de cabelo, boca curva sutil, microfone à direita, pescoço, gola em `V` e ombros fechados na base.
 
 ## Acréscimos de 2026-11-17 — devolução, botão OK e fundo dos cards
 
-Na branch `ajustes_gerais`, neste commit, a partir de `main` (`f284966`). Não há mudança de tabela, coluna nem cálculo. O schema `work` não foi alterado por este ciclo.
+Entrou em `main` pelo PR #18 (`b31c2c1`, commit `5cfa109`), a partir de `f284966`. Não houve mudança de tabela, coluna nem cálculo. O brilho radial dos cards descrito abaixo é substituído na branch `ajustar_laryout_tela_inicial_web`.
 
 - Depois do Sim em Registrar devolução, se `POST /api/contracts/:id/complete` grava, o popup diz "A moto foi devolvida com sucesso." O OK abre `/contratos`. Se a gravação falha, a tela permanece no contrato e mostra o erro.
 - O OK desse popup e o OK do item da locação usam a classe `btn-ok`, com largura mínima de 5.875rem. Na página de login, um botão com essa classe mediu 94 por 44 px, a mesma medida do botão Cancelar. Limpar mediu 79 por 44 px. Os formulários logados não foram abertos.

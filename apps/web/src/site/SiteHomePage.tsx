@@ -15,7 +15,7 @@ const highlights = [
 ];
 
 const cardBase =
-  "site-card group relative block overflow-hidden rounded-2xl border border-white/[0.13] bg-[linear-gradient(160deg,#0f1d26_0%,#08131a_70%)] p-5 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition hover:border-[#AEF24F]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AEF24F] lg:h-[calc(122*var(--u))] lg:min-h-0 lg:min-w-0 lg:rounded-[calc(10*var(--u))] lg:p-0";
+  "site-card group relative block overflow-hidden rounded-2xl p-5 transition hover:border-[#AEF24F]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AEF24F] lg:h-[calc(123*var(--u))] lg:min-h-0 lg:min-w-0 lg:rounded-[calc(10*var(--u))] lg:p-0";
 
 export function SiteHomePage() {
   return (
@@ -92,21 +92,21 @@ export function SiteHomePage() {
           </WhatsappButton>
         </div>
 
-        <div className="relative grid gap-4 px-5 pb-8 sm:px-8 lg:absolute lg:left-[calc(20*var(--u))] lg:right-[calc(15*var(--u))] lg:top-[calc(396*var(--u))] lg:flex lg:h-[calc(122*var(--u))] lg:gap-[calc(15*var(--u))] lg:p-0" aria-label="Conheça a EletroRent" role="region">
-          <Link to="/modelos" className={`${cardBase} min-h-[9.375rem] pr-[44%] lg:flex-[341_1_0%] lg:pr-0`}>
-            <span className="flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(9.5*var(--u))] lg:gap-[calc(13*var(--u))] lg:text-[length:calc(14.4*var(--u))] lg:leading-[calc(22*var(--u))]">
-              <ScooterIcon className="h-6 w-6 text-[#AEF24F] lg:-ml-[calc(1*var(--u))] lg:h-[calc(25.8*var(--u))] lg:w-[calc(25.8*var(--u))]" strokeWidth={1.6} />
+        <div className="relative grid gap-4 px-5 pb-8 sm:px-8 lg:absolute lg:left-[calc(21*var(--u))] lg:right-[calc(17*var(--u))] lg:top-[calc(396*var(--u))] lg:flex lg:h-[calc(123*var(--u))] lg:gap-[calc(13*var(--u))] lg:p-0" aria-label="Conheça a EletroRent" role="region">
+          <Link to="/modelos" className={`${cardBase} site-card--models min-h-[9.375rem] pr-[44%] lg:flex-[342_1_0%] lg:pr-0`}>
+            <span className="relative z-10 flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(11*var(--u))] lg:gap-[calc(13*var(--u))] lg:text-[length:calc(14.5*var(--u))] lg:leading-[calc(20*var(--u))]">
+              <ScooterIcon variant="card" className="h-6 w-7 text-[#AEF24F] lg:h-[calc(20*var(--u))] lg:w-[calc(25*var(--u))]" strokeWidth={1.75} />
               <span>
                 Nossos <span className="site-lime">Modelos</span>
               </span>
             </span>
-            <span className="mt-2 block text-sm leading-snug text-white/85 lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(41.7*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9*var(--u))] lg:leading-[calc(12.3*var(--u))]">
+            <span className="relative z-10 mt-2 block text-sm leading-snug text-white/90 lg:absolute lg:left-[calc(20*var(--u))] lg:top-[calc(40.5*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9.5*var(--u))] lg:leading-[calc(13*var(--u))]">
               Motos modernas, seguras e<br className="hidden lg:inline" /> super confortáveis para você<br className="hidden lg:inline" /> e sua família.
             </span>
-            <span className="site-chip-link mt-4 whitespace-nowrap text-xs lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(85*var(--u))] lg:mt-0 lg:h-[calc(24*var(--u))] lg:w-[calc(149*var(--u))] lg:gap-0 lg:px-[calc(12*var(--u))] lg:py-0 lg:text-[length:calc(7.7*var(--u))] lg:font-medium">
-              Conheça nossos modelos <ChevronRight className="ml-auto h-3.5 w-3.5 lg:h-[calc(11*var(--u))] lg:w-[calc(11*var(--u))]" strokeWidth={2.6} aria-hidden="true" />
+            <span className="site-chip-link relative z-10 mt-4 whitespace-nowrap text-xs lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(84*var(--u))] lg:mt-0 lg:h-[calc(24*var(--u))] lg:w-[calc(148*var(--u))] lg:gap-0 lg:pl-[calc(9.5*var(--u))] lg:pr-[calc(8.5*var(--u))] lg:py-0 lg:text-[length:calc(7.8*var(--u))] lg:font-medium">
+              Conheça nossos modelos <ChevronRight className="ml-auto h-3.5 w-3.5 lg:h-[calc(10*var(--u))] lg:w-[calc(10*var(--u))]" strokeWidth={2.5} aria-hidden="true" />
             </span>
-            <span className="absolute inset-y-0 right-0 w-[44%] overflow-hidden lg:left-[calc(164*var(--u))] lg:w-auto">
+            <span className="pointer-events-none absolute inset-y-0 right-0 w-[46%] overflow-hidden lg:inset-0 lg:w-auto">
               <img
                 src={bikeUrl}
                 alt=""
@@ -114,45 +114,55 @@ export function SiteHomePage() {
                 height={648}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover object-[45%_50%] [mask-image:linear-gradient(90deg,transparent_0,#000_18%)] lg:absolute lg:right-0 lg:top-[calc(-7.4*var(--u))] lg:h-[calc(128*var(--u))] lg:w-[calc(170.7*var(--u))] lg:max-w-none lg:object-fill lg:[mask-image:linear-gradient(90deg,transparent_0,#000_calc(24*var(--u)),#000_calc(100%-22*var(--u)),transparent_calc(100%-4*var(--u)))]"
+                className="h-full w-full object-cover object-[48%_50%] [mask-image:linear-gradient(90deg,transparent_5%,rgba(0,0,0,0.45)_15%,#000_25%)] lg:absolute lg:right-[calc(1*var(--u))] lg:top-[calc(-13.5*var(--u))] lg:h-[calc(138*var(--u))] lg:w-[calc(184*var(--u))] lg:max-w-none lg:object-fill lg:[mask-image:linear-gradient(90deg,transparent_calc(5*var(--u)),rgba(0,0,0,0.45)_calc(19*var(--u)),#000_calc(33*var(--u)),#000_calc(100%-5*var(--u)),transparent_100%)]"
               />
             </span>
           </Link>
 
-          <Link to="/pacotes" className={`${cardBase} min-h-[9.375rem] pr-[38%] lg:flex-[301_1_0%] lg:pr-0`}>
-            <span className="flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(11*var(--u))] lg:gap-[calc(13*var(--u))] lg:text-[length:calc(14.4*var(--u))] lg:leading-[calc(22*var(--u))]">
-              <Tag className="h-6 w-6 text-[#AEF24F] lg:h-[calc(22.1*var(--u))] lg:w-[calc(22.1*var(--u))]" strokeWidth={1.7} aria-hidden="true" />
+          <Link to="/pacotes" className={`${cardBase} site-card--packages min-h-[9.375rem] pr-[38%] lg:flex-[302_1_0%] lg:pr-0`}>
+            <span className="relative z-10 flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(18.5*var(--u))] lg:top-[calc(9.5*var(--u))] lg:gap-[calc(12.5*var(--u))] lg:text-[length:calc(14.5*var(--u))] lg:leading-[calc(21*var(--u))]">
+              <Tag className="h-6 w-6 -scale-x-100 text-[#AEF24F] lg:h-[calc(24*var(--u))] lg:w-[calc(24*var(--u))]" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 Nossos <span className="site-lime">Pacotes</span>
               </span>
             </span>
-            <span className="mt-2 block text-sm leading-snug text-white/85 lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(40.1*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9.7*var(--u))] lg:leading-[calc(15.5*var(--u))]">
+            <span className="relative z-10 mt-2 block text-sm leading-snug text-white/90 lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(40.5*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9.7*var(--u))] lg:leading-[calc(15*var(--u))]">
               Planos flexíveis para aproveitar{" "}
               <br className="hidden sm:inline" />
               a cidade do seu jeito.
             </span>
-            <span className="site-chip-link mt-4 whitespace-nowrap text-xs lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(85*var(--u))] lg:mt-0 lg:h-[calc(24*var(--u))] lg:w-[calc(137*var(--u))] lg:gap-0 lg:px-[calc(12*var(--u))] lg:py-0 lg:text-[length:calc(7.7*var(--u))] lg:font-medium">
-              Ver tabela de pacotes <ChevronRight className="ml-auto h-3.5 w-3.5 lg:h-[calc(11*var(--u))] lg:w-[calc(11*var(--u))]" strokeWidth={2.6} aria-hidden="true" />
+            <span className="site-chip-link relative z-10 mt-4 whitespace-nowrap text-xs lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(84*var(--u))] lg:mt-0 lg:h-[calc(24*var(--u))] lg:w-[calc(137*var(--u))] lg:gap-0 lg:pl-[calc(9.5*var(--u))] lg:pr-[calc(8.5*var(--u))] lg:py-0 lg:text-[length:calc(7.8*var(--u))] lg:font-medium">
+              Ver tabela de pacotes <ChevronRight className="ml-auto h-3.5 w-3.5 lg:h-[calc(10*var(--u))] lg:w-[calc(10*var(--u))]" strokeWidth={2.5} aria-hidden="true" />
             </span>
-            <CalendarClockArt className="absolute right-5 top-1/2 h-24 w-24 -translate-y-1/2 lg:right-[calc(13.6*var(--u))] lg:top-[calc(11.85*var(--u))] lg:h-[calc(87.3*var(--u))] lg:w-[calc(85.2*var(--u))] lg:translate-y-0" />
+            <CalendarClockArt className="absolute right-5 top-1/2 h-20 w-20 -translate-y-1/2 lg:right-[calc(18*var(--u))] lg:top-[calc(15*var(--u))] lg:h-[calc(81*var(--u))] lg:w-[calc(81*var(--u))] lg:translate-y-0" />
           </Link>
 
-          <Link to="/suporte" className={`${cardBase} min-h-[9.375rem] pr-[38%] lg:flex-[317_1_0%] lg:pr-0`}>
-            <span className="flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(20*var(--u))] lg:top-[calc(10.5*var(--u))] lg:gap-[calc(13*var(--u))] lg:text-[length:calc(14.4*var(--u))] lg:leading-[calc(22*var(--u))]">
-              <Headset className="h-6 w-6 text-[#AEF24F] lg:h-[calc(23.9*var(--u))] lg:w-[calc(23.9*var(--u))]" strokeWidth={1.7} aria-hidden="true" />
+          <Link to="/suporte" className={`${cardBase} site-card--support min-h-[9.375rem] pr-[36%] lg:flex-[316_1_0%] lg:pr-0`}>
+            <svg viewBox="136 0 180 123" preserveAspectRatio="none" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[57%] lg:w-[calc(180*var(--u))]" aria-hidden="true">
+              <defs>
+                <linearGradient id="site-support-card-panel" x1="0.12" y1="0" x2="0.95" y2="1">
+                  <stop offset="0" stopColor="#13262D" />
+                  <stop offset="0.45" stopColor="#0C1C22" />
+                  <stop offset="1" stopColor="#192F2E" />
+                </linearGradient>
+              </defs>
+              <path d="M137 123 207 22c6-12 16-20 31-20h64c8 0 13 5 13 13v108z" fill="url(#site-support-card-panel)" />
+            </svg>
+            <span className="relative z-10 flex items-center gap-2.5 whitespace-nowrap text-lg font-bold lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(9.5*var(--u))] lg:gap-[calc(11*var(--u))] lg:text-[length:calc(14.5*var(--u))] lg:leading-[calc(21*var(--u))]">
+              <Headset className="h-6 w-6 text-[#AEF24F] lg:h-[calc(25*var(--u))] lg:w-[calc(28*var(--u))]" strokeWidth={1.75} aria-hidden="true" />
               Suporte
             </span>
-            <span className="mt-2 block text-sm leading-snug text-white/85 lg:absolute lg:left-[calc(18*var(--u))] lg:top-[calc(42*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9.7*var(--u))] lg:leading-[calc(12.1*var(--u))]">
+            <span className="relative z-10 mt-2 block text-sm leading-snug text-white/90 lg:absolute lg:left-[calc(19*var(--u))] lg:top-[calc(40.5*var(--u))] lg:mt-0 lg:whitespace-nowrap lg:text-[length:calc(9.7*var(--u))] lg:leading-[calc(13*var(--u))]">
               Estamos prontos para
               <br />
               atender você!
             </span>
-            <span className="site-cta mt-4 gap-2 whitespace-nowrap px-4 py-2 text-sm lg:absolute lg:left-[calc(14*var(--u))] lg:top-[calc(75*var(--u))] lg:mt-0 lg:h-[calc(32*var(--u))] lg:w-[calc(180*var(--u))] lg:gap-[calc(13*var(--u))] lg:px-[calc(14*var(--u))] lg:py-0 lg:text-[length:calc(8.8*var(--u))]">
-              <WhatsappGlyph className="h-5 w-5 shrink-0 lg:h-[calc(16*var(--u))] lg:w-[calc(16*var(--u))]" />
+            <span className="site-cta relative z-10 mt-4 gap-2 whitespace-nowrap px-4 py-2 text-sm lg:absolute lg:left-[calc(14*var(--u))] lg:top-[calc(74*var(--u))] lg:mt-0 lg:h-[calc(33*var(--u))] lg:w-[calc(179*var(--u))] lg:gap-[calc(8.5*var(--u))] lg:pl-[calc(13.5*var(--u))] lg:pr-[calc(13*var(--u))] lg:py-0 lg:text-[length:calc(8.9*var(--u))]">
+              <WhatsappGlyph className="h-5 w-5 shrink-0 lg:h-[calc(20*var(--u))] lg:w-[calc(20*var(--u))]" />
               <span>Chamar no WhatsApp</span>
-              <ChevronRight className="site-cta__chevron shrink-0 lg:h-[calc(16*var(--u))] lg:w-[calc(16*var(--u))]" strokeWidth={2.6} aria-hidden="true" />
+              <ChevronRight className="site-cta__chevron shrink-0 lg:h-[calc(13*var(--u))] lg:w-[calc(13*var(--u))]" strokeWidth={2.5} aria-hidden="true" />
             </span>
-            <AgentArt className="absolute right-5 top-1/2 h-24 w-24 -translate-y-1/2 text-[#AEF24F] lg:right-[calc(13.3*var(--u))] lg:top-[calc(13.8*var(--u))] lg:h-[calc(87.7*var(--u))] lg:w-[calc(73.1*var(--u))] lg:translate-y-0" />
+            <AgentArt className="absolute right-5 top-1/2 h-24 w-20 -translate-y-1/2 text-[#AEF24F] lg:right-[calc(16*var(--u))] lg:top-[calc(12*var(--u))] lg:h-[calc(89*var(--u))] lg:w-[calc(67*var(--u))] lg:translate-y-0" />
           </Link>
         </div>
       </section>
