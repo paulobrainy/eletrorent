@@ -1,18 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `2008c2e`, merge do PR #16. A documentação deste encerramento está sem commit.
+Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `f284966`, merge do PR #17. A documentação deste ciclo entra no commit da branch `ajustes_gerais`. Não há merge.
 
 ## Ciclo atual
 
-- **Período:** 2026-11-15.
-- **Objetivo:** Filtrar clientes ao digitar, informar o peso da moto no contrato e mostrar o "j" da página inicial por inteiro.
-- **Itens planejados:** TASK-055 de `docs/backlog.md`.
-- **Entregáveis:** Busca da lista e do item de locação. Campo Peso (kg). Linha de peso máximo e cláusula nas regras de uso. Correção do gancho do "j".
-- **Critérios de aceite:** a lista filtra sem o botão Buscar; o nome é digitado no campo Cliente e a lista não empurra o formulário; o contrato usa o peso cadastrado da moto; o "j" aparece inteiro. Não há aceite formal.
-- **Status:** o código está na branch `ajustes_gerais`, sem commit, a partir de `main` (`2008c2e`). A migração de `maxWeightKg` está no schema `dev` e não está no schema `work`. Esta documentação está sem commit.
+- **Período:** 2026-11-15 a 2026-11-17.
+- **Objetivo:** Avisar a devolução e abrir a lista de contratos, igualar a largura do botão OK à do Cancelar, e colocar o brilho verde dos cards Pacotes e Suporte.
+- **Itens planejados:** TASK-056, TASK-057 e TASK-058 de `docs/backlog.md`.
+- **Entregáveis:** Popup "A moto foi devolvida com sucesso." O OK abre `/contratos`. Classe `btn-ok`. Brilho radial nos dois cards.
+- **Critérios de aceite:** o Sim da devolução mostra o aviso e o OK abre a lista; o OK mede o mesmo que Cancelar; o fundo dos cards Pacotes e Suporte fica igual ao print. Não há aceite formal. O usuário informou que as faixas sólidas não ficaram iguais ao print.
+- **Status:** o código está na branch `ajustes_gerais`, neste commit, a partir de `main` (`f284966`). Não há migração neste ciclo. Não há merge.
 
 ## Ciclos anteriores
 
+- **2026-11-15 — Busca, peso e o J.** TASK-055. O PR #17 foi mergeado em `main` (`f284966`). O registro daquele ciclo dizia que o código estava sem commit. Esta sessão não conferiu o schema `work` nem o aceite.
 - **2026-11-11 — Atraso no horário de São Paulo.** TASK-054. O PR #15 foi mergeado em `main` (`dc7e538`). Não há aceite formal. O processo publicado no Railway não foi conferido depois do merge.
 
 - **2026-11-10 — Vários itens na locação.** TASK-052 e TASK-053. O PR #12 foi mergeado em `main` (`a053aa2`). A migração `20261110210000_contract_items` foi aplicada no schema `work` em 2026-11-11. Não há aceite formal. O processo publicado não foi conferido neste encerramento.

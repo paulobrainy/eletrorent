@@ -1,6 +1,14 @@
 # Arquitetura
 
-Em 2026-11-15, `origin/main` está em `2008c2e`, merge do PR #16. A branch de trabalho é `ajustes_gerais`, no mesmo commit, com as alterações abaixo ainda sem commit. Presença no código não significa aceite formal.
+Em 2026-11-17, `origin/main` está em `f284966`, merge do PR #17. A branch de trabalho é `ajustes_gerais`, criada a partir desse commit. As alterações abaixo entram no commit desta branch. Não há merge. Presença no código não significa aceite formal.
+
+## Acréscimos de 2026-11-17 — devolução, botão OK e fundo dos cards
+
+Na branch `ajustes_gerais`, neste commit, a partir de `main` (`f284966`). Não há mudança de tabela, coluna nem cálculo. O schema `work` não foi alterado por este ciclo.
+
+- Depois do Sim em Registrar devolução, se `POST /api/contracts/:id/complete` grava, o popup diz "A moto foi devolvida com sucesso." O OK abre `/contratos`. Se a gravação falha, a tela permanece no contrato e mostra o erro.
+- O OK desse popup e o OK do item da locação usam a classe `btn-ok`, com largura mínima de 5.875rem. Na página de login, um botão com essa classe mediu 94 por 44 px, a mesma medida do botão Cancelar. Limpar mediu 79 por 44 px. Os formulários logados não foram abertos.
+- Nos cards Pacotes e Suporte da página inicial, um `::before` desenha um brilho radial verde atrás do ícone. O card Modelos não recebe essa camada. O verde dele continua o da foto. O usuário informou que as faixas sólidas desenhadas antes não ficaram iguais ao print. Esta versão do brilho não teve nova confirmação.
 
 ## Acréscimos de 2026-11-15 — busca, peso e o J da página inicial
 

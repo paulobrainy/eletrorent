@@ -20,7 +20,7 @@ import {
 } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractSheet } from "../components/ContractSheet";
 import { useNotice } from "../components/NoticeDialog";
@@ -97,6 +97,7 @@ function deliveryNotice(delivery: Delivery) {
 
 export function ContractDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [contract, setContract] = useState<Contract | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -155,12 +156,13 @@ export function ContractDetailPage() {
   }
 
   async function finishReturn() {
-    if (!contract || busy) return;
+    if (!contract || busy || notice.active) return;
     setBusy(true);
     setError("");
     try {
       const next = await api<Contract>(`/api/contracts/${contract.id}/complete`, { method: "POST" });
       setContract(next);
+      notice.open("A moto foi devolvida com sucesso.", { then: () => navigate("/contratos") });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
     } finally {
