@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-17 — Layout dos três cards da página inicial
+
+- **Resumo:** Os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) passam a seguir as dimensões, proporções, fundos, botões e artes da imagem de referência, com degradê progressivo em três terços da traseira da moto até zerar à esquerda em `Nossos Modelos`. Alteração na branch `ajustar_laryout_tela_inicial_web`, ainda sem commit, PR, merge ou publicação.
+- **Alterações:** Proporções `342 : 302 : 316` com `gap: 13u` e altura `123u`; remoção do brilho radial verde anterior nos cards Pacotes e Suporte; `ScooterIcon` (`variant="card"`), `<Tag>` espelhado, `CalendarClockArt` e `AgentArt` alinhados à referência; `bike-card.webp` em `184u × 138u` com degradê suave decaindo em três etapas até `#030b10` à esquerda; painel curvo lateral e ajuste do botão de WhatsApp em `Suporte`.
+- **Impactos:** Restrito aos três cards de `/`. Cabeçalho, hero, menu, rodapé, demais rotas, API e banco de dados não mudam. Não há nova migração Prisma.
+- **Validações:** `npm run typecheck` nos três pacotes, `npm run build -w @eletrorent/web`, lints sem erros e conferência visual/responsiva em `http://localhost:5173/` (`1024×602`, `1440×900`, `1920×1080`, `965 px` e `390×844`), com aprovação visual do usuário na sessão.
+- **Riscos e observações:** Alteração ainda não commitada nem publicada. Na abertura do PR (`/CRIAR_PR`), conferir se todas as migrações estruturais anteriores já constam no schema `work`, sem copiar linhas de cadastro.
+
 ## 2026-11-17 — Devolução, botão OK e fundo dos cards
 
 - **Resumo:** A devolução confirmada avisa que a moto foi devolvida e o OK abre a lista de contratos. O botão OK fica com a largura do Cancelar. Pacotes e Suporte ganham um brilho verde atrás do ícone. A alteração entra no commit da branch `ajustes_gerais` e não foi publicada.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 type IconProps = { className?: string; strokeWidth?: number };
 
@@ -19,7 +19,32 @@ function Line({ className = "h-6 w-6", strokeWidth = 1.8, children }: IconProps 
   );
 }
 
-export function ScooterIcon(props: IconProps) {
+export function ScooterIcon({ variant, ...props }: IconProps & { variant?: "card" }) {
+  if (variant === "card") {
+    const { className = "h-6 w-6", strokeWidth = 1.75 } = props;
+    return (
+      <svg
+        viewBox="0 0 25 20"
+        className={className}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="4.4" cy="15.5" r="2.9" />
+        <circle cx="19.6" cy="15.5" r="2.9" />
+        <path d="M8.8 1.5h4.2" />
+        <path d="M10.2 1.5v13" />
+        <path d="M10.2 7.4H4.2v4.8h6" />
+        <path d="M7.3 14.5h9.5" />
+        <path d="M15.8 6.8h3.1" />
+        <path d="M17.3 6.8l2 5.9" />
+      </svg>
+    );
+  }
+
   return (
     <Line {...props}>
       <circle cx="5.4" cy="17.6" r="3" />
@@ -59,36 +84,54 @@ export function BatteryBoltIcon(props: IconProps) {
 }
 
 export function CalendarClockArt({ className = "h-20 w-20" }: { className?: string }) {
+  const uid = useId();
+  const maskId = `site-cal-cut-${uid}`;
+  const ringId = `site-clock-ring-${uid}`;
+
   return (
-    <svg viewBox="10 6 80 83" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 81 81" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <defs>
-        <linearGradient id="site-clock-ring" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0.35" stopColor="#FFFFFF" />
-          <stop offset="0.75" stopColor="#B4F35F" />
+        <mask id={maskId}>
+          <rect width="81" height="81" fill="#FFFFFF" />
+          <path d="M18.5 0v12.8M42.5 0v12.8" stroke="#000000" strokeWidth="8.6" strokeLinecap="round" />
+        </mask>
+        <linearGradient id={ringId} x1="38" y1="54" x2="79" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0.46" stopColor="#FFFFFF" />
+          <stop offset="0.54" stopColor="#B4F35F" />
         </linearGradient>
       </defs>
-      <path d="M14 30v-5a7 7 0 0 1 7-7h46a7 7 0 0 1 7 7v5z" fill="#B4F35F" fillOpacity="0.28" stroke="#B4F35F" strokeWidth="4.4" />
-      <path d="M30 10v13M58 10v13" stroke="#B4F35F" strokeWidth="4.4" />
-      <path d="M14 30v39a7 7 0 0 0 7 7h22M74 30v12" stroke="#FFFFFF" strokeWidth="4.4" />
-      <path d="M31 37v4.5M31 48.5v6M31 61.5v7.5M44 37v4.5M44 48.5v6M44 61.5v7.5M21 45h6.5M34.5 45h6M47.5 45h6.5M21 58h6.5M34.5 58h6" stroke="#FFFFFF" strokeWidth="3.4" />
-      <circle cx="66" cy="66" r="19" fill="#0A141B" stroke="url(#site-clock-ring)" strokeWidth="4.4" />
-      <path d="M66 56v11h9" stroke="#B4F35F" strokeWidth="4.4" />
+      <g mask={`url(#${maskId})`}>
+        <path d="M2 22.5V13a6 6 0 0 1 6-6h41a6 6 0 0 1 6 6v9.5" stroke="#B4F35F" strokeWidth="3.6" />
+        <rect x="6.5" y="13" width="44" height="4.8" rx="1.6" fill="#B4F35F" />
+      </g>
+      <path d="M18.5 1.8v10.8M42.5 1.8v10.8" stroke="#B4F35F" strokeWidth="3.6" />
+      <path d="M2 22.5h53" stroke="#FFFFFF" strokeWidth="3.6" />
+      <path d="M2 22.5V62a6 6 0 0 0 6 6h34M55 22.5V39" stroke="#FFFFFF" strokeWidth="3.6" />
+      <path d="M19.5 30.5v31M37.5 30.5V58M6.5 44h9.5M23 44h17" stroke="#FFFFFF" strokeWidth="2.5" />
+      <path
+        d="M7.5 36.5V32h5M24 36.5V32h5.5M41.5 36.5V32H45M7.5 57.5V53H13M24 57.5V53h5"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+      />
+      <circle cx="58.5" cy="58.5" r="20.4" fill="#071319" stroke={`url(#${ringId})`} strokeWidth="3.8" />
+      <path d="M58.5 46.8v11.7H70" stroke="#B4F35F" strokeWidth="3.6" />
     </svg>
   );
 }
 
 export function AgentArt({ className = "h-20 w-20" }: { className?: string }) {
   return (
-    <svg viewBox="17 19 62 73" className={className} fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M33 40c0-10 6.7-17 15-17s15 7 15 17-6.7 18-15 18-15-8-15-18z" />
-      <path d="M33.6 35.4C37 31 42 29.5 48.6 30.6c4.6.8 9.6-.4 13.4-3.6" />
-      <path d="M26 44v-6a22 22 0 0 1 44 0v6" />
-      <rect x="21" y="38" width="9" height="15" rx="4.5" />
-      <rect x="66" y="38" width="9" height="15" rx="4.5" />
-      <path d="M70.5 53c0 7-5 10-12 10h-4" />
-      <path d="M44 63.5h6" />
-      <path d="M20 88v-6c0-9.4 7.6-17 17-17h22c9.4 0 17 7.6 17 17v6z" />
-      <path d="M41 65l7 7 7-7" />
+    <svg viewBox="0 0 67 89" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11.5 25v-1.5a22 22 0 0 1 44 0V25" />
+      <rect x="8.5" y="24.5" width="9" height="15" rx="4.5" />
+      <rect x="49.5" y="24.5" width="9" height="15" rx="4.5" />
+      <path d="M17.5 28c0-11.5 7-19.5 16-19.5s16 8 16 19.5v5c0 10.5-7 18-16 18s-16-7.5-16-18z" />
+      <path d="M18 21c8 0 15-2.5 21.5-9.5" />
+      <path d="M30.2 43q3.3-1.8 6.6 0" />
+      <path d="M54 39.5c0 6-2.5 8.5-7.5 8.5H41.5" />
+      <path d="M25.5 49.5v8M41.5 49.5v8" />
+      <path d="M24.8 57.5 33.5 64.5l8.7-7" />
+      <path d="M25.5 57.5C11 59.5 2 69.5 2 84.5v2h63v-2c0-15-9-25-23.5-27" />
     </svg>
   );
 }

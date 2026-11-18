@@ -1,17 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `f284966`, merge do PR #17. A documentação deste ciclo entra no commit da branch `ajustes_gerais`. Não há merge.
+Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `b31c2c1`, merge do PR #18. O trabalho atual está na branch `ajustar_laryout_tela_inicial_web`, sem commit, PR ou merge.
 
 ## Ciclo atual
 
-- **Período:** 2026-11-15 a 2026-11-17.
-- **Objetivo:** Avisar a devolução e abrir a lista de contratos, igualar a largura do botão OK à do Cancelar, e colocar o brilho verde dos cards Pacotes e Suporte.
-- **Itens planejados:** TASK-056, TASK-057 e TASK-058 de `docs/backlog.md`.
-- **Entregáveis:** Popup "A moto foi devolvida com sucesso." O OK abre `/contratos`. Classe `btn-ok`. Brilho radial nos dois cards.
-- **Critérios de aceite:** o Sim da devolução mostra o aviso e o OK abre a lista; o OK mede o mesmo que Cancelar; o fundo dos cards Pacotes e Suporte fica igual ao print. Não há aceite formal. O usuário informou que as faixas sólidas não ficaram iguais ao print.
-- **Status:** o código está na branch `ajustes_gerais`, neste commit, a partir de `main` (`f284966`). Não há migração neste ciclo. Não há merge.
+- **Período:** 2026-11-17.
+- **Objetivo:** Reproduzir os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) com fidelidade visual à imagem de referência, mantendo cabeçalho, banner principal, menu, rodapé e demais páginas inalterados.
+- **Itens planejados:** TASK-059 de `docs/backlog.md`.
+- **Entregáveis:** Ajustes de dimensões, espaçamento (`13u`), bordas, fundos (incluindo degradê progressivo em três terços até zerar à esquerda em `Nossos Modelos` e painel curvo à direita em `Suporte`), botões, posicionamento de `bike-card.webp` e ícones `ScooterIcon` (`variant="card"`), `Tag` espelhado, `CalendarClockArt` e `AgentArt`.
+- **Critérios de aceite:** os três cards reproduzem a referência visual sem alterar outras seções nem quebrar a responsividade; o degradê de `Nossos Modelos` suaviza da traseira da moto até zerar na borda esquerda. O usuário aprovou o resultado visual na sessão.
+- **Status:** implementado na árvore de trabalho da branch `ajustar_laryout_tela_inicial_web`, a partir de `main` (`b31c2c1`), sem migração nova, ainda sem commit, PR, merge ou publicação.
 
 ## Ciclos anteriores
+
+- **2026-11-15 a 2026-11-17 — Devolução, botão OK e brilho inicial dos cards.** TASK-056, TASK-057 e TASK-058. O PR #18 foi mergeado em `main` (`b31c2c1`). O fundo dos cards de TASK-058 passa a ser substituído por TASK-059 na branch `ajustar_laryout_tela_inicial_web`.
 
 - **2026-11-15 — Busca, peso e o J.** TASK-055. O PR #17 foi mergeado em `main` (`f284966`). O registro daquele ciclo dizia que o código estava sem commit. Esta sessão não conferiu o schema `work` nem o aceite.
 - **2026-11-11 — Atraso no horário de São Paulo.** TASK-054. O PR #15 foi mergeado em `main` (`dc7e538`). Não há aceite formal. O processo publicado no Railway não foi conferido depois do merge.
