@@ -1,6 +1,13 @@
 # Arquitetura
 
-Em 2026-11-17, `origin/main` está em `b31c2c1`, merge do PR #18. A branch de trabalho é `ajustar_laryout_tela_inicial_web`, criada a partir desse commit, ainda sem commit, PR ou merge.
+Em 2026-11-23, a branch de trabalho é `ajustes_gerais`, neste commit, a partir de `main` (`acc1073`), ainda sem merge ou publicação. Nesta consulta, `origin/main` continua em `acc1073`.
+
+## Acréscimos de 2026-11-23 — cláusula do capacete e tabela pública de pacotes
+
+Na branch `ajustes_gerais`, neste commit, a partir de `main` (`acc1073`). Mudaram `packages/shared/src/contractSheet.ts` e `apps/web/src/site/content.ts`, além da documentação. Não há mudança de tabela, coluna, rota nem cálculo. O schema `work` não foi alterado nesta etapa.
+
+- A cláusula do capacete em `contractRuleSections` passa a "É recomendável o uso de capacete para a condução de scooter elétrica." A cláusula do peso continua "É obrigatório respeitar o peso da moto conforme a descrição do equipamento." O cartão desenha `contractRuleSections` na hora, então mostra a frase nova. O `termsSnapshot` já gravado só muda quando o link é gerado de novo. No detalhe, um contrato `AWAITING_SIGNATURE` cujo snapshot não bate com o texto atual mostra o aviso para gerar um novo link. Essa tela não foi aberta.
+- A tabela pública de `/pacotes` fica com sete linhas: 1 hora `R$ 150,00` / `R$ 150,00`; 2 horas `R$ 125,00` / `R$ 250,00`; 3 horas `R$ 100,00` / `R$ 300,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 1 Diária `R$ 29,17` / `R$ 700,00`; 2 Diárias `R$ 20,83` / `R$ 1.000,00`; 3 Diárias + `R$ 18,06` / `R$ 1.300,00`. A linha de 10 horas saiu. O cadastro interno em `/painel/pacotes` não mudou. Em 2026-11-17, `http://localhost:5174/pacotes` mostrou essas sete linhas em 965 px e em 390 px, sem rolagem horizontal. Em 2026-11-23, `npm run typecheck` passou de novo nos três pacotes. O browser não foi reaberto.
 
 ## Acréscimos de 2026-11-17 — layout dos três cards da página inicial
 
@@ -387,7 +394,7 @@ Dinheiro é inteiro em centavos. `reaisToCents` em `packages/shared/src/money.ts
 
 Número exibido: `VL-` + inteiro com cinco dígitos (`contractNumber`).
 
-O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo EletroRent Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, os equipamentos, o total a pagar e três blocos: regras de uso, responsabilidades e foro. Com uma moto, a linha de equipamento é `1x` marca e modelo. Com mais de uma, há uma linha por moto. A frase de roubo, furto ou perda total soma `assetValueCents`. A seção de segurança inclui a obrigatoriedade do capacete na scooter elétrica. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
+O texto em `contractText.ts` delega a `contractSheetPlainText`. O documento leva número, o nome fixo EletroRent Locações, locatário, CPF, endereço, período com nome do pacote e data com hora no início e no fim, os equipamentos, o total a pagar e três blocos: regras de uso, responsabilidades e foro. Com uma moto, a linha de equipamento é `1x` marca e modelo. Com mais de uma, há uma linha por moto. A frase de roubo, furto ou perda total soma `assetValueCents`. A seção de segurança recomenda o uso de capacete na scooter elétrica e mantém obrigatório respeitar o peso da moto. A observação interna e a CNH não entram nessa função. O formulário de locação continua avisando se o cliente está sem CNH; a emissão não exige CNH. Um link já emitido guarda o texto anterior até ser gerado de novo.
 
 Hash: SHA-256 hex do texto UTF-8. Na assinatura o hash é recalculado e comparado ao valor gravado.
 

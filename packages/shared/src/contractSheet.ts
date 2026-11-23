@@ -77,7 +77,7 @@ export function contractRuleSections(assetValueCents: number): ContractRuleSecti
       ],
       [{ text: "Proibido transitar por ruas, calçadas, praças ou locais exclusivos de pedestres." }],
       [{ text: "Proibido realizar manobras perigosas, empinar ou transportar passageiros fora dos assentos designados." }],
-      [{ text: "É obrigatório o uso de capacete para a condução de scooter elétrica." }],
+      [{ text: "É recomendável o uso de capacete para a condução de scooter elétrica." }],
       [{ text: "É obrigatório respeitar o peso da moto conforme a descrição do equipamento." }],
     ],
   },
