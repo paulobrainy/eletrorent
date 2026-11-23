@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-23 — Capacete recomendável e tabela pública de pacotes
+
+- **Objetivo:** Trocar a cláusula do capacete para "É recomendável o uso de capacete para a condução de scooter elétrica." e atualizar a tabela pública de `/pacotes` com 2 horas no lugar de 10 horas e com os valores pedidos para as diárias.
+- **Alterações realizadas:** Branch `ajustes_gerais`, neste commit, criada em 2026-11-17 a partir de `main` (`acc1073`). `packages/shared/src/contractSheet.ts` troca só a frase do capacete. `apps/web/src/site/content.ts` grava as sete linhas: 1 hora `R$ 150,00` / `R$ 150,00`; 2 horas `R$ 125,00` / `R$ 250,00`; 3 horas `R$ 100,00` / `R$ 300,00`; 5 horas `R$ 75,00` / `R$ 375,00`; 1 Diária `R$ 29,17` / `R$ 700,00`; 2 Diárias `R$ 20,83` / `R$ 1.000,00`; 3 Diárias + `R$ 18,06` / `R$ 1.300,00`. O cadastro interno de pacotes não mudou. `schema.prisma` não mudou. Nesta data a documentação passou a descrever essa branch.
+- **Validações executadas:** Em 2026-11-17, `npm run typecheck` passou nos três pacotes. No mesmo dia, `http://localhost:5174/pacotes` mostrou as sete linhas em 965 px e em 390 px, sem rolagem horizontal. A porta 5173 já estava ocupada. A tela do contrato não foi aberta. Em 2026-11-23, `npm run typecheck` passou de novo nos três pacotes. O browser não foi reaberto. `git fetch` mostrou `origin/main` ainda em `acc1073`.
+- **Resultados:** O código e esta documentação entram neste commit da branch `ajustes_gerais`. Não há merge nem publicação. Não há aceite formal.
+- **Pendências:** Abrir um contrato e conferir a frase do capacete. Link já emitido guarda o texto anterior até ser gerado de novo. Não há migração nova. O schema `work` é conferido na abertura do PR, sem copiar cadastro.
+- **Próximos passos:** Abrir o PR deste commit. Não há merge.
+
 ## 2026-11-17 — Layout dos três cards da página inicial
 
 - **Objetivo:** Reproduzir com fidelidade visual os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) conforme a imagem de referência anexada e refinar o degradê esquerdo do card `Nossos Modelos` em queda progressiva de três terços até zerar no início do card.

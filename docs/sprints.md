@@ -1,19 +1,20 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. `origin/main` está em `b31c2c1`, merge do PR #18. O trabalho atual está na branch `ajustar_laryout_tela_inicial_web`, sem commit, PR ou merge.
+Nenhum prazo foi atribuído pelo repositório. Em 2026-11-23, `origin/main` está em `acc1073`. O trabalho atual está na branch `ajustes_gerais`, neste commit, ainda sem merge ou publicação.
 
 ## Ciclo atual
 
-- **Período:** 2026-11-17.
-- **Objetivo:** Reproduzir os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) com fidelidade visual à imagem de referência, mantendo cabeçalho, banner principal, menu, rodapé e demais páginas inalterados.
-- **Itens planejados:** TASK-059 de `docs/backlog.md`.
-- **Entregáveis:** Ajustes de dimensões, espaçamento (`13u`), bordas, fundos (incluindo degradê progressivo em três terços até zerar à esquerda em `Nossos Modelos` e painel curvo à direita em `Suporte`), botões, posicionamento de `bike-card.webp` e ícones `ScooterIcon` (`variant="card"`), `Tag` espelhado, `CalendarClockArt` e `AgentArt`.
-- **Critérios de aceite:** os três cards reproduzem a referência visual sem alterar outras seções nem quebrar a responsividade; o degradê de `Nossos Modelos` suaviza da traseira da moto até zerar na borda esquerda. O usuário aprovou o resultado visual na sessão.
-- **Status:** implementado na árvore de trabalho da branch `ajustar_laryout_tela_inicial_web`, a partir de `main` (`b31c2c1`), sem migração nova, ainda sem commit, PR, merge ou publicação.
+- **Período:** 2026-11-17 a 2026-11-23.
+- **Objetivo:** Trocar a cláusula do capacete para recomendação e atualizar a tabela pública de `/pacotes`.
+- **Itens planejados:** TASK-060 de `docs/backlog.md`.
+- **Entregáveis:** A frase "É recomendável o uso de capacete para a condução de scooter elétrica." As sete linhas pedidas na tabela pública, com 2 horas no lugar de 10 horas.
+- **Critérios de aceite:** a cláusula do contrato usa essa frase; a tabela pública mostra os pacotes e os valores pedidos. O cadastro interno de pacotes fica fora. Não há aceite formal. A tela do contrato não foi aberta.
+- **Status:** implementado neste commit da branch `ajustes_gerais`, a partir de `main` (`acc1073`), sem migração nova, ainda sem merge ou publicação. Em 2026-11-23, `npm run typecheck` passou de novo nos três pacotes. O browser não foi reaberto.
 
 ## Ciclos anteriores
 
-- **2026-11-15 a 2026-11-17 — Devolução, botão OK e brilho inicial dos cards.** TASK-056, TASK-057 e TASK-058. O PR #18 foi mergeado em `main` (`b31c2c1`). O fundo dos cards de TASK-058 passa a ser substituído por TASK-059 na branch `ajustar_laryout_tela_inicial_web`.
+- **2026-11-17 — Layout dos três cards.** TASK-059. O PR #19 foi mergeado em `main` (`acc1073`). O registro daquele ciclo dizia que o código estava sem commit. Esta sessão não reabriu a página inicial.
+- **2026-11-15 a 2026-11-17 — Devolução, botão OK e brilho inicial dos cards.** TASK-056, TASK-057 e TASK-058. O PR #18 foi mergeado em `main` (`b31c2c1`). O fundo dos cards de TASK-058 foi substituído pela TASK-059, já em `main`.
 
 - **2026-11-15 — Busca, peso e o J.** TASK-055. O PR #17 foi mergeado em `main` (`f284966`). O registro daquele ciclo dizia que o código estava sem commit. Esta sessão não conferiu o schema `work` nem o aceite.
 - **2026-11-11 — Atraso no horário de São Paulo.** TASK-054. O PR #15 foi mergeado em `main` (`dc7e538`). Não há aceite formal. O processo publicado no Railway não foi conferido depois do merge.

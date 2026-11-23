@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-23 — Capacete recomendável e tabela pública de pacotes
+
+- **Resumo:** A cláusula do capacete passa a recomendar o uso na scooter elétrica. A tabela pública de `/pacotes` troca 10 horas por 2 horas e atualiza os valores das diárias. A alteração entra neste commit da branch `ajustes_gerais`, ainda sem merge ou publicação.
+- **Alterações:** Frase "É recomendável o uso de capacete para a condução de scooter elétrica." Sete linhas na tabela pública, de 1 hora `R$ 150,00` / `R$ 150,00` até 3 Diárias + `R$ 18,06` / `R$ 1.300,00`.
+- **Impactos:** Não há migração. O cadastro interno de pacotes não muda. O cartão mostra a frase nova porque desenha as regras na hora. O texto congelado de um link já emitido permanece até o link ser gerado de novo. No detalhe, contrato aguardando assinatura com snapshot antigo pede um novo link.
+- **Validações:** Em 2026-11-17, `npm run typecheck` passou nos três pacotes e `http://localhost:5174/pacotes` mostrou as sete linhas em 965 px e em 390 px, sem rolagem horizontal. A tela do contrato não foi aberta. Em 2026-11-23, `npm run typecheck` passou de novo nos três pacotes. O browser não foi reaberto.
+- **Riscos e observações:** Não há aceite formal. Publicar este código não altera pacote já gravado no banco nem reescreve contrato já emitido. A quarta linha da tabela continua com o relógio verde, porque o ícone segue a posição da linha; 5 horas ocupou o lugar que era de 10 horas.
+
 ## 2026-11-17 — Layout dos três cards da página inicial
 
 - **Resumo:** Os três cards da página inicial (`Nossos Modelos`, `Nossos Pacotes` e `Suporte`) passam a seguir as dimensões, proporções, fundos, botões e artes da imagem de referência, com degradê progressivo em três terços da traseira da moto até zerar à esquerda em `Nossos Modelos`. Alteração na branch `ajustar_laryout_tela_inicial_web`, ainda sem commit, PR, merge ou publicação.
