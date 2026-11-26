@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import bikeUrl from "./assets/bike-card.webp";
 import heroUrl from "./assets/hero.webp";
+import logoUrl from "./assets/logo.png";
 import modeloUrl from "./assets/modelo.webp";
 import pacotesUrl from "./assets/pacotes.webp";
 import suporteUrl from "./assets/suporte.webp";
@@ -51,11 +52,7 @@ function NavIcon({ to, active }: { to: (typeof siteNav)[number]["to"]; active: b
 function Brand({ className = "" }: { className?: string }) {
   return (
     <Link to="/" className={`site-brand ${className}`} aria-label="EletroRent, página inicial">
-      <img src="/icon.svg" alt="" width="42" height="42" className="site-brand__icon" />
-      <span className="site-brand__text">
-        <span className="site-brand__name">EletroRent</span>
-        <span className="site-brand__tagline">LOCAÇÃO DE MOTOS ELÉTRICAS</span>
-      </span>
+      <img src={logoUrl} alt="" width="958" height="261" className="site-brand__logo" />
     </Link>
   );
 }

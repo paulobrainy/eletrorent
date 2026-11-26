@@ -1,6 +1,14 @@
 # Arquitetura
 
-Em 2026-11-23, a branch de trabalho é `ajustes_gerais`, neste commit, a partir de `main` (`acc1073`), ainda sem merge ou publicação. Nesta consulta, `origin/main` continua em `acc1073`.
+Em 2026-11-26, a branch de trabalho é `ajuste_tabela_preço`, neste commit, a partir de `main` (`181e57e`), ainda sem merge ou publicação. Nesta consulta, `origin/main` está em `181e57e`.
+
+## Acréscimos de 2026-11-26 — preços, Bluetooth e logo
+
+Na branch `ajuste_tabela_preço`, neste commit, a partir de `main` (`181e57e`). Mudaram `apps/web/src/site/content.ts`, `SitePackagesPage.tsx`, `SiteModelsPage.tsx`, `SiteLayout.tsx` e `site.css`. Entrou o arquivo `apps/web/src/site/assets/logo.png`. Não há mudança de banco, rota, cálculo nem `schema.prisma`. O schema `work` não foi alterado nesta etapa.
+
+- A linha de 1 hora da tabela pública passa a `R$ 180,00` no valor da hora e no total. A tabela ganha Valor Diária entre Valor Hora e Valor Total. As quatro linhas de hora mostram "-". 1 Diária mostra `R$ 700,00`, 2 Diárias mostra `R$ 500,00` e 3 Diárias + mostra `R$ 433,33`. Valor Hora e Valor Total das outras linhas permanecem os do acréscimo de 2026-11-23, salvo a troca de 1 hora. O cadastro interno em `/painel/pacotes` não mudou. Em 2026-11-26, `http://localhost:5174/pacotes` mostrou as sete linhas em 1440×900, 390×844 e 320×700, sem rolagem horizontal.
+- `/modelos` lista Conectividade com o valor Bluetooth, abaixo da autonomia. A descrição da página também cita Bluetooth. No desktop, o espaço entre as linhas e a margem do botão de WhatsApp ficam menores para a lista e o botão continuarem dentro da seção. Em 2026-11-25, a linha foi vista em 1440×900, 1920×1080, 1024×768 e 390×844.
+- O cabeçalho do site deixa de juntar `icon.svg`, o nome EletroRent e a legenda "LOCAÇÃO DE MOTOS ELÉTRICAS". Passa a mostrar só `logo.png`. O rodapé de `/modelos`, `/pacotes` e `/suporte` usa a mesma imagem. A página inicial continua sem essa marca no rodapé. `BrandLockup`, usado no painel, no login e na assinatura, não mudou. Em 2026-11-26, o cabeçalho foi visto em `/` a 1440×900 e em `/modelos` a 390×844. O rodapé foi visto em `/modelos`.
 
 ## Acréscimos de 2026-11-23 — cláusula do capacete e tabela pública de pacotes
 

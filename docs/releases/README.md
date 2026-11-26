@@ -1,5 +1,13 @@
 # Notas de release
 
+## 2026-11-26 — Preços, Bluetooth e logo do site
+
+- **Resumo:** A tabela pública de `/pacotes` cobra `R$ 180,00` por 1 hora e passa a mostrar o valor da diária. `/modelos` informa Bluetooth. O site público usa o logo anexado. A alteração entra neste commit da branch `ajuste_tabela_preço`, ainda sem merge ou publicação.
+- **Alterações:** 1 hora fica `R$ 180,00` na hora e no total. Valor Diária: "-" nas horas, `R$ 700,00` em 1 Diária, `R$ 500,00` em 2 Diárias e `R$ 433,33` em 3 Diárias +. `/modelos` ganha Conectividade Bluetooth. O cabeçalho e o rodapé público, fora da página inicial, usam `logo.png`.
+- **Impactos:** Não há migração. O cadastro interno de pacotes não muda. O painel, o login e a assinatura continuam com a marca anterior. A página inicial continua sem logo no rodapé.
+- **Validações:** Em 2026-11-26, `npm run typecheck -w @eletrorent/web` passou. `/pacotes` foi conferido em 1440×900, 390×844 e 320×700, sem rolagem horizontal. `/modelos` mostrou Bluetooth em 2026-11-25 nas quatro medidas registradas no histórico. O logo foi visto no cabeçalho de `/` e de `/modelos` e no rodapé de `/modelos`.
+- **Riscos e observações:** Não há aceite formal. Publicar este código não altera pacote já gravado no banco. O arquivo `logo.png` entra neste commit.
+
 ## 2026-11-23 — Capacete recomendável e tabela pública de pacotes
 
 - **Resumo:** A cláusula do capacete passa a recomendar o uso na scooter elétrica. A tabela pública de `/pacotes` troca 10 horas por 2 horas e atualiza os valores das diárias. A alteração entra neste commit da branch `ajustes_gerais`, ainda sem merge ou publicação.
