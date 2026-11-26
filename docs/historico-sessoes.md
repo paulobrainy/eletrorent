@@ -2,6 +2,15 @@
 
 A entrada mais recente fica no topo. O que está aqui descreve a sessão daquela data, não o estado permanente do Git.
 
+## 2026-11-26 — Preços, Bluetooth e logo do site
+
+- **Objetivo:** Deixar 1 hora a `R$ 180,00`, incluir Valor Diária na tabela pública, informar Bluetooth em `/modelos` e trocar o logo do site pela imagem anexada.
+- **Alterações realizadas:** Branch `ajuste_tabela_preço`, neste commit, criada em 2026-11-24 a partir de `main` (`181e57e`). `apps/web/src/site/content.ts` grava 1 hora como `R$ 180,00` na hora e no total, e a coluna `dayPrice`: "-" nas quatro linhas de hora, `R$ 700,00`, `R$ 500,00` e `R$ 433,33` nas diárias. As outras linhas de Valor Hora e Valor Total permanecem. `SitePackagesPage.tsx` mostra Valor Diária entre Valor Hora e Valor Total. `SiteModelsPage.tsx` acrescenta Conectividade Bluetooth e reduz, no desktop, o espaço da lista e a margem do botão para a linha e o botão caberem na seção. `SiteLayout.tsx` e `site.css` trocam o ícone, o nome e a legenda do site pela imagem `apps/web/src/site/assets/logo.png`. `schema.prisma` não mudou.
+- **Validações executadas:** Em 2026-11-24, `npm run typecheck -w @eletrorent/web` passou e `http://localhost:5174/pacotes` mostrou 1 hora com `R$ 180,00` e `R$ 180,00` em 965 px, 390×844 e 1440×900, sem rolagem horizontal. A porta 5173 já estava ocupada. Em 2026-11-25, o mesmo typecheck passou e `http://localhost:5174/modelos` mostrou Conectividade Bluetooth em 1440×900, 1920×1080, 1024×768 e 390×844, sem rolagem nas três primeiras e sem rolagem horizontal na última. Em 2026-11-26, o typecheck do pacote web passou de novo. `/pacotes` mostrou a coluna nova em 1440×900, 390×844 e 320×700, sem rolagem horizontal. O cabeçalho com o logo novo foi visto em `/` a 1440×900 e em `/modelos` a 390×844. O rodapé com o logo foi visto em `/modelos`. O painel, o login e a assinatura não foram abertos.
+- **Resultados:** O código e esta documentação entram neste commit. Não há merge nem publicação. Não há aceite formal. `apps/web/src/site/ui.tsx` aparecia no `git status` sem diff de conteúdo e ficou de fora do commit.
+- **Pendências:** Não há migração nova. Não há aceite formal.
+- **Próximos passos:** Abrir o PR deste commit. Não há merge.
+
 ## 2026-11-23 — Capacete recomendável e tabela pública de pacotes
 
 - **Objetivo:** Trocar a cláusula do capacete para "É recomendável o uso de capacete para a condução de scooter elétrica." e atualizar a tabela pública de `/pacotes` com 2 horas no lugar de 10 horas e com os valores pedidos para as diárias.

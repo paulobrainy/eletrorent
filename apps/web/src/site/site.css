@@ -265,32 +265,10 @@
   outline-offset: 0.1875rem;
 }
 
-.site-brand__icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-}
-
-.site-brand__text {
+.site-brand__logo {
   display: block;
-  min-width: 0;
-}
-
-.site-brand__name {
-  display: block;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  line-height: 1.05;
-}
-
-.site-brand__tagline {
-  display: block;
-  white-space: nowrap;
-  font-size: 0.4688rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.82);
+  height: 2.25rem;
+  width: auto;
 }
 
 .site-nav {
@@ -374,17 +352,8 @@
   padding: 1.25rem 1rem 0.75rem;
 }
 
-.site-footer__brand .site-brand__icon {
-  width: 2.125rem;
-  height: 2.125rem;
-}
-
-.site-footer__brand .site-brand__name {
-  font-size: 0.8125rem;
-}
-
-.site-footer__brand .site-brand__tagline {
-  font-size: 0.4062rem;
+.site-footer__brand .site-brand__logo {
+  height: 1.75rem;
 }
 
 .site-footer__divider {
@@ -501,20 +470,25 @@
 
   .site-packages th:first-child,
   .site-packages td:first-child {
-    width: 36%;
-    padding-left: 0.75rem;
+    width: 32%;
+    padding-left: 0.55rem;
     text-align: left;
   }
 
   .site-packages th:nth-child(2),
   .site-packages td:nth-child(2) {
-    width: 30%;
+    width: 22%;
+  }
+
+  .site-packages th:nth-child(3),
+  .site-packages td:nth-child(3) {
+    width: 23%;
   }
 
   .site-packages th:last-child,
   .site-packages td:last-child {
-    width: 34%;
-    padding-right: 0.75rem;
+    width: 23%;
+    padding-right: 0.55rem;
   }
 
   .site-packages th {
@@ -557,10 +531,6 @@
     --hdr-h: calc(41 * var(--k));
     --brand-x: calc(37 * var(--k));
     --brand-y: calc(9 * var(--k));
-    --brand-gap: calc(10 * var(--k));
-    --brand-icon: calc(26 * var(--k));
-    --brand-name: calc(15.1 * var(--k));
-    --brand-tag: calc(6.1 * var(--k));
     --nav-x: calc(276 * var(--k));
     --nav-y: calc(21 * var(--k));
     --nav-gap: calc(33 * var(--k));
@@ -596,23 +566,10 @@
     position: absolute;
     left: var(--brand-x);
     top: var(--brand-y);
-    gap: var(--brand-gap);
   }
 
-  .site-brand__icon {
-    width: var(--brand-icon);
-    height: var(--brand-icon);
-    border-radius: 22%;
-  }
-
-  .site-brand__name {
-    font-size: var(--brand-name);
-    line-height: 1.04;
-  }
-
-  .site-brand__tagline {
-    font-size: var(--brand-tag);
-    margin-top: 0.12em;
+  .site-brand__logo {
+    height: calc(26 * var(--k));
   }
 
   .site-nav {
@@ -872,17 +829,8 @@
     gap: calc(8 * var(--ftr));
   }
 
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand .site-brand__icon {
-    width: calc(27 * var(--ftr));
-    height: calc(27 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand .site-brand__name {
-    font-size: calc(10.7 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand .site-brand__tagline {
-    font-size: calc(4.2 * var(--ftr));
+  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand .site-brand__logo {
+    height: calc(24 * var(--ftr));
   }
 
   :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__divider--brand {

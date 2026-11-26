@@ -1,17 +1,19 @@
 # Planejamento
 
-Nenhum prazo foi atribuído pelo repositório. Em 2026-11-23, `origin/main` está em `acc1073`. O trabalho atual está na branch `ajustes_gerais`, neste commit, ainda sem merge ou publicação.
+Nenhum prazo foi atribuído pelo repositório. Em 2026-11-26, `origin/main` está em `181e57e`. O trabalho atual está na branch `ajuste_tabela_preço`, neste commit, a partir de `main`, ainda sem merge e sem publicação.
 
 ## Ciclo atual
 
-- **Período:** 2026-11-17 a 2026-11-23.
-- **Objetivo:** Trocar a cláusula do capacete para recomendação e atualizar a tabela pública de `/pacotes`.
-- **Itens planejados:** TASK-060 de `docs/backlog.md`.
-- **Entregáveis:** A frase "É recomendável o uso de capacete para a condução de scooter elétrica." As sete linhas pedidas na tabela pública, com 2 horas no lugar de 10 horas.
-- **Critérios de aceite:** a cláusula do contrato usa essa frase; a tabela pública mostra os pacotes e os valores pedidos. O cadastro interno de pacotes fica fora. Não há aceite formal. A tela do contrato não foi aberta.
-- **Status:** implementado neste commit da branch `ajustes_gerais`, a partir de `main` (`acc1073`), sem migração nova, ainda sem merge ou publicação. Em 2026-11-23, `npm run typecheck` passou de novo nos três pacotes. O browser não foi reaberto.
+- **Período:** 2026-11-24 a 2026-11-26.
+- **Objetivo:** Atualizar a tabela pública de preços, informar Bluetooth em `/modelos` e trocar o logo do site público.
+- **Itens planejados:** TASK-061, TASK-062, TASK-063 e TASK-064 de `docs/backlog.md`.
+- **Entregáveis:** 1 hora a `R$ 180,00` na hora e no total. Coluna Valor Diária, com "-" nas horas, `R$ 700,00` em 1 Diária, `R$ 500,00` em 2 Diárias e `R$ 433,33` em 3 Diárias +. Linha Conectividade Bluetooth em `/modelos`. Logo do site público na imagem anexada.
+- **Critérios de aceite:** a tabela pública mostra esses valores; `/modelos` mostra Bluetooth; o cabeçalho do site mostra o logo novo. O cadastro interno, o painel, o login e a assinatura ficam fora. Não há aceite formal.
+- **Status:** implementado neste commit da branch `ajuste_tabela_preço`, a partir de `main` (`181e57e`). Não há migração nova. Em 2026-11-26, `npm run typecheck -w @eletrorent/web` passou. Não há merge nem publicação.
 
 ## Ciclos anteriores
+
+- **2026-11-17 a 2026-11-23 — Capacete e tabela pública.** TASK-060. O texto daquele ciclo dizia que a branch `ajustes_gerais` ainda não tinha merge. O PR #20 entrou em `main` (`181e57e`). Esta sessão não reabriu a tela do contrato.
 
 - **2026-11-17 — Layout dos três cards.** TASK-059. O PR #19 foi mergeado em `main` (`acc1073`). O registro daquele ciclo dizia que o código estava sem commit. Esta sessão não reabriu a página inicial.
 - **2026-11-15 a 2026-11-17 — Devolução, botão OK e brilho inicial dos cards.** TASK-056, TASK-057 e TASK-058. O PR #18 foi mergeado em `main` (`b31c2c1`). O fundo dos cards de TASK-058 foi substituído pela TASK-059, já em `main`.
