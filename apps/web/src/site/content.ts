@@ -29,6 +29,7 @@ export function messageForPath(pathname: string) {
 }
 
 export const rentalPackages = [
+  { name: "30 minutos", price: "R$ 90,00", hourPrice: "R$ 180,00", dayPrice: "-" },
   { name: "1 hora", price: "R$ 150,00", hourPrice: "R$ 150,00", dayPrice: "-" },
   { name: "2 horas", price: "R$ 250,00", hourPrice: "R$ 125,00", dayPrice: "-" },
   { name: "3 horas", price: "R$ 300,00", hourPrice: "R$ 100,00", dayPrice: "-" },

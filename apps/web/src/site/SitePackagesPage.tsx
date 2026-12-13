@@ -4,7 +4,7 @@ import { DashStroke, PackageClockIcon } from "./icons";
 import { SiteSeo } from "./SiteSeo";
 import { WhatsappButton } from "./ui";
 
-const rowIcons = ["hour", "hour", "hour", "hourLime", "day", "day", "days"] as const;
+const rowIcons = ["hour", "hour", "hour", "hour", "hourLime", "day", "day", "days"] as const;
 
 export function SitePackagesPage() {
   return (
