@@ -45,15 +45,7 @@ export function SitePackagesPage() {
               <table className="site-packages w-full border-collapse text-left">
                 <thead>
                   <tr className="text-sm text-white lg:h-[calc(32*var(--u))] lg:text-[length:calc(8.4*var(--u))]">
-                    <th className="px-5 py-3 font-bold lg:w-[calc(108*var(--u))] lg:py-0 lg:pl-[calc(12*var(--u))] lg:pr-0">Pacote</th>
-                    <th className="relative px-3 py-3 text-center font-bold lg:w-[calc(76*var(--u))] lg:p-0">
-                      <span className="absolute left-0 top-1/2 hidden w-px -translate-y-1/2 bg-white/25 lg:block lg:h-[calc(14*var(--u))]" aria-hidden="true" />
-                      Valor Hora
-                    </th>
-                    <th className="relative px-3 py-3 text-center font-bold lg:w-[calc(86*var(--u))] lg:p-0">
-                      <span className="absolute left-0 top-1/2 hidden w-px -translate-y-1/2 bg-white/25 lg:block lg:h-[calc(14*var(--u))]" aria-hidden="true" />
-                      Valor Diária
-                    </th>
+                    <th className="px-5 py-3 font-bold lg:w-1/2 lg:py-0 lg:pl-[calc(12*var(--u))] lg:pr-0">Pacote</th>
                     <th className="relative px-3 py-3 text-center font-bold lg:p-0 lg:pr-[calc(6*var(--u))]">
                       <span className="absolute left-0 top-1/2 hidden w-px -translate-y-1/2 bg-white/25 lg:block lg:h-[calc(14*var(--u))]" aria-hidden="true" />
                       Valor Total
@@ -69,8 +61,6 @@ export function SitePackagesPage() {
                           {item.name}
                         </span>
                       </td>
-                      <td className="text-center text-base sm:px-3 sm:py-3 font-bold text-[#B2F25C] lg:bg-[#AEF24F]/[0.04] lg:p-0 lg:text-[length:calc(8.6*var(--u))]" data-label="Valor Hora">{item.hourPrice}</td>
-                      <td className="text-center text-base sm:px-3 sm:py-3 font-bold text-[#B2F25C] lg:bg-[#AEF24F]/[0.04] lg:p-0 lg:text-[length:calc(8.6*var(--u))]" data-label="Valor Diária">{item.dayPrice}</td>
                       <td className="text-center text-base sm:px-3 sm:py-3 font-bold text-[#B2F25C] lg:bg-[#AEF24F]/[0.04] lg:p-0 lg:text-[length:calc(8.6*var(--u))]" data-label="Valor Total">{item.price}</td>
                     </tr>
                   ))}
