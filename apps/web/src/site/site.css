@@ -470,24 +470,14 @@
 
   .site-packages th:first-child,
   .site-packages td:first-child {
-    width: 32%;
+    width: 55%;
     padding-left: 0.55rem;
     text-align: left;
   }
 
-  .site-packages th:nth-child(2),
-  .site-packages td:nth-child(2) {
-    width: 22%;
-  }
-
-  .site-packages th:nth-child(3),
-  .site-packages td:nth-child(3) {
-    width: 23%;
-  }
-
   .site-packages th:last-child,
   .site-packages td:last-child {
-    width: 23%;
+    width: 45%;
     padding-right: 0.55rem;
   }
 
