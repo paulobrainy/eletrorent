@@ -182,6 +182,31 @@
   outline-offset: 3px;
 }
 
+.site-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(178, 242, 92, 0.7);
+  background: rgba(2, 8, 14, 0.65);
+  padding: 0.8rem 1.4rem;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.site-cta-secondary:hover {
+  background: rgba(178, 242, 92, 0.12);
+  border-color: #b2f25c;
+}
+
+.site-cta-secondary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+
 .site-cta__chevron {
   width: 1.15em;
   height: 1.15em;
@@ -438,6 +463,44 @@
   margin-top: 0.125rem;
 }
 
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.site-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgba(255, 255, 255, 0.85);
+  transition: color 0.15s ease;
+}
+
+.site-footer__link:hover {
+  color: var(--lime-text);
+}
+
+.site-footer__link:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.site-footer__link--wa {
+  color: var(--lime-text);
+  font-weight: 600;
+}
+
+.site-footer__sep {
+  color: rgba(255, 255, 255, 0.3);
+}
+
 .site-footer__copy {
   padding: 0 1rem 0.875rem;
   font-size: 0.6875rem;
@@ -500,7 +563,7 @@
   }
 }
 
-/* ---------- Desktop: composição nas medidas do print ---------- */
+/* ---------- Desktop: layout unificado (container max-w-7xl) ---------- */
 
 @media (max-width: 1023.98px) {
   html:has(.site-root) {
@@ -508,83 +571,80 @@
   }
 }
 
-/*
- * Desktop: as medidas continuam as do print, mas em `--u` (px de print → px de tela).
- * `--k` dimensiona o cabeçalho, igual em todas as páginas; `--u`, o conteúdo de cada uma.
- * Os dois cabem na largura (cqw) e na altura (svh) disponíveis, com limites mínimo e máximo.
- */
+.site-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#conteudo {
+  flex: 1 0 auto;
+}
+
 @media (min-width: 1024px) {
   .site-root {
-    container-type: inline-size;
-    --k: clamp(0.9px, min(calc(100cqw / 1024), calc(100svh / 602)), 1.875px);
-    --u: var(--k);
-    --hdr-h: calc(41 * var(--k));
-    --brand-x: calc(37 * var(--k));
-    --brand-y: calc(9 * var(--k));
-    --nav-x: calc(276 * var(--k));
-    --nav-y: calc(21 * var(--k));
-    --nav-gap: calc(33 * var(--k));
-    --nav-font: calc(8.7 * var(--k));
-    --nav-icon: calc(12 * var(--k));
-    --nav-icon-gap: calc(8 * var(--k));
-    --nav-line: calc(-9 * var(--k));
-  }
-
-  .site-stage {
-    position: relative;
-    display: flow-root;
+    --navy: #03111a;
   }
 
   .site-header {
-    position: absolute;
-    inset: 0 0 auto;
-    border-bottom: 0;
-    background: #02080e;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(2, 8, 14, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   #conteudo {
-    margin-top: calc(var(--hdr-h) - var(--hdr-print, 41) * var(--u));
+    margin-top: 0;
   }
 
   .site-header__bar {
-    height: var(--hdr-h);
-    padding: 0;
+    position: relative;
+    max-width: 80rem;
+    margin: 0 auto;
+    height: 4.5rem;
+    padding: 0 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
   }
 
   .site-brand {
-    position: absolute;
-    left: var(--brand-x);
-    top: var(--brand-y);
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
   }
 
   .site-brand__logo {
-    height: calc(26 * var(--k));
+    height: 2.15rem;
+    width: auto;
   }
 
   .site-nav {
-    position: absolute;
-    left: var(--nav-x);
-    top: var(--nav-y);
+    position: static;
+    transform: none;
     display: flex;
     align-items: center;
-    gap: var(--nav-gap);
-    transform: translateY(-50%);
+    gap: 2rem;
   }
 
   .site-nav__link {
-    gap: var(--nav-icon-gap);
-    font-size: var(--nav-font);
+    gap: 0.5rem;
+    font-size: 0.9375rem;
     line-height: 1;
   }
 
   .site-nav__link.is-active::after {
-    bottom: var(--nav-line);
+    bottom: -0.7rem;
   }
 
   .site-nav__icon {
-    width: var(--nav-icon);
-    height: var(--nav-icon);
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   .site-menu-button,
@@ -592,311 +652,157 @@
     display: none;
   }
 
-  /* Rodapé */
+  /* Rodapé unificado em todas as páginas */
 
   .site-footer {
-    height: var(--ftr-h);
-    border-top: 0;
-    overflow: visible;
+    height: auto;
+    background: #02080e;
+    border-top: 1px solid rgba(178, 242, 92, 0.25);
+    overflow: hidden;
+  }
+
+  .site-footer::before {
+    display: none;
   }
 
   .site-footer__row {
     position: relative;
-    display: block;
-    height: var(--ftr-h);
-    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem 1.75rem;
+    height: auto;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 1.75rem 2.5rem 1.25rem;
   }
 
   .site-footer__row > * {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    transform: none;
   }
 
-  .site-footer__divider {
-    display: block;
-    width: 1px;
-    background: rgba(255, 255, 255, 0.35);
+  .site-footer__brand,
+  .site-footer__place {
+    display: flex;
+  }
+
+  .site-footer__brand .site-brand__logo {
+    height: 2rem;
+  }
+
+  .site-footer__divider--brand,
+  .site-footer__divider--place,
+  .site-footer__divider--label {
+    display: none;
+  }
+
+  .site-footer__place {
+    font-size: 0.875rem;
+  }
+
+  .site-footer__pin,
+  .site-footer__bolt {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
   }
 
   .site-footer__pay {
     width: auto;
     flex-wrap: nowrap;
-    gap: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .site-footer__pay-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .site-footer__card {
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   .site-footer__pay .site-footer__divider {
-    position: static;
-    transform: none;
+    display: block;
+    width: 1px;
+    height: 1rem;
+    margin: 0 0.25rem;
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  .site-pix {
+    font-size: 1rem;
+  }
+
+  .site-pix__word {
+    font-size: 1.35em;
+  }
+
+  .site-visa {
+    font-size: 0.95rem;
+    margin-right: 0.5rem;
+  }
+
+  .site-footer__master {
+    width: 2rem;
+    height: 1.25rem;
   }
 
   .site-footer__slogan {
     width: auto;
     white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .site-footer__slogan-break {
+    display: none;
   }
 
   .site-footer__copy {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    padding: calc(6 * var(--ftr, var(--u))) calc(16 * var(--ftr, var(--u))) calc(8 * var(--ftr, var(--u)));
-    background: var(--navy);
-    font-size: calc(6.4 * var(--ftr, var(--u)));
-    text-align: center;
+    position: static;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0.85rem 2.5rem 1.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: transparent;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .site-footer__links {
+    margin-bottom: 0;
   }
 
   .site-footer__swoosh {
-    right: 0;
-    bottom: 0;
-  }
-
-  /* ----- Página inicial (print 1024 x 576) ----- */
-
-  .site-card--models {
-    background: linear-gradient(
-      270deg,
-      #051219 0%,
-      #0e1d24 calc(42 * var(--u)),
-      #102026 calc(140 * var(--u)),
-      #09161b calc(140 * var(--u) + (100% - 140 * var(--u)) * 0.333),
-      #050f14 calc(140 * var(--u) + (100% - 140 * var(--u)) * 0.667),
-      #030b10 100%
-    );
-  }
-
-  .site-card--models::after {
-    background: linear-gradient(
-      270deg,
-      transparent 0%,
-      transparent calc(120 * var(--u)),
-      rgba(44, 86, 74, 0.06) calc(142 * var(--u)),
-      rgba(30, 62, 55, 0.03) calc(142 * var(--u) + (100% - 142 * var(--u)) * 0.333),
-      rgba(16, 36, 33, 0.01) calc(142 * var(--u) + (100% - 142 * var(--u)) * 0.667),
-      transparent 100%
-    );
-  }
-
-  .site-root[data-page="home"] {
-    --ftr-h: calc(46 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__brand,
-  .site-root[data-page="home"] .site-footer__place,
-  .site-root[data-page="home"] .site-footer__divider--brand,
-  .site-root[data-page="home"] .site-footer__divider--place {
     display: none;
-  }
-
-  .site-root[data-page="home"] .site-footer__pay {
-    left: calc(58 * var(--u));
-    font-size: calc(9.2 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__pay-label {
-    gap: calc(15 * var(--u));
-    font-size: calc(7.9 * var(--u));
-    font-weight: 500;
-  }
-
-  .site-root[data-page="home"] .site-footer__card {
-    width: calc(20 * var(--u));
-    height: calc(20 * var(--u));
-    color: #cfe9a8;
-  }
-
-  .site-root[data-page="home"] .site-footer__divider--label {
-    margin: 0 calc(28 * var(--u)) 0 calc(25 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__pay .site-footer__divider {
-    height: calc(22 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__pay .site-footer__divider:not(.site-footer__divider--label) {
-    margin: 0 calc(22 * var(--u)) 0 calc(22 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-pix {
-    font-size: calc(14.7 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-pix__word {
-    font-size: 1.62em;
-  }
-
-  .site-root[data-page="home"] .site-visa {
-    font-size: calc(15.2 * var(--u));
-    margin-right: calc(20 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__master {
-    width: calc(31 * var(--u));
-    height: calc(19.3 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__slogan {
-    left: calc(552 * var(--u));
-    align-items: center;
-    gap: calc(12 * var(--u));
-    font-size: calc(10.3 * var(--u));
-  }
-
-  .site-root[data-page="home"] .site-footer__bolt {
-    width: calc(14 * var(--u));
-    height: calc(22 * var(--u));
-    margin: 0;
-  }
-
-  .site-root[data-page="home"] .site-footer__swoosh {
-    width: calc(82 * var(--u));
-    height: calc(22 * var(--u));
-  }
-
-  /* ----- Modelos (print 638 x 362) ----- */
-
-  .site-root[data-page="models"] {
-    --hdr-print: 54;
-    --u: clamp(1.25px, min(calc(100cqw / 638), calc((100svh - 41 * var(--k)) / 380)), 3px);
-    --ftr: var(--u);
-    --ftr-h: calc(47 * var(--ftr));
-    --models-photo-w: min(calc(412 * var(--u)), calc(100% - 303 * var(--u)));
-  }
-
-  /* A foto tem 1280 px e passa disso a partir de ~1500 px de tela; o realce compensa a ampliação. */
-  .site-hero-photo {
-    filter: url(#site-hero-sharpen) brightness(1.15) contrast(0.94);
-  }
-
-  /* Sobrando largura, a foto cresce até mostrar a imagem inteira e o texto centraliza no espaço restante. */
-  .site-models__photo {
-    width: var(--models-photo-w);
-  }
-
-  .site-models__text {
-    left: max(calc(371 * var(--u)), calc((100% + var(--models-photo-w) - 260 * var(--u)) / 2));
-  }
-
-  /* ----- Pacotes (print 640 x 360) ----- */
-
-  .site-root[data-page="packages"] {
-    --hdr-print: 42;
-    --u: clamp(1.25px, min(calc(100cqw / 640), calc((100svh - 41 * var(--k)) / 390)), 3px);
-    --ftr: clamp(1.25px, min(calc(100cqw / 638), calc((100svh - 41 * var(--k)) / 380)), 3px);
-    --ftr-h: calc(47 * var(--ftr));
-  }
-
-  /* ----- Suporte (print 637 x 351), Pacotes e rodapé de Modelos ----- */
-
-  .site-root[data-page="support"] {
-    --hdr-print: 45;
-    --u: clamp(1.25px, min(calc(100cqw / 637), calc((100svh - 41 * var(--k)) / 328)), 3px);
-    --ftr: clamp(1.25px, min(calc(100cqw / 638), calc((100svh - 41 * var(--k)) / 380)), 3px);
-    --ftr-h: calc(47 * var(--ftr));
-  }
-
-  .site-root[data-page="support"] .site-footer,
-  .site-root[data-page="models"] .site-footer,
-  .site-root[data-page="packages"] .site-footer {
-    background: #03111a;
-  }
-
-  .site-root[data-page="support"] .site-footer::before,
-  .site-root[data-page="models"] .site-footer::before,
-  .site-root[data-page="packages"] .site-footer::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 8%;
-    top: 0;
-    height: calc(1.5 * var(--ftr));
-    background: linear-gradient(90deg, rgba(174, 242, 79, 0.35), #aef24f 30%, #aef24f 60%, transparent);
-    box-shadow: 0 0 calc(5 * var(--ftr)) rgba(174, 242, 79, 0.6);
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand {
-    left: calc(23 * var(--ftr));
-    gap: calc(8 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__brand .site-brand__logo {
-    height: calc(24 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__divider--brand {
-    left: calc(154 * var(--ftr));
-    height: calc(27 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__place {
-    left: calc(172 * var(--ftr));
-    font-size: calc(8.6 * var(--ftr));
-    font-weight: 600;
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__pin,
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__divider--label,
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__bolt,
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__swoosh {
-    display: none;
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__pay-label {
-    display: block;
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__divider--place {
-    left: calc(268 * var(--ftr));
-    height: calc(27 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__pay {
-    left: calc(283 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-pix {
-    font-size: calc(11.5 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-pix__word {
-    font-size: 1.5em;
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__pay .site-footer__divider {
-    height: calc(18 * var(--ftr));
-    margin: 0 calc(13 * var(--ftr)) 0 calc(10 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-visa {
-    font-size: calc(11 * var(--ftr));
-    margin-right: calc(16 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__master {
-    width: calc(25 * var(--ftr));
-    height: calc(15.6 * var(--ftr));
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__slogan {
-    left: auto;
-    right: calc(25 * var(--ftr));
-    font-size: calc(8.3 * var(--ftr));
-    line-height: calc(15 * var(--ftr));
-    text-align: right;
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__slogan strong {
-    color: inherit;
-    font-weight: 600;
-  }
-
-  :is(.site-root[data-page="support"], .site-root[data-page="models"], .site-root[data-page="packages"]) .site-footer__slogan-break {
-    display: inline;
   }
 }
 

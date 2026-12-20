@@ -1,30 +1,32 @@
-import { CreditCard, Headset, House, MapPin, Menu, Tag, X, Zap } from "lucide-react";
+import { Briefcase, CreditCard, Headset, House, MapPin, Menu, Tag, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import bikeUrl from "./assets/bike-card.webp";
 import heroUrl from "./assets/hero.webp";
 import logoUrl from "./assets/logo.png";
 import modeloUrl from "./assets/modelo.webp";
 import pacotesUrl from "./assets/pacotes.webp";
 import suporteUrl from "./assets/suporte.webp";
-import { messageForPath, siteNav, whatsappHref } from "./content";
+import trabalhoUrl from "./assets/trabalho.webp";
+import { messageForPath, siteNav, WHATSAPP_DISPLAY, whatsappHref } from "./content";
 import { MasterMark, ScooterIcon, VisaMark } from "./icons";
 import "./site.css";
 import { PixLogo, WhatsappGlyph } from "./ui";
 
-type SitePage = "home" | "models" | "packages" | "support";
+type SitePage = "home" | "models" | "packages" | "work" | "support";
 
 function pageForPath(pathname: string): SitePage {
   if (pathname.startsWith("/modelos")) return "models";
   if (pathname.startsWith("/pacotes")) return "packages";
+  if (pathname.startsWith("/trabalho")) return "work";
   if (pathname.startsWith("/suporte")) return "support";
   return "home";
 }
 
 const pageImages: Record<SitePage, string[]> = {
-  home: [heroUrl, bikeUrl],
+  home: [heroUrl, trabalhoUrl],
   models: [modeloUrl],
   packages: [pacotesUrl],
+  work: [trabalhoUrl],
   support: [suporteUrl],
 };
 
@@ -46,6 +48,7 @@ function NavIcon({ to, active }: { to: (typeof siteNav)[number]["to"]; active: b
   if (to === "/") return <House className="site-nav__icon" fill="currentColor" strokeWidth={2} aria-hidden="true" />;
   if (to === "/modelos") return <ScooterIcon className="site-nav__icon" strokeWidth={2} />;
   if (to === "/pacotes") return <Tag className="site-nav__icon" fill={fill} strokeWidth={2} aria-hidden="true" />;
+  if (to === "/trabalho") return <Briefcase className="site-nav__icon" strokeWidth={2} aria-hidden="true" />;
   return <Headset className="site-nav__icon" strokeWidth={2} aria-hidden="true" />;
 }
 
@@ -87,7 +90,7 @@ export function SiteLayout() {
     <div data-page={page} className="site-root" aria-busy={holding}>
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[#B1F267] focus:px-4 focus:py-2 focus:font-bold focus:text-[#101D27]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[#B2F25C] focus:px-4 focus:py-2 focus:font-bold focus:text-[#02080E]"
       >
         Ir para o conteúdo
       </a>
@@ -169,15 +172,33 @@ export function SiteLayout() {
             <p className="site-footer__slogan">
               <Zap className="site-footer__bolt" strokeWidth={2} aria-hidden="true" />
               <span>
-                <strong>EletroRent</strong> - Mobilidade elétrica <br className="site-footer__slogan-break" />
-                para aproveitar ainda mais a vida.
+                <strong>EletroRent:</strong> mobilidade elétrica <br className="site-footer__slogan-break" />
+                para lazer e trabalho.
               </span>
             </p>
           </div>
-          <a href={whatsapp} className="sr-only">
-            <WhatsappGlyph /> WhatsApp
-          </a>
-          <p className="site-footer__copy">© {new Date().getFullYear()} EletroRent. Todos os direitos reservados. Locação de motos elétricas.</p>
+          <div className="site-footer__copy">
+            <div className="site-footer__links" aria-label="Modalidades e contato">
+              <Link to="/pacotes" className="site-footer__link">
+                Locação para lazer
+              </Link>
+              <span className="site-footer__sep" aria-hidden="true">·</span>
+              <Link to="/trabalho" className="site-footer__link">
+                Locação para trabalho
+              </Link>
+              <span className="site-footer__sep" aria-hidden="true">·</span>
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="site-footer__link site-footer__link--wa"
+              >
+                <WhatsappGlyph className="h-3.5 w-3.5 shrink-0" />
+                <span>WhatsApp {WHATSAPP_DISPLAY}</span>
+              </a>
+            </div>
+            <p>© {new Date().getFullYear()} EletroRent. Todos os direitos reservados. Locação de scooters elétricas.</p>
+          </div>
           <svg className="site-footer__swoosh" viewBox="0 0 120 40" fill="none" aria-hidden="true">
             <path d="M2 39C34 25 74 14 119 9" stroke="#AEF24F" strokeWidth="3.2" strokeLinecap="round" />
           </svg>
