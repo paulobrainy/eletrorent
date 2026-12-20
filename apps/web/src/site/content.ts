@@ -1,11 +1,16 @@
+export const SITE_ORIGIN = "https://www.eletrorent.com.br";
+
 export const WHATSAPP_PHONE = "551148635501";
 export const WHATSAPP_DISPLAY = "11 4863-5501";
 
 export const whatsappMessages = {
-  home: "Olá! Gostaria de saber como funciona a locação das motos elétricas da EletroRent.",
+  home: "Olá! Gostaria de saber como funciona a locação de scooters elétricas da EletroRent em Praia Grande.",
   models: "Olá! Gostaria de saber mais sobre a locação da X13 Bolin 1000W.",
-  packages: "Olá! Gostaria de consultar os pacotes de locação da EletroRent em Praia Grande.",
+  packages: "Olá! Gostaria de consultar os pacotes de locação para lazer da EletroRent em Praia Grande.",
+  work: "Olá! Gostaria de consultar a disponibilidade e as condições dos planos semanais para trabalho da EletroRent em Praia Grande.",
   support: "Olá! Preciso de ajuda com uma dúvida sobre a EletroRent.",
+  supportLeisure: "Olá! Preciso de atendimento sobre locação para lazer na EletroRent em Praia Grande.",
+  supportWork: "Olá! Preciso de atendimento sobre os planos semanais para trabalho e entregas na EletroRent em Praia Grande.",
 } as const;
 
 export function whatsappHref(message: string) {
@@ -15,7 +20,8 @@ export function whatsappHref(message: string) {
 export const siteNav = [
   { to: "/", label: "Início", end: true },
   { to: "/modelos", label: "Modelos", end: false },
-  { to: "/pacotes", label: "Pacotes", end: false },
+  { to: "/pacotes", label: "Lazer", end: false },
+  { to: "/trabalho", label: "Trabalho", end: false },
   { to: "/suporte", label: "Suporte", end: false },
 ] as const;
 
@@ -24,6 +30,7 @@ export type SitePath = (typeof siteNav)[number]["to"];
 export function messageForPath(pathname: string) {
   if (pathname.startsWith("/modelos")) return whatsappMessages.models;
   if (pathname.startsWith("/pacotes")) return whatsappMessages.packages;
+  if (pathname.startsWith("/trabalho")) return whatsappMessages.work;
   if (pathname.startsWith("/suporte")) return whatsappMessages.support;
   return whatsappMessages.home;
 }
@@ -39,11 +46,290 @@ export const rentalPackages = [
   { name: "3 Diárias +", price: "R$ 1.300,00" },
 ] as const;
 
-export const modelSpecs = [
-  { label: "Modelo", value: "X13 Bolin" },
-  { label: "Potência", value: "1000 W" },
-  { label: "Peso máximo suportado", value: "150 kg" },
-  { label: "Velocidade máxima", value: "32 km/h" },
-  { label: "Autonomia estimada", value: "45 a 50 km por carga" },
-  { label: "Motorização", value: "100% elétrica" },
+export type ModelSpecKey = "capacity" | "speed" | "autonomy" | "connectivity";
+
+export interface RentalModelSpec {
+  key: ModelSpecKey;
+  label: string;
+  value: string;
+}
+
+export interface RentalModel {
+  id: string;
+  name: string;
+  description: string;
+  imageAlt: string;
+  autonomyNotice: string;
+  specs: readonly RentalModelSpec[];
+}
+
+export const rentalModels: readonly RentalModel[] = [
+  {
+    id: "x13-bolin-1000w",
+    name: "X13 Bolin 1000W",
+    description:
+      "Conforto, segurança e economia para passear pela orla ou trabalhar com entregas em Praia Grande.",
+    imageAlt:
+      "X13 Bolin 1000W inteira, scooter elétrica preta com banco marrom, no calçadão de Praia Grande.",
+    autonomyNotice:
+      "A autonomia estimada pode variar conforme peso, terreno, velocidade e condições de utilização.",
+    specs: [
+      { key: "capacity", label: "Capacidade máxima", value: "150 kg" },
+      { key: "speed", label: "Velocidade máxima", value: "32 km/h" },
+      { key: "autonomy", label: "Autonomia estimada", value: "45 a 50 km por carga" },
+      { key: "connectivity", label: "Conectividade", value: "Bluetooth" },
+    ],
+  },
+] as const;
+
+export interface WorkPlan {
+  id: "delivery" | "delivery-plus" | "delivery-pro";
+  name: string;
+  weeklyPrice: number;
+  includedKm: number;
+  extraKmPrice: number;
+  batteries: number;
+  deposit: number;
+  chargerIncluded: boolean;
+  preventiveMaintenanceIncluded: boolean;
+  gpsTrackingIncluded: boolean;
+  phoneHolderIncluded: boolean;
+  deliveryBoxIncluded: boolean;
+  initialPeriodDays: number;
+  recommended: boolean;
+}
+
+export const workPlans: readonly WorkPlan[] = [
+  {
+    id: "delivery",
+    name: "Delivery",
+    weeklyPrice: 295,
+    includedKm: 270,
+    extraKmPrice: 0.4,
+    batteries: 1,
+    deposit: 400,
+    chargerIncluded: true,
+    preventiveMaintenanceIncluded: true,
+    gpsTrackingIncluded: true,
+    phoneHolderIncluded: true,
+    deliveryBoxIncluded: false,
+    initialPeriodDays: 7,
+    recommended: false,
+  },
+  {
+    id: "delivery-plus",
+    name: "Delivery Plus",
+    weeklyPrice: 329,
+    includedKm: 400,
+    extraKmPrice: 0.35,
+    batteries: 2,
+    deposit: 600,
+    chargerIncluded: true,
+    preventiveMaintenanceIncluded: true,
+    gpsTrackingIncluded: true,
+    phoneHolderIncluded: true,
+    deliveryBoxIncluded: false,
+    initialPeriodDays: 7,
+    recommended: true,
+  },
+  {
+    id: "delivery-pro",
+    name: "Delivery Pro",
+    weeklyPrice: 359,
+    includedKm: 550,
+    extraKmPrice: 0.3,
+    batteries: 2,
+    deposit: 600,
+    chargerIncluded: true,
+    preventiveMaintenanceIncluded: true,
+    gpsTrackingIncluded: true,
+    phoneHolderIncluded: true,
+    deliveryBoxIncluded: true,
+    initialPeriodDays: 7,
+    recommended: false,
+  },
+] as const;
+
+export const minWorkPlanWeeklyPrice = Math.min(...workPlans.map((plan) => plan.weeklyPrice));
+export const workPlanKmPresets: readonly number[] = [
+  ...workPlans.map((plan) => plan.includedKm),
+  600,
+  800,
+];
+
+export function formatBRLWhole(value: number) {
+  return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+}
+
+export function formatBRL(value: number) {
+  return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function workPlanWhatsappMessage(plan: WorkPlan) {
+  const extras: string[] = [];
+  if (plan.batteries === 2) extras.push("duas baterias");
+  else if (plan.batteries > 2) extras.push(`${plan.batteries} baterias`);
+  if (plan.deliveryBoxIncluded) extras.push("baú para entregas");
+
+  let details = `${plan.includedKm} km inclusos`;
+  if (extras.length === 1) {
+    details = `${details} e ${extras[0]}`;
+  } else if (extras.length > 1) {
+    details = `${details}, ${extras.slice(0, -1).join(", ")} e ${extras[extras.length - 1]}`;
+  }
+
+  return `Olá! Tenho interesse no plano ${plan.name} da EletroRent, de ${formatBRLWhole(plan.weeklyPrice)} por semana, com ${details}. Gostaria de consultar a disponibilidade e as condições para contratação.`;
+}
+
+export function workPlanWhatsappHref(plan: WorkPlan) {
+  return whatsappHref(workPlanWhatsappMessage(plan));
+}
+
+export interface WorkPlanCost {
+  planId: WorkPlan["id"];
+  fixedPrice: number;
+  extraKm: number;
+  extraCost: number;
+  totalWeekly: number;
+  deposit: number;
+}
+
+export function calculateWorkPlanCost(plan: WorkPlan, weeklyKm: number): WorkPlanCost {
+  const km = Number.isFinite(weeklyKm) ? Math.max(0, weeklyKm) : 0;
+  const extraKm = Math.max(0, km - plan.includedKm);
+  const fixedCents = Math.round(plan.weeklyPrice * 100);
+  const extraRateCents = Math.round(plan.extraKmPrice * 100);
+  const extraCostCents = Math.round(extraKm * extraRateCents);
+  const totalWeeklyCents = fixedCents + extraCostCents;
+
+  return {
+    planId: plan.id,
+    fixedPrice: fixedCents / 100,
+    extraKm,
+    extraCost: extraCostCents / 100,
+    totalWeekly: totalWeeklyCents / 100,
+    deposit: plan.deposit,
+  };
+}
+
+export function findCheapestWorkPlans(weeklyKm: number): WorkPlan["id"][] {
+  const costs = workPlans.map((plan) => ({
+    id: plan.id,
+    totalWeeklyCents: Math.round(calculateWorkPlanCost(plan, weeklyKm).totalWeekly * 100),
+  }));
+  const minCostCents = Math.min(...costs.map((item) => item.totalWeeklyCents));
+  return costs.filter((item) => item.totalWeeklyCents === minCostCents).map((item) => item.id);
+}
+
+export const workHighlights = [
+  "100% elétrica",
+  "Pagamento semanal",
+  "Manutenção preventiva",
+  "Sem fidelidade de longo prazo",
+] as const;
+
+export const workSteps = [
+  {
+    step: "01",
+    title: "Escolha seu plano semanal",
+    description: "Compare a franquia de quilometragem, as baterias e os itens inclusos para a sua rotina.",
+  },
+  {
+    step: "02",
+    title: "Solicite a contratação pelo WhatsApp",
+    description: "Envie sua escolha para nossa equipe e confirme a disponibilidade da frota em Praia Grande.",
+  },
+  {
+    step: "03",
+    title: "Realize o cadastro e a assinatura do contrato",
+    description: "Envie os dados solicitados pelo atendimento e assine o contrato de locação de forma digital.",
+  },
+  {
+    step: "04",
+    title: "Retire sua scooter e comece a trabalhar",
+    description: "Receba a scooter revisada com os acessórios do plano e saia pronto para rodar.",
+  },
+] as const;
+
+export const workBenefits = [
+  {
+    key: "fuel",
+    title: "Sem gastos com gasolina",
+    description: "Troque abastecimentos diários por recarga elétrica e reduza seu custo operacional.",
+  },
+  {
+    key: "predictable",
+    title: "Pagamento semanal previsível",
+    description: "Organize seu orçamento semana a semana acompanhando o retorno das suas entregas.",
+  },
+  {
+    key: "maintenance",
+    title: "Manutenção preventiva inclusa",
+    description: "Conte com revisões programadas para manter o veículo em boas condições de uso.",
+  },
+  {
+    key: "gps",
+    title: "Rastreamento GPS",
+    description: "Mais controle e segurança operacional durante toda a jornada de trabalho.",
+  },
+  {
+    key: "local",
+    title: "Atendimento local",
+    description: "Suporte direto com a equipe da EletroRent em Praia Grande pelo WhatsApp.",
+  },
+  {
+    key: "flexibility",
+    title: "Flexibilidade na contratação",
+    description: "Período inicial de 7 dias, sem contratos engessados de longo prazo.",
+  },
+] as const;
+
+export const workFaq = [
+  {
+    question: "Como funciona o pagamento semanal?",
+    answer:
+      "Os planos têm período inicial de 7 dias e cobrança semanal conforme o plano escolhido (Delivery, Delivery Plus ou Delivery Pro). As datas de vencimento e formas de pagamento aceitas são confirmadas pela equipe no momento da contratação.",
+  },
+  {
+    question: "O que é a caução?",
+    answer: `A caução é um valor de garantia separado do valor semanal do plano (${formatBRLWhole(workPlans[0].deposit)} no plano ${workPlans[0].name} e ${formatBRLWhole(workPlans[1].deposit)} nos planos ${workPlans[1].name} e ${workPlans[2].name}). As condições completas de retenção e devolução constam no contrato e são confirmadas pelo atendimento antes da assinatura.`,
+  },
+  {
+    question: "Como funciona a franquia de quilometragem?",
+    answer: `Cada plano inclui uma franquia semanal de quilômetros: ${workPlans[0].includedKm} km no ${workPlans[0].name}, ${workPlans[1].includedKm} km no ${workPlans[1].name} e ${workPlans[2].includedKm} km no ${workPlans[2].name}. Não trabalhamos com quilometragem ilimitada. A franquia corresponde ao total da semana e não à autonomia de uma única carga.`,
+  },
+  {
+    question: "Quanto custa o KM excedente?",
+    answer: `Caso você rode acima da franquia semanal do seu plano, cada quilômetro adicional custa ${formatBRL(workPlans[0].extraKmPrice)} no plano ${workPlans[0].name}, ${formatBRL(workPlans[1].extraKmPrice)} no ${workPlans[1].name} e ${formatBRL(workPlans[2].extraKmPrice)} no ${workPlans[2].name}.`,
+  },
+  {
+    question: "Qual é a autonomia da scooter?",
+    answer:
+      "A X13 Bolin 1000W tem autonomia estimada de 45 a 50 km por carga. Esse valor é uma estimativa e pode variar conforme peso transportado, terreno, velocidade e condições de utilização. Nos planos Delivery Plus e Delivery Pro há previsão de duas baterias.",
+  },
+  {
+    question: "A manutenção está inclusa?",
+    answer:
+      "Sim, a manutenção preventiva está inclusa nos três planos profissionais. Os detalhes de cobertura, agendamento de revisões e eventuais situações de mau uso são confirmados pelo atendimento e descritos no contrato.",
+  },
+  {
+    question: "Quem é responsável pela recarga?",
+    answer:
+      "A recarga elétrica da bateria é de responsabilidade do cliente. O carregador está incluso em todos os planos semanais.",
+  },
+  {
+    question: "Posso trocar de plano?",
+    answer:
+      "A possibilidade de migração entre planos, prazos e eventuais ajustes de caução são confirmados diretamente com nossa equipe pelo WhatsApp conforme a disponibilidade da frota.",
+  },
+  {
+    question: "Como faço para contratar?",
+    answer:
+      "Escolha o plano desejado nesta página e clique no botão para falar com a EletroRent pelo WhatsApp. Nossa equipe verifica a disponibilidade, orienta sobre o cadastro, envia o contrato para assinatura e agenda a retirada em Praia Grande.",
+  },
+  {
+    question: "Quais documentos são necessários?",
+    answer:
+      "Os documentos exigidos para aprovação cadastral, eventuais requisitos de habilitação conforme a legislação vigente e as regras das plataformas de entrega serão confirmados pelo nosso atendimento no WhatsApp.",
+  },
 ] as const;

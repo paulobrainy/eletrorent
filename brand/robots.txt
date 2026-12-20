@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /login
+Disallow: /acesso-interno
+Disallow: /assinatura/
+
+Sitemap: https://www.eletrorent.com.br/sitemap.xml

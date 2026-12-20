@@ -23,6 +23,7 @@ import { PrivacyPage, TermsPage } from "./site/LegalPage";
 import { SiteModelsPage } from "./site/SiteModelsPage";
 import { SitePackagesPage } from "./site/SitePackagesPage";
 import { SiteSupportPage } from "./site/SiteSupportPage";
+import { SiteWorkPage } from "./site/SiteWorkPage";
 
 function RequireAuth() {
   const { employee, ready } = useAuth();
@@ -72,6 +73,7 @@ export default function App() {
         <Route index element={<SiteHomePage />} />
         <Route path="modelos" element={<SiteModelsPage />} />
         <Route path="pacotes" element={<SitePackagesPage />} />
+        <Route path="trabalho" element={<SiteWorkPage />} />
         <Route path="suporte" element={<SiteSupportPage />} />
       </Route>
       <Route element={<RequireAuth />}>

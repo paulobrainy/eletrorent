@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import pacotesUrl from "./assets/pacotes.webp";
 import { rentalPackages, whatsappHref, whatsappMessages } from "./content";
 import { DashStroke, PackageClockIcon } from "./icons";
@@ -10,10 +12,11 @@ export function SitePackagesPage() {
   return (
     <>
       <SiteSeo
-        title="Pacotes de locação | EletroRent Praia Grande"
-        description="Veja os pacotes de locação da EletroRent em Praia Grande, de 3 horas a diárias, e consulte a equipe pelo WhatsApp."
+        title="Locação para lazer e pacotes | EletroRent Praia Grande"
+        description="Aluguel de scooter elétrica para lazer em Praia Grande com pacotes a partir de 30 minutos até diárias. Consulte valores e fale com a EletroRent pelo WhatsApp."
+        path="/pacotes"
       />
-      <section className="relative overflow-hidden lg:h-[calc(308*var(--ftr)+42*var(--u))]">
+      <section className="relative flex min-h-[calc(100vh-12rem)] items-center overflow-hidden bg-[#03111A]">
         <img
           src={pacotesUrl}
           alt="Orla de Praia Grande em um dia de sol, com praia, mar e prédios ao fundo."
@@ -23,56 +26,78 @@ export function SitePackagesPage() {
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-[20%_60%] lg:object-[center_46%]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,18,27,0.92)_0%,rgba(4,18,27,0.7)_45%,rgba(4,18,27,0.85)_100%)] lg:bg-[linear-gradient(180deg,rgba(4,18,27,1)_0%,rgba(4,18,27,0.78)_14%,rgba(4,18,27,0.22)_30%,rgba(4,18,27,0)_44%,rgba(4,18,27,0)_62%,rgba(4,18,27,0.08)_74%,rgba(4,18,27,0.2)_84%,rgba(4,18,27,0.4)_93%,rgba(4,18,27,0.72)_100%)]" />
-        <div className="pointer-events-none absolute inset-0 hidden lg:block lg:bg-[radial-gradient(70%_60%_at_12%_30%,rgba(4,18,27,0.75)_0%,rgba(4,18,27,0)_100%)]" />
+        <div
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,17,26,0.92)_0%,rgba(3,17,26,0.72)_45%,rgba(3,17,26,0.94)_100%)] lg:bg-[linear-gradient(90deg,rgba(2,8,14,0.92)_0%,rgba(3,17,26,0.78)_42%,rgba(3,17,26,0.45)_68%,rgba(3,17,26,0.35)_100%)]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(180deg,transparent_0%,#03111A_100%)]"
+          aria-hidden="true"
+        />
 
-        <div className="relative z-10 grid gap-8 px-5 pb-10 pt-10 sm:px-8 lg:block lg:p-0">
-          <div className="relative z-10 lg:absolute lg:left-[calc(26*var(--u))] lg:top-[calc(75*var(--u))]">
-            <DashStroke className="h-1.5 w-14 lg:h-[calc(3.6*var(--u))] lg:w-[calc(47*var(--u))]" />
-            <h1 className="site-title mt-3 text-[2.1rem] leading-[1.06] sm:text-5xl lg:mt-[calc(7*var(--u))] lg:whitespace-nowrap lg:text-[length:calc(18.4*var(--u))] lg:leading-[calc(21*var(--u))]">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
+          <div className="lg:col-span-5">
+            <DashStroke className="h-1.5 w-14" />
+            <h1 className="site-title mt-3 text-[2.2rem] leading-[1.06] text-white sm:text-5xl lg:text-[3.1rem] lg:leading-[1.06]">
               Escolha o Pacote
-              <span className="site-title-lime block lg:text-[length:calc(17.8*var(--u))]">Ideal para seu Passeio</span>
+              <span className="site-title-lime block">Ideal para seu Passeio</span>
             </h1>
-            <p className="mt-4 text-base leading-snug text-white/90 sm:text-lg lg:mt-[calc(8*var(--u))] lg:whitespace-nowrap lg:text-[length:calc(9.2*var(--u))] lg:leading-[calc(15*var(--u))]">
-              Mais tempo para aproveitar Praia Grande.
-              <br />
-              Escolha a opção que combina com você.
+            <p className="mt-4 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
+              Mais tempo para aproveitar Praia Grande. Escolha a opção que combina com você.
+            </p>
+            <p className="mt-6 max-w-md text-sm leading-relaxed text-white/85">
+              Vai utilizar a scooter para trabalhar?{" "}
+              <Link
+                to="/trabalho"
+                className="inline-flex items-center gap-1 font-semibold text-[#B2F25C] underline decoration-[#B2F25C]/60 underline-offset-4 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B2F25C]"
+              >
+                Conheça nossos planos semanais.
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </p>
           </div>
 
-          <div className="relative z-10 lg:absolute lg:right-[calc(23*var(--u))] lg:top-[calc(61*var(--u))] lg:w-[calc(346*var(--u))]">
-            <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#06111a]/95 shadow-[0_18px_40px_rgba(0,0,0,0.45)] lg:rounded-[calc(9*var(--u))]">
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#06111a]/95 shadow-[0_20px_48px_rgba(0,0,0,0.48)] backdrop-blur-sm">
               <table className="site-packages w-full border-collapse text-left">
                 <thead>
-                  <tr className="text-sm text-white lg:h-[calc(32*var(--u))] lg:text-[length:calc(8.4*var(--u))]">
-                    <th className="px-5 py-3 font-bold lg:w-1/2 lg:py-0 lg:pl-[calc(12*var(--u))] lg:pr-0">Pacote</th>
-                    <th className="relative px-3 py-3 text-center font-bold lg:p-0 lg:pr-[calc(6*var(--u))]">
-                      <span className="absolute left-0 top-1/2 hidden w-px -translate-y-1/2 bg-white/25 lg:block lg:h-[calc(14*var(--u))]" aria-hidden="true" />
+                  <tr className="text-sm text-white sm:text-base">
+                    <th className="w-1/2 px-6 py-4 font-bold">Pacote</th>
+                    <th className="relative px-6 py-4 text-center font-bold">
+                      <span
+                        className="absolute left-0 top-1/2 hidden h-5 w-px -translate-y-1/2 bg-white/25 sm:block"
+                        aria-hidden="true"
+                      />
                       Valor Total
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rentalPackages.map((item, index) => (
-                    <tr key={item.name} className="border-t border-white/[0.07] text-[0.9375rem] lg:h-[calc(26.1*var(--u))] lg:text-[length:calc(8*var(--u))]">
-                      <td className="font-medium sm:px-5 sm:py-3 lg:py-0 lg:pl-[calc(13*var(--u))] lg:pr-0" data-label="Pacote">
-                        <span className="inline-flex items-center gap-2.5 lg:gap-[calc(7*var(--u))]">
-                          <PackageClockIcon variant={rowIcons[index]} className="h-5 w-5 shrink-0 lg:h-[calc(11*var(--u))] lg:w-[calc(11*var(--u))]" />
+                    <tr key={item.name} className="border-t border-white/[0.08] text-[0.9375rem] sm:text-base">
+                      <td className="px-6 py-3.5 font-medium" data-label="Pacote">
+                        <span className="inline-flex items-center gap-3">
+                          <PackageClockIcon variant={rowIcons[index]} className="h-5 w-5 shrink-0" />
                           {item.name}
                         </span>
                       </td>
-                      <td className="text-center text-base sm:px-3 sm:py-3 font-bold text-[#B2F25C] lg:bg-[#AEF24F]/[0.04] lg:p-0 lg:text-[length:calc(8.6*var(--u))]" data-label="Valor Total">{item.price}</td>
+                      <td
+                        className="px-6 py-3.5 text-center text-base font-bold text-[#B2F25C] sm:bg-[#AEF24F]/[0.04] sm:text-lg"
+                        data-label="Valor Total"
+                      >
+                        {item.price}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="mt-6 flex justify-center lg:mt-[calc(7*var(--u))]">
+            <div className="mt-6 flex justify-center">
               <WhatsappButton
                 href={whatsappHref(whatsappMessages.packages)}
                 chevron={false}
-                className="whitespace-nowrap px-6 py-3 text-base lg:h-[calc(36*var(--u))] lg:w-[calc(187*var(--u))] lg:gap-[calc(8*var(--u))] lg:pl-[calc(16*var(--u))] lg:pr-0 lg:py-0 lg:text-[length:calc(9.4*var(--u))]"
-                glyphClassName="h-6 w-6 lg:h-[calc(22*var(--u))] lg:w-[calc(22*var(--u))]"
+                className="justify-center whitespace-nowrap px-7 py-3.5 text-base"
+                glyphClassName="h-6 w-6"
               >
                 Consultar pelo WhatsApp
               </WhatsappButton>
