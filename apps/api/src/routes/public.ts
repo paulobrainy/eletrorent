@@ -6,6 +6,7 @@ import { asyncHandler, validate } from "../lib/middleware";
 import { presentPublicContract } from "../lib/present";
 import { prisma } from "../lib/prisma";
 import { contractInclude, expireUnsignedContracts, signContract } from "../services/contracts";
+import { getStoreProfile } from "../services/store";
 
 const router = Router();
 
@@ -23,14 +24,17 @@ router.get(
   "/contracts/:token",
   asyncHandler(async (req, res) => {
     await expireUnsignedContracts();
-    const contract = await prisma.contract.findUnique({
-      where: { publicToken: req.params.token },
-      include: contractInclude,
-    });
+    const [contract, profile] = await Promise.all([
+      prisma.contract.findUnique({
+        where: { publicToken: req.params.token },
+        include: contractInclude,
+      }),
+      getStoreProfile(),
+    ]);
     if (!contract || !contract.termsSnapshot) {
       throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     }
-    res.json(presentPublicContract(contract));
+    res.json(presentPublicContract(contract, profile));
   }),
 );
 
@@ -38,11 +42,14 @@ router.post(
   "/contracts/:token/sign",
   validate(signatureSchema),
   asyncHandler(async (req, res) => {
-    const contract = await signContract(req.params.token, req.body, {
-      ip: req.ip || "",
-      userAgent: req.get("user-agent") || "",
-    });
-    res.json(presentPublicContract(contract));
+    const [contract, profile] = await Promise.all([
+      signContract(req.params.token, req.body, {
+        ip: req.ip || "",
+        userAgent: req.get("user-agent") || "",
+      }),
+      getStoreProfile(),
+    ]);
+    res.json(presentPublicContract(contract, profile));
   }),
 );
 

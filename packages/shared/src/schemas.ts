@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isValidCnpj, isValidCpf, onlyDigits } from "./documents";
 import { isValidPhone } from "./phone";
-import { rentalDays } from "./text";
+import { meetsMinimumMonths, rentalDays } from "./text";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
 
@@ -114,11 +114,32 @@ export const rentalPackageSchema = z
     }
   });
 
+export const rentalPlanSchema = z.object({
+  name: z.string().trim().min(2, "Informe o nome do plano").max(80),
+  slug: z.string().trim().max(80).optional().or(z.literal("")),
+  billingCycle: z.enum(["WEEKLY", "MONTHLY"]).default("WEEKLY"),
+  priceCents: z.number().int().positive("Informe o valor do plano").max(100_000_00),
+  includedKm: z.number().int().min(0, "Franquia inválida").max(100_000),
+  extraKmCents: z.number().int().min(0, "Valor inválido").max(100_000),
+  depositCents: z.number().int().min(0, "Caução inválida").max(100_000_00),
+  batteriesCount: z.number().int().min(1, "Mínimo 1 bateria").max(10).default(1),
+  minMonths: z.number().int().min(1, "Mínimo 1 mês").max(36).default(3),
+  earlyTerminationFeePct: z.number().int().min(0).max(100).default(30),
+  includedItems: z.string().trim().max(500).default(""),
+  notes: optionalText(1000),
+  active: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(999).default(0),
+});
+
 export const contractSchema = z
   .object({
+    contractType: z.enum(["STANDARD", "MONTHLY"]).default("STANDARD"),
+    rentalPlanId: z.string().optional().or(z.literal("")),
+    planDueDay: z.number().int().min(1, "Dia entre 1 e 31").max(31, "Dia entre 1 e 31").nullable().optional(),
+    planMinMonths: z.number().int().min(1).max(36).optional(),
     customerId: z.string().min(1, "Selecione o cliente"),
     motorcycleIds: z.array(z.string().min(1)).min(1, "Selecione a motocicleta").max(10),
-    billingMode: z.enum(["DAILY", "HOURS"]),
+    billingMode: z.enum(["DAILY", "HOURS"]).default("DAILY"),
     packageId: z.string().optional().or(z.literal("")),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
     expectedEndDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
@@ -140,6 +161,20 @@ export const contractSchema = z
         path: ["expectedEndDate"],
         message: error instanceof Error ? error.message : "Período inválido",
       });
+    }
+    if (value.contractType === "MONTHLY") {
+      if (!value.rentalPlanId || !value.rentalPlanId.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["rentalPlanId"], message: "Selecione o plano" });
+      }
+      const minMonths = value.planMinMonths ?? 3;
+      if (!meetsMinimumMonths(value.startDate, value.expectedEndDate, minMonths)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["expectedEndDate"],
+          message: `O prazo mínimo para locação mensal é de ${minMonths} meses.`,
+        });
+      }
+      return;
     }
     if (value.billingMode !== "HOURS") return;
     if (!value.packageId) {
@@ -211,6 +246,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 export type CustomerInput = z.infer<typeof customerSchema>;
 export type MotorcycleInput = z.infer<typeof motorcycleSchema>;
+export type RentalPlanInput = z.infer<typeof rentalPlanSchema>;
 export type ContractInput = z.infer<typeof contractSchema>;
 export type StoreProfileInput = z.infer<typeof storeProfileSchema>;
 export type SignatureInput = z.infer<typeof signatureSchema>;

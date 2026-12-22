@@ -104,3 +104,72 @@ export function normalizeName(value: string): string {
 export function contractNumber(value: number): string {
   return `VL-${String(value).padStart(5, "0")}`;
 }
+
+export function addMonthsIso(isoDate: string, months: number): string {
+  const [year, month, day] = isoDate.slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day) return isoDate;
+  const totalMonths = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = (totalMonths % 12) + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  const targetDay = Math.min(day, lastDay);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${targetYear}-${pad(targetMonth)}-${pad(targetDay)}`;
+}
+
+export function meetsMinimumMonths(start: string, end: string, minMonths = 3): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return false;
+  const minEnd = addMonthsIso(start, Math.max(1, minMonths));
+  return end >= minEnd;
+}
+
+export function monthlyContractBillingPeriods(
+  start: string,
+  end: string,
+  billingCycle: "WEEKLY" | "MONTHLY",
+): number {
+  const days = rentalDays(start, end);
+  if (billingCycle === "WEEKLY") {
+    return Math.max(1, Math.round(days / 7));
+  }
+  return Math.max(1, Math.round(days / 30));
+}
+
+export function monthlyContractTotalCents(input: {
+  startDate: string;
+  expectedEndDate: string;
+  billingCycle: "WEEKLY" | "MONTHLY";
+  planPriceCents: number;
+  itemCount?: number;
+}): number {
+  const count = input.itemCount && input.itemCount > 0 ? input.itemCount : 1;
+  const periods = monthlyContractBillingPeriods(input.startDate, input.expectedEndDate, input.billingCycle);
+  return periods * input.planPriceCents * count;
+}
+
+export function computeContractRentalCents(input: {
+  contractType?: "STANDARD" | "MONTHLY";
+  billingMode: "DAILY" | "HOURS";
+  startDate: string;
+  expectedEndDate: string;
+  dailyRateCents: number;
+  planBillingCycle?: "WEEKLY" | "MONTHLY" | null;
+  planPriceCents?: number | null;
+  itemCount?: number;
+}): number {
+  if (
+    input.contractType === "MONTHLY" &&
+    input.planBillingCycle &&
+    input.planPriceCents != null
+  ) {
+    return monthlyContractTotalCents({
+      startDate: input.startDate,
+      expectedEndDate: input.expectedEndDate,
+      billingCycle: input.planBillingCycle,
+      planPriceCents: input.planPriceCents,
+      itemCount: input.itemCount,
+    });
+  }
+  const days = rentalDays(input.startDate, input.expectedEndDate);
+  return contractRentalCents(input.billingMode, days, input.dailyRateCents, input.itemCount);
+}

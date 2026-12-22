@@ -1,4 +1,4 @@
-import { addHours, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, rentalDays, reaisToCents } from "@eletrorent/shared";
+import { addHours, addMonthsIso, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,21 @@ import { Banner, EmptyState, Field, Loading, PageHeader, PrimaryLink } from "../
 type Customer = { id: string; name: string; cpf: string; cnh: string | null };
 type Motorcycle = { id: string; code: string; brand: string; model: string; dailyRateCents: number; assetValueCents: number };
 type Package = { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number };
+type RentalPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  billingCycle: PlanBillingCycle;
+  priceCents: number;
+  includedKm: number;
+  extraKmCents: number;
+  depositCents: number;
+  batteriesCount: number;
+  minMonths: number;
+  earlyTerminationFeePct: number;
+  includedItems: string;
+  active: boolean;
+};
 type BillingMode = "" | "DAILY" | "HOURS";
 
 type Draft = {
@@ -74,6 +89,17 @@ export function ContractFormPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
   const [packages, setPackages] = useState<Package[]>([]);
+  const [plans, setPlans] = useState<RentalPlan[]>([]);
+  const [contractType, setContractType] = useState<"STANDARD" | "MONTHLY">("STANDARD");
+  const [mCustomerId, setMCustomerId] = useState("");
+  const [mMotorcycleId, setMMotorcycleId] = useState("");
+  const [mPlanId, setMPlanId] = useState("");
+  const [mStartDate, setMStartDate] = useState(() => todayIso());
+  const [mEndDate, setMEndDate] = useState(() => addMonthsIso(todayIso(), 3));
+  const [mDeposit, setMDeposit] = useState("");
+  const [mDueDay, setMDueDay] = useState("");
+  const [mNotes, setMNotes] = useState("");
+  const [mFields, setMFields] = useState<Record<string, string>>({});
   const [lines, setLines] = useState<Draft[]>([]);
   const [editor, setEditor] = useState<{ id: string | null } | null>(null);
   const [customerId, setCustomerId] = useState("");
@@ -120,11 +146,13 @@ export function ContractFormPage() {
       api<{ items: Customer[] }>("/api/customers"),
       api<{ items: Motorcycle[] }>("/api/motorcycles?status=AVAILABLE"),
       api<{ items: Package[] }>("/api/packages"),
+      api<{ items: RentalPlan[] }>("/api/plans?active=1"),
     ])
-      .then(([customerData, motorcycleData, packageData]) => {
+      .then(([customerData, motorcycleData, packageData, planData]) => {
         setCustomers(customerData.items);
         setMotorcycles(motorcycleData.items);
         setPackages(packageData.items);
+        setPlans(planData.items);
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Não foi possível carregar os dados."))
       .finally(() => setLoading(false));
@@ -360,6 +388,88 @@ export function ContractFormPage() {
     }
   }
 
+  const selectedPlan = plans.find((p) => p.id === mPlanId) ?? null;
+  const selectedMonthlyMoto = motorcycles.find((m) => m.id === mMotorcycleId) ?? null;
+  const selectedMonthlyCustomer = customers.find((c) => c.id === mCustomerId) ?? null;
+  const monthlyMinMonths = selectedPlan?.minMonths ?? 3;
+  const monthlyMinEndDate = addMonthsIso(mStartDate || todayIso(), monthlyMinMonths);
+  const monthlyPeriodValid = Boolean(mStartDate && mEndDate && meetsMinimumMonths(mStartDate, mEndDate, monthlyMinMonths));
+  const monthlyPreview = useMemo(() => {
+    if (!selectedPlan || !mStartDate || !mEndDate || !monthlyPeriodValid) return null;
+    try {
+      const periods = monthlyContractBillingPeriods(mStartDate, mEndDate, selectedPlan.billingCycle);
+      const total = monthlyContractTotalCents({
+        startDate: mStartDate,
+        expectedEndDate: mEndDate,
+        billingCycle: selectedPlan.billingCycle,
+        planPriceCents: selectedPlan.priceCents,
+        itemCount: 1,
+      });
+      return { periods, total };
+    } catch {
+      return null;
+    }
+  }, [selectedPlan, mStartDate, mEndDate, monthlyPeriodValid]);
+
+  function onSelectPlan(planId: string) {
+    setMPlanId(planId);
+    const found = plans.find((p) => p.id === planId);
+    if (!found) return;
+    setMDeposit(formatBRL(found.depositCents));
+    const baseStart = mStartDate || todayIso();
+    setMStartDate(baseStart);
+    setMEndDate(addMonthsIso(baseStart, found.minMonths));
+  }
+
+  async function submitMonthly(event: FormEvent) {
+    event.preventDefault();
+    if (saving || notice.active) return;
+    const plan = selectedPlan;
+    const depositCents = reaisToCents(mDeposit);
+    const dueDayNum = mDueDay.trim() ? Number(mDueDay.trim()) : null;
+    const parsed = contractSchema.safeParse({
+      contractType: "MONTHLY",
+      rentalPlanId: mPlanId,
+      planDueDay: dueDayNum,
+      planMinMonths: plan?.minMonths ?? 3,
+      customerId: mCustomerId,
+      motorcycleIds: mMotorcycleId ? [mMotorcycleId] : [],
+      billingMode: "DAILY",
+      startDate: mStartDate,
+      expectedEndDate: mEndDate,
+      dailyRateCents: plan?.priceCents ?? -1,
+      depositCents: depositCents ?? -1,
+      notes: mNotes,
+    });
+    if (!parsed.success) {
+      setMFields(zodFields(parsed.error.issues));
+      setError("Verifique os campos do contrato mensal.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setMFields({});
+    try {
+      const saved = await api<{
+        id: string;
+        profileReady: boolean | null;
+        delivery: { status: "SENT" | "FAILED" | "NOT_CONFIGURED" | "PENDING"; error: string | null } | null;
+        issueError?: string;
+      }>("/api/contracts", {
+        method: "POST",
+        body: JSON.stringify(parsed.data),
+      });
+      setSaving(false);
+      notice.open(reservationNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setMFields(err.fields ?? {});
+      } else setError("Não foi possível criar o contrato mensal.");
+      setSaving(false);
+    }
+  }
+
   if (loading) return <Loading />;
   if (!error && (customers.length === 0 || motorcycles.length === 0)) {
     return (
@@ -379,11 +489,192 @@ export function ContractFormPage() {
       <PageHeader
         title="Nova locação"
         description="A moto fica reservada ao salvar. Com a loja configurada, o link de assinatura é gerado e enviado pelo WhatsApp do cliente."
-        action={<button type="button" className="btn-primary" disabled={lines.length >= Math.min(10, motorcycles.length)} onClick={openCreate}>Adicionar Item</button>}
+        action={
+          contractType === "STANDARD" ? (
+            <button type="button" className="btn-primary" disabled={lines.length >= Math.min(10, motorcycles.length)} onClick={openCreate}>
+              Adicionar Item
+            </button>
+          ) : undefined
+        }
       />
+      <div className="mb-5 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={contractType === "STANDARD" ? "btn-primary" : "btn-secondary"}
+          onClick={() => {
+            setContractType("STANDARD");
+            setError("");
+          }}
+        >
+          Padrão (Lazer / Avulso)
+        </button>
+        <button
+          type="button"
+          className={contractType === "MONTHLY" ? "btn-primary" : "btn-secondary"}
+          onClick={() => {
+            setContractType("MONTHLY");
+            setError("");
+          }}
+        >
+          Locação Mensal / Profissional (mín. 3 meses)
+        </button>
+      </div>
       {notice.dialog}
       {error && !editor ? <Banner tone="error">{error}</Banner> : null}
-      {lines.length > 0 ? (
+      {contractType === "MONTHLY" ? (
+        plans.length === 0 ? (
+          <EmptyState
+            title="Nenhum plano ativo"
+            text="Cadastre ou ative ao menos um plano de locação mensal antes de emitir este tipo de contrato."
+            action={<PrimaryLink to="/painel/planos">Gerenciar planos</PrimaryLink>}
+          />
+        ) : (
+          <form onSubmit={submitMonthly} className="card space-y-5 p-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Cliente" error={mFields.customerId}>
+                <select className="field" value={mCustomerId} onChange={(e) => setMCustomerId(e.target.value)}>
+                  <option value="">Selecione o cliente</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Motocicleta disponível" error={mFields.motorcycleIds}>
+                <select className="field" value={mMotorcycleId} onChange={(e) => setMMotorcycleId(e.target.value)}>
+                  <option value="">Selecione a motocicleta</option>
+                  {motorcycles.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.code} · {item.brand} {item.model}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Plano de locação mensal" error={mFields.rentalPlanId}>
+                <select className="field" value={mPlanId} onChange={(e) => onSelectPlan(e.target.value)}>
+                  <option value="">Selecione o plano</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {formatBRL(p.priceCents)}/{p.billingCycle === "WEEKLY" ? "semana" : "mês"} · {p.includedKm} km
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Caução" error={mFields.depositCents}>
+                <input
+                  className="field"
+                  inputMode="numeric"
+                  value={mDeposit}
+                  onChange={(e) => setMDeposit(maskBRLInput(e.target.value))}
+                  placeholder="R$ 400,00"
+                />
+              </Field>
+              <Field label="Data de início" error={mFields.startDate}>
+                <input
+                  className="field"
+                  type="date"
+                  value={mStartDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setMStartDate(nextStart);
+                    if (nextStart) {
+                      const minEnd = addMonthsIso(nextStart, monthlyMinMonths);
+                      if (!mEndDate || mEndDate < minEnd) setMEndDate(minEnd);
+                    }
+                  }}
+                />
+              </Field>
+              <Field label={`Data de término mínimo (mín. ${monthlyMinMonths} meses)`} error={mFields.expectedEndDate}>
+                <input
+                  className="field"
+                  type="date"
+                  min={monthlyMinEndDate}
+                  value={mEndDate}
+                  onChange={(e) => setMEndDate(e.target.value)}
+                />
+              </Field>
+              <Field label="Dia de vencimento preferencial (opcional, 1–31)" error={mFields.planDueDay}>
+                <input
+                  className="field"
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={mDueDay}
+                  onChange={(e) => setMDueDay(e.target.value)}
+                  placeholder="Ex.: 10"
+                />
+              </Field>
+            </div>
+
+            {selectedPlan ? (
+              <div className="rounded-xl border border-forest/20 bg-[#F3FAF7] p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-forest">
+                    Resumo do plano: {selectedPlan.name} ({planBillingCycleLabel[selectedPlan.billingCycle]})
+                  </p>
+                  <span className="text-xs font-semibold text-forest">
+                    Fidelidade: {selectedPlan.minMonths} meses · Multa: {selectedPlan.earlyTerminationFeePct}% (teto caução)
+                  </span>
+                </div>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <p><strong>Valor:</strong> {formatBRL(selectedPlan.priceCents)}/{selectedPlan.billingCycle === "WEEKLY" ? "sem." : "mês"}</p>
+                  <p><strong>Franquia:</strong> {selectedPlan.includedKm} km</p>
+                  <p><strong>KM excedente:</strong> {formatBRL(selectedPlan.extraKmCents)}/km</p>
+                  <p><strong>Baterias:</strong> {selectedPlan.batteriesCount}</p>
+                </div>
+                {selectedPlan.includedItems ? (
+                  <p className="mt-2 text-xs text-ink/70"><strong>Itens inclusos:</strong> {selectedPlan.includedItems}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!monthlyPeriodValid && mStartDate && mEndDate ? (
+              <Banner tone="error">
+                A data de término precisa cumprir o prazo mínimo de {monthlyMinMonths} meses (a partir de {formatDateBR(monthlyMinEndDate)}).
+              </Banner>
+            ) : null}
+
+            <Field label="Observações" error={mFields.notes}>
+              <textarea className="area min-h-20" value={mNotes} onChange={(e) => setMNotes(e.target.value)} />
+            </Field>
+
+            {selectedMonthlyCustomer ? (
+              <p className="text-xs text-ink/70">
+                {selectedMonthlyCustomer.cnh
+                  ? `Cliente com CNH cadastrada (${selectedMonthlyCustomer.cnh}) — o contrato incluirá automaticamente a cláusula de habilitação (CNH/ACC).`
+                  : "Cliente sem CNH no cadastro — o contrato adaptará automaticamente a cláusula de condução (modo híbrido)."}
+              </p>
+            ) : null}
+
+            <div className="rounded-xl bg-canvas px-4 py-3 text-sm">
+              {monthlyPreview && selectedPlan ? (
+                <p>
+                  <strong>{monthlyPreview.periods}</strong>{" "}
+                  {selectedPlan.billingCycle === "WEEKLY"
+                    ? monthlyPreview.periods === 1 ? "semana" : "semanas"
+                    : monthlyPreview.periods === 1 ? "mês" : "meses"}{" "}
+                  · valor previsto do período mínimo <strong>{formatBRL(monthlyPreview.total)}</strong>
+                </p>
+              ) : (
+                <p>Selecione o plano e o período mínimo para ver o valor previsto.</p>
+              )}
+              {selectedMonthlyMoto ? (
+                <p className="mt-1">
+                  Indenização em caso de roubo, furto ou perda total: <strong>{formatBRL(selectedMonthlyMoto.assetValueCents)}</strong>
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <button className="btn-primary" disabled={saving || notice.active}>
+                {saving ? "Salvando" : "Reservar e Enviar"}
+              </button>
+            </div>
+          </form>
+        )
+      ) : null}
+      {contractType === "STANDARD" && lines.length > 0 ? (
         <>
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">

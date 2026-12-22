@@ -5,6 +5,7 @@ import {
   customerAddressLine,
   extraHourChargeCents,
   formatDateTimeBR,
+  meetsMinimumMonths,
   normalizeName,
   onlyDigits,
   rentalDays,
@@ -18,6 +19,7 @@ import { env, signingUrl } from "../env";
 import { AppError, dateToIso, emptyToNull, parseDate } from "../lib/http";
 import { prisma } from "../lib/prisma";
 import { renderContractText } from "./contractText";
+import { ensureDefaultRentalPlans } from "./plans";
 import { getStoreProfile, profileIsComplete } from "./store";
 import { sendWhatsappText } from "./whatsapp";
 
@@ -28,6 +30,7 @@ export const contractInclude = {
   signature: true,
   messages: { orderBy: { createdAt: "desc" as const } },
   package: { select: { extraHourCents: true } },
+  rentalPlan: { select: { id: true, name: true, slug: true } },
   charges: { orderBy: { sortOrder: "asc" as const } },
   items: { orderBy: { sortOrder: "asc" as const }, include: { motorcycle: true } },
 } satisfies Prisma.ContractInclude;
@@ -177,17 +180,51 @@ export async function createContract(employeeId: string, input: ContractInput) {
     }
 
     rentalDays(input.startDate, input.expectedEndDate);
-    const packageId = input.packageId?.trim() || null;
-    const selectedPackage = packageId ? await tx.rentalPackage.findUnique({ where: { id: packageId } }) : null;
-    if (input.billingMode === "HOURS" && !selectedPackage) {
-      throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
+    const isMonthly = input.contractType === "MONTHLY";
+    let selectedPackage: { id: string; name: string; kind: "HOURS" | "DAILY" } | null = null;
+    let selectedPlan: {
+      id: string;
+      name: string;
+      billingCycle: "WEEKLY" | "MONTHLY";
+      priceCents: number;
+      includedKm: number;
+      extraKmCents: number;
+      depositCents: number;
+      batteriesCount: number;
+      minMonths: number;
+      earlyTerminationFeePct: number;
+      includedItems: string;
+      active: boolean;
+    } | null = null;
+
+    if (isMonthly) {
+      await ensureDefaultRentalPlans(tx);
+      const planId = input.rentalPlanId?.trim() || "";
+      if (!planId) throw new AppError(422, "VALIDATION", "Selecione o plano mensal.");
+      selectedPlan = await tx.rentalPlan.findUnique({ where: { id: planId } });
+      if (!selectedPlan) throw new AppError(404, "NOT_FOUND", "Plano não encontrado.");
+      if (!selectedPlan.active) throw new AppError(409, "INACTIVE_PLAN", "Este plano está inativo.");
+      if (!meetsMinimumMonths(input.startDate, input.expectedEndDate, selectedPlan.minMonths)) {
+        throw new AppError(
+          422,
+          "MIN_MONTHS",
+          `O prazo mínimo para o plano ${selectedPlan.name} é de ${selectedPlan.minMonths} meses.`,
+        );
+      }
+    } else {
+      const packageId = input.packageId?.trim() || null;
+      selectedPackage = packageId ? await tx.rentalPackage.findUnique({ where: { id: packageId } }) : null;
+      if (input.billingMode === "HOURS" && !selectedPackage) {
+        throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
+      }
+      if (packageId && !selectedPackage) {
+        throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
+      }
+      if (selectedPackage && selectedPackage.kind !== input.billingMode) {
+        throw new AppError(409, "INVALID_PACKAGE", "Este pacote não corresponde ao período escolhido.");
+      }
     }
-    if (packageId && !selectedPackage) {
-      throw new AppError(404, "NOT_FOUND", "Pacote não encontrado.");
-    }
-    if (selectedPackage && selectedPackage.kind !== input.billingMode) {
-      throw new AppError(409, "INVALID_PACKAGE", "Este pacote não corresponde ao período escolhido.");
-    }
+
     const reserved = await tx.motorcycle.updateMany({
       where: { id: { in: motorcycleIds }, status: "AVAILABLE" },
       data: { status: "RESERVED" },
@@ -198,19 +235,31 @@ export async function createContract(employeeId: string, input: ContractInput) {
     const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const contract = await tx.contract.create({
       data: {
+        contractType: isMonthly ? "MONTHLY" : "STANDARD",
+        rentalPlanId: selectedPlan?.id ?? null,
+        planNameSnapshot: selectedPlan?.name ?? null,
+        planBillingCycle: selectedPlan?.billingCycle ?? null,
+        planPriceCents: selectedPlan?.priceCents ?? null,
+        planIncludedKm: selectedPlan?.includedKm ?? null,
+        planExtraKmCents: selectedPlan?.extraKmCents ?? null,
+        planBatteriesCount: selectedPlan?.batteriesCount ?? null,
+        planIncludedItems: selectedPlan?.includedItems ?? null,
+        planMinMonths: selectedPlan?.minMonths ?? null,
+        planDueDay: isMonthly ? (input.planDueDay ?? null) : null,
+        planTerminationFeePct: selectedPlan?.earlyTerminationFeePct ?? null,
         customerId: customer.id,
         motorcycleId: motorcycleIds[0],
         items: { create: motorcycleIds.map((motorcycleId, sortOrder) => ({ motorcycleId, sortOrder })) },
         createdById: employeeId,
         startDate: parseDate(input.startDate),
         expectedEndDate: parseDate(input.expectedEndDate),
-        billingMode: input.billingMode,
-        packageId: selectedPackage?.id ?? null,
-        packageName: selectedPackage?.name ?? "",
-        startTime: input.billingMode === "HOURS" ? input.startTime || "" : currentTime,
-        endTime: input.billingMode === "HOURS" ? input.endTime || "" : currentTime,
-        dailyRateCents: input.dailyRateCents,
-        depositCents: input.depositCents,
+        billingMode: isMonthly ? "DAILY" : input.billingMode,
+        packageId: isMonthly ? null : (selectedPackage?.id ?? null),
+        packageName: isMonthly ? (selectedPlan?.name ?? "") : (selectedPackage?.name ?? ""),
+        startTime: !isMonthly && input.billingMode === "HOURS" ? input.startTime || "" : currentTime,
+        endTime: !isMonthly && input.billingMode === "HOURS" ? input.endTime || "" : currentTime,
+        dailyRateCents: isMonthly ? (selectedPlan?.priceCents ?? input.dailyRateCents) : input.dailyRateCents,
+        depositCents: isMonthly ? (input.depositCents ?? selectedPlan?.depositCents ?? 0) : input.depositCents,
         notes: emptyToNull(input.notes),
         status: "DRAFT",
       },
@@ -256,6 +305,7 @@ export async function issueContract(id: string, employeeId: string) {
     const expectedEndDate = dateToIso(contract.expectedEndDate);
     const terms = renderContractText({
       number: contract.number,
+      contractType: contract.contractType,
       profile,
       customerName: contract.customer.name,
       customerCpf: contract.customer.cpf,
@@ -272,6 +322,16 @@ export async function issueContract(id: string, employeeId: string) {
       endTime: contract.endTime,
       dailyRateCents: contract.dailyRateCents,
       depositCents: contract.depositCents,
+      planNameSnapshot: contract.planNameSnapshot,
+      planBillingCycle: contract.planBillingCycle,
+      planPriceCents: contract.planPriceCents,
+      planIncludedKm: contract.planIncludedKm,
+      planExtraKmCents: contract.planExtraKmCents,
+      planBatteriesCount: contract.planBatteriesCount,
+      planIncludedItems: contract.planIncludedItems,
+      planMinMonths: contract.planMinMonths,
+      planDueDay: contract.planDueDay,
+      planTerminationFeePct: contract.planTerminationFeePct,
       issuedAt,
     });
 
@@ -536,6 +596,7 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
   if (!profileIsComplete(profile)) return null;
   return renderContractText({
     number: contract.number,
+    contractType: contract.contractType,
     profile,
     customerName: contract.customer.name,
     customerCpf: contract.customer.cpf,
@@ -552,6 +613,16 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     endTime: contract.endTime,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
+    planNameSnapshot: contract.planNameSnapshot,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    planIncludedKm: contract.planIncludedKm,
+    planExtraKmCents: contract.planExtraKmCents,
+    planBatteriesCount: contract.planBatteriesCount,
+    planIncludedItems: contract.planIncludedItems,
+    planMinMonths: contract.planMinMonths,
+    planDueDay: contract.planDueDay,
+    planTerminationFeePct: contract.planTerminationFeePct,
     issuedAt: new Date(),
   });
 }

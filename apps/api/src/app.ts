@@ -14,6 +14,7 @@ import dashboardRoutes from "./routes/dashboard";
 import employeeRoutes from "./routes/employees";
 import motorcycleRoutes from "./routes/motorcycles";
 import packageRoutes from "./routes/packages";
+import planRoutes from "./routes/plans";
 import publicRoutes from "./routes/public";
 import reportRoutes from "./routes/reports";
 import settingsRoutes from "./routes/settings";
@@ -41,6 +42,7 @@ export function createApp() {
   app.use("/api/customers", customerRoutes);
   app.use("/api/motorcycles", motorcycleRoutes);
   app.use("/api/packages", packageRoutes);
+  app.use("/api/plans", planRoutes);
   app.use("/api/contracts", contractRoutes);
   app.use("/api/employees", employeeRoutes);
   app.use("/api/settings", settingsRoutes);

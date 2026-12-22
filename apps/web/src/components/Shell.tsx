@@ -1,4 +1,4 @@
-import { BarChart3, Bike, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
+import { BarChart3, Bike, CalendarRange, Clock, FilePlus, FileText, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { roleLabel } from "@eletrorent/shared";
@@ -11,6 +11,7 @@ const baseItems = [
   { to: "/clientes", label: "Clientes", icon: Users, end: false },
   { to: "/contratos/novo", label: "Nova Locação", icon: FilePlus, end: true },
   { to: "/painel/pacotes", label: "Pacotes", icon: Clock, end: false },
+  { to: "/painel/planos", label: "Planos", icon: CalendarRange, end: false },
   { to: "/motos", label: "Motos", icon: Bike, end: false },
   { to: "/contratos", label: "Contratos", icon: FileText, end: false },
 ];

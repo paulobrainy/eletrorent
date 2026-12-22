@@ -8,6 +8,8 @@ type Item = {
   id: string;
   code: string;
   status: ContractStatus;
+  contractType?: "STANDARD" | "MONTHLY";
+  planNameSnapshot?: string | null;
   startDate: string;
   expectedEndDate: string;
   totalCents: number;
@@ -171,7 +173,16 @@ export function ContractsPage() {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id} className="border-b border-ink/5 last:border-0">
-                  <td className="px-5 py-4 font-semibold"><Link to={`/contratos/${item.id}`}>{item.code}</Link></td>
+                  <td className="px-5 py-4 font-semibold">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/contratos/${item.id}`}>{item.code}</Link>
+                      {item.contractType === "MONTHLY" ? (
+                        <span className="inline-flex items-center rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">
+                          Mensal{item.planNameSnapshot ? ` · ${item.planNameSnapshot}` : ""}
+                        </span>
+                      ) : null}
+                    </div>
+                  </td>
                   <td className="px-5 py-4">{item.customer.name}</td>
                   <td className="px-5 py-4">{(item.items && item.items.length > 0 ? item.items : [item.motorcycle]).map((moto) => `${moto.code} · ${moto.model}`).join(", ")}</td>
                   <td className="px-5 py-4">{formatDateBR(item.startDate)} – {formatDateBR(item.expectedEndDate)}</td>

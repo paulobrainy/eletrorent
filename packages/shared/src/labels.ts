@@ -35,3 +35,16 @@ export type ContractStatus = keyof typeof contractStatusLabel;
 export type MotorcycleStatus = keyof typeof motorcycleStatusLabel;
 export type Role = keyof typeof roleLabel;
 export type MessageStatus = keyof typeof messageStatusLabel;
+
+export const contractTypeLabel = {
+  STANDARD: "Padrão",
+  MONTHLY: "Mensal",
+} as const;
+
+export const planBillingCycleLabel = {
+  WEEKLY: "Semanal",
+  MONTHLY: "Mensal",
+} as const;
+
+export type ContractType = keyof typeof contractTypeLabel;
+export type PlanBillingCycle = keyof typeof planBillingCycleLabel;

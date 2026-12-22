@@ -45,6 +45,16 @@ enum PackageKind {
   DAILY
 }
 
+enum ContractType {
+  STANDARD
+  MONTHLY
+}
+
+enum PlanBillingCycle {
+  WEEKLY
+  MONTHLY
+}
+
 enum MessageStatus {
   PENDING
   SENT
@@ -118,6 +128,29 @@ model RentalPackage {
   contracts      Contract[]
 }
 
+model RentalPlan {
+  id                     String           @id @default(cuid())
+  slug                   String           @unique
+  name                   String
+  billingCycle           PlanBillingCycle @default(WEEKLY)
+  priceCents             Int
+  includedKm             Int
+  extraKmCents           Int
+  depositCents           Int
+  batteriesCount         Int              @default(1)
+  minMonths              Int              @default(3)
+  earlyTerminationFeePct Int              @default(30)
+  includedItems          String           @default("")
+  notes                  String?
+  active                 Boolean          @default(true)
+  sortOrder              Int              @default(0)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  contracts              Contract[]
+
+  @@index([active, sortOrder])
+}
+
 model Contract {
   id               String         @id @default(cuid())
   number           Int            @unique @default(autoincrement())
@@ -129,6 +162,19 @@ model Contract {
   createdBy        Employee       @relation(fields: [createdById], references: [id])
   startDate        DateTime       @db.Date
   expectedEndDate  DateTime       @db.Date
+  contractType          ContractType      @default(STANDARD)
+  rentalPlanId          String?
+  rentalPlan            RentalPlan?       @relation(fields: [rentalPlanId], references: [id], onDelete: SetNull)
+  planNameSnapshot      String?
+  planBillingCycle      PlanBillingCycle?
+  planPriceCents        Int?
+  planIncludedKm        Int?
+  planExtraKmCents      Int?
+  planBatteriesCount    Int?
+  planIncludedItems     String?
+  planMinMonths         Int?
+  planDueDay            Int?
+  planTerminationFeePct Int?
   billingMode      BillingMode    @default(DAILY)
   packageId        String?
   package          RentalPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
@@ -164,6 +210,8 @@ model Contract {
   @@index([customerId])
   @@index([motorcycleId])
   @@index([packageId])
+  @@index([contractType])
+  @@index([rentalPlanId])
   @@index([signatureDueAt])
 }
 

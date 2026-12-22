@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { cancelSchema, contractChargesSchema, contractNumber, contractRentalCents, contractSchema, reaisToCents, rentalDays } from "@eletrorent/shared";
+import { cancelSchema, computeContractRentalCents, contractChargesSchema, contractNumber, contractSchema, reaisToCents, rentalDays } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -67,11 +67,22 @@ router.get(
         const expectedEndDate = dateToIso(item.expectedEndDate);
         const days = rentalDays(startDate, expectedEndDate);
         const itemCount = item.items.length > 0 ? item.items.length : 1;
-        const totalCents = contractRentalCents(item.billingMode, days, item.dailyRateCents, itemCount);
+        const totalCents = computeContractRentalCents({
+          contractType: item.contractType,
+          billingMode: item.billingMode,
+          startDate,
+          expectedEndDate,
+          dailyRateCents: item.dailyRateCents,
+          planBillingCycle: item.planBillingCycle,
+          planPriceCents: item.planPriceCents,
+          itemCount,
+        });
         const additionalCents = item.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
         return {
           id: item.id,
           code: contractNumber(item.number),
+          contractType: item.contractType,
+          planNameSnapshot: item.planNameSnapshot,
           status: item.status,
           startDate,
           expectedEndDate,
@@ -106,7 +117,7 @@ router.post(
     const profile = await getStoreProfile();
     if (!profileIsComplete(profile)) {
       res.status(201).json({
-        ...presentContract(created, { profileReady: false }),
+        ...presentContract(created, { profileReady: false, storeProfile: profile }),
         delivery: null,
       });
       return;
@@ -119,7 +130,7 @@ router.post(
         include: contractInclude,
       });
       res.status(201).json({
-        ...presentContract(fresh, { profileReady: true }),
+        ...presentContract(fresh, { profileReady: true, storeProfile: profile }),
         delivery: {
           status: result.delivery.status,
           error: result.delivery.error,
@@ -129,7 +140,7 @@ router.post(
       console.error(error);
       const message = error instanceof AppError ? error.message : "Não foi possível gerar o link de assinatura.";
       res.status(201).json({
-        ...presentContract(created, { profileReady: true }),
+        ...presentContract(created, { profileReady: true, storeProfile: profile }),
         delivery: null,
         issueError: message,
       });
@@ -150,7 +161,7 @@ router.get(
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     const profileReady = profileIsComplete(profile);
     const previewTerms = await contractPreview(contract);
-    res.json(presentContract(contract, { previewTerms, profileReady }));
+    res.json(presentContract(contract, { previewTerms, profileReady, storeProfile: profile }));
   }),
 );
 
@@ -158,12 +169,15 @@ router.post(
   "/:id/issue",
   asyncHandler(async (req, res) => {
     const result = await issueContract(req.params.id, req.employee!.id);
-    const fresh = await prisma.contract.findUniqueOrThrow({
-      where: { id: result.contract.id },
-      include: contractInclude,
-    });
+    const [fresh, profile] = await Promise.all([
+      prisma.contract.findUniqueOrThrow({
+        where: { id: result.contract.id },
+        include: contractInclude,
+      }),
+      getStoreProfile(),
+    ]);
     res.json({
-      contract: presentContract(fresh, { profileReady: true }),
+      contract: presentContract(fresh, { profileReady: true, storeProfile: profile }),
       delivery: result.delivery,
     });
   }),
@@ -181,16 +195,22 @@ router.post(
   "/:id/cancel",
   validate(cancelSchema),
   asyncHandler(async (req, res) => {
-    const contract = await cancelContract(req.params.id, req.employee!.id, req.body.reason);
-    res.json(presentContract(contract));
+    const [contract, profile] = await Promise.all([
+      cancelContract(req.params.id, req.employee!.id, req.body.reason),
+      getStoreProfile(),
+    ]);
+    res.json(presentContract(contract, { storeProfile: profile }));
   }),
 );
 
 router.post(
   "/:id/complete",
   asyncHandler(async (req, res) => {
-    const contract = await completeContract(req.params.id, req.employee!.id);
-    res.json(presentContract(contract));
+    const [contract, profile] = await Promise.all([
+      completeContract(req.params.id, req.employee!.id),
+      getStoreProfile(),
+    ]);
+    res.json(presentContract(contract, { storeProfile: profile }));
   }),
 );
 
@@ -198,8 +218,11 @@ router.post(
   "/:id/charges",
   validate(contractChargesSchema),
   asyncHandler(async (req, res) => {
-    const contract = await saveContractCharges(req.params.id, req.employee!.id, req.body);
-    res.json(presentContract(contract));
+    const [contract, profile] = await Promise.all([
+      saveContractCharges(req.params.id, req.employee!.id, req.body),
+      getStoreProfile(),
+    ]);
+    res.json(presentContract(contract, { storeProfile: profile }));
   }),
 );
 
