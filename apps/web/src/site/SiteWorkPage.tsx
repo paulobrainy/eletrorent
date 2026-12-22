@@ -187,9 +187,6 @@ export function SiteWorkPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="site-title text-2xl text-white">{plan.name}</h3>
-                      <p className="mt-1 text-xs font-medium text-white/65">
-                        Período inicial de {plan.initialPeriodDays} dias
-                      </p>
                     </div>
                     {plan.recommended ? (
                       <span className="inline-flex shrink-0 items-center rounded-full bg-[#B2F25C] px-3 py-1 text-xs font-bold text-[#02080E]">

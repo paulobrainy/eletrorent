@@ -3,6 +3,8 @@ import {
   equipmentSheet,
   contractSheetMatchesSnapshot,
   extraHourChargeCents,
+  monthlyContractBillingPeriods,
+  monthlyContractSheetMatchesSnapshot,
   formatBRL,
   formatDateAtTime,
   formatDateBR,
@@ -17,12 +19,15 @@ import {
   type ContractSheetData,
   type ContractStatus,
   type MessageStatus,
+  type MonthlyContractSheetData,
+  type PlanBillingCycle,
 } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { ContractSheet } from "../components/ContractSheet";
+import { MonthlyContractSheet } from "../components/MonthlyContractSheet";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, ContractStatusPill, Field, Loading, PageHeader, StatusPill } from "../components/ui";
 
@@ -34,6 +39,26 @@ type Contract = {
   id: string;
   number: number;
   code: string;
+  contractType?: "STANDARD" | "MONTHLY";
+  rentalPlanId?: string | null;
+  planNameSnapshot?: string | null;
+  planBillingCycle?: PlanBillingCycle | null;
+  planPriceCents?: number | null;
+  planIncludedKm?: number | null;
+  planExtraKmCents?: number | null;
+  planBatteriesCount?: number | null;
+  planIncludedItems?: string | null;
+  planMinMonths?: number | null;
+  planDueDay?: number | null;
+  planTerminationFeePct?: number | null;
+  storeProfile?: {
+    legalName: string;
+    tradeName: string;
+    cnpj: string;
+    address: string;
+    city: string;
+    phone: string;
+  } | null;
   status: ContractStatus;
   startDate: string;
   expectedEndDate: string;
@@ -66,14 +91,36 @@ type Contract = {
     name: string;
     phone: string;
     cpf: string;
+    cnh?: string | null;
+    cnhExpiry?: string | null;
     address: string | null;
     streetNumber: string | null;
     complement: string | null;
     district: string | null;
     zipCode: string | null;
   };
-  motorcycle: { code: string; brand: string; model: string; assetValueCents: number; maxWeightKg: number };
-  items: { code: string; brand: string; model: string; assetValueCents: number; maxWeightKg: number }[];
+  motorcycle: {
+    code: string;
+    brand: string;
+    model: string;
+    year?: number;
+    color?: string;
+    plate?: string | null;
+    chassis?: string | null;
+    assetValueCents: number;
+    maxWeightKg: number;
+  };
+  items: {
+    code: string;
+    brand: string;
+    model: string;
+    year?: number;
+    color?: string;
+    plate?: string | null;
+    chassis?: string | null;
+    assetValueCents: number;
+    maxWeightKg: number;
+  }[];
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
   messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
@@ -184,14 +231,28 @@ export function ContractDetailPage() {
   if (loading) return <Loading />;
   if (!contract) return <Banner tone="error">{error || "Contrato não encontrado."}</Banner>;
 
+  const isMonthly = contract.contractType === "MONTHLY";
   const sheet = sheetData(contract);
-  const staleSnapshot = Boolean(contract.termsSnapshot && !contractSheetMatchesSnapshot(contract.termsSnapshot, sheet));
+  const monthlySheet = isMonthly ? monthlySheetData(contract) : null;
+  const staleSnapshot = Boolean(
+    contract.termsSnapshot &&
+      (isMonthly && monthlySheet
+        ? !monthlyContractSheetMatchesSnapshot(contract.termsSnapshot, monthlySheet)
+        : !contractSheetMatchesSnapshot(contract.termsSnapshot, sheet)),
+  );
   const late = contract.status === "ACTIVE" && todayIso() > contract.expectedEndDate;
   const canIssue = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE";
   const canOperate = contract.status === "DRAFT" || contract.status === "AWAITING_SIGNATURE" || contract.status === "ACTIVE";
   const additionalCents = contract.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
   const discountCents = contract.discountCents ?? 0;
-  const previsto = contract.billingMode === "HOURS" ? formatBRL(contract.totalCents) : `${contract.days} diária(s) · ${formatBRL(contract.totalCents)}`;
+  const monthlyPeriods = isMonthly
+    ? monthlyContractBillingPeriods(contract.startDate, contract.expectedEndDate, contract.planBillingCycle ?? "WEEKLY")
+    : 0;
+  const previsto = isMonthly
+    ? `${monthlyPeriods} ${(contract.planBillingCycle ?? "WEEKLY") === "WEEKLY" ? (monthlyPeriods === 1 ? "semana" : "semanas") : (monthlyPeriods === 1 ? "mês" : "meses")} · ${formatBRL(contract.totalCents)}`
+    : contract.billingMode === "HOURS"
+      ? formatBRL(contract.totalCents)
+      : `${contract.days} diária(s) · ${formatBRL(contract.totalCents)}`;
 
   return (
     <div className="space-y-5">
@@ -206,14 +267,25 @@ export function ContractDetailPage() {
       {contract.status === "AWAITING_SIGNATURE" && staleSnapshot ? (
         <Banner tone="error">Este link ainda congela o texto anterior. Gere um novo link para que a assinatura use este contrato.</Banner>
       ) : null}
-      <ContractSheet data={sheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
+      {isMonthly && monthlySheet ? (
+        <MonthlyContractSheet data={monthlySheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
+      ) : (
+        <ContractSheet data={sheet} signedAt={contract.signature?.signedAt ?? contract.signedAt} />
+      )}
       {!contract.termsSnapshot ? <p className="text-center text-xs text-ink/60">Prévia. O texto é congelado quando o link é gerado.</p> : null}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Info label="Retirada" value={formatDateAtTime(contract.startDate, contract.startTime)} />
         <Info label="Devolução prevista" value={formatDateAtTime(contract.expectedEndDate, contract.endTime)} />
         <Info label="Devolução real" value={contract.completedAt ? clock(contract.completedAt) : "Ainda não devolvida"} />
-        <Info label="Pacote" value={rentalPackageLabel(contract.packageName, contract.billingMode)} />
+        <Info
+          label={isMonthly ? "Plano" : "Pacote"}
+          value={
+            isMonthly
+              ? `${contract.planNameSnapshot || contract.packageName || "Mensal"} · ${contract.planIncludedKm ?? 0} km · ${formatBRL(contract.planExtraKmCents ?? 0)}/km`
+              : rentalPackageLabel(contract.packageName, contract.billingMode)
+          }
+        />
       </section>
       <section className="grid gap-4 md:grid-cols-5">
         <Info label="Valor previsto" value={previsto} />
@@ -355,6 +427,54 @@ export function ContractDetailPage() {
       {contract.signedAt ? <p className="text-sm text-ink/60">Assinado em {formatDateTimeBR(contract.signedAt)}.</p> : null}
     </div>
   );
+}
+
+function monthlySheetData(contract: Contract): MonthlyContractSheetData {
+  const bikes = contract.items.length > 0 ? contract.items : [contract.motorcycle];
+  return {
+    number: contract.number,
+    lessor: {
+      legalName: contract.storeProfile?.legalName ?? "",
+      tradeName: contract.storeProfile?.tradeName ?? "EletroRent",
+      cnpj: contract.storeProfile?.cnpj ?? "",
+      address: contract.storeProfile?.address ?? "",
+      city: contract.storeProfile?.city ?? "",
+      phone: contract.storeProfile?.phone ?? "",
+    },
+    lesseeName: contract.lesseeName || contract.customer.name,
+    lesseeCpf: contract.lesseeCpf || contract.customer.cpf,
+    lesseePhone: contract.customer.phone,
+    lesseeAddress: customerAddressLine(contract.customer),
+    lesseeCnh: contract.customer.cnh ?? null,
+    lesseeCnhExpiry: contract.customer.cnhExpiry ?? null,
+    startDate: contract.startDate,
+    expectedEndDate: contract.expectedEndDate,
+    vehicles: bikes.map((bike) => ({
+      code: bike.code,
+      brand: bike.brand,
+      model: bike.model,
+      year: bike.year ?? 0,
+      color: bike.color ?? "",
+      plate: bike.plate ?? null,
+      chassis: bike.chassis ?? null,
+      assetValueCents: bike.assetValueCents,
+      maxWeightKg: bike.maxWeightKg,
+    })),
+    plan: {
+      name: contract.planNameSnapshot || contract.packageName || "Plano Mensal",
+      billingCycle: contract.planBillingCycle ?? "WEEKLY",
+      priceCents: contract.planPriceCents ?? contract.dailyRateCents,
+      includedKm: contract.planIncludedKm ?? 0,
+      extraKmCents: contract.planExtraKmCents ?? 0,
+      depositCents: contract.depositCents,
+      batteriesCount: contract.planBatteriesCount ?? 1,
+      minMonths: contract.planMinMonths ?? 3,
+      earlyTerminationFeePct: contract.planTerminationFeePct ?? 30,
+      includedItems: contract.planIncludedItems ?? "",
+      dueDay: contract.planDueDay ?? null,
+    },
+    totalCents: contract.totalCents,
+  };
 }
 
 function sheetData(contract: Contract): ContractSheetData {

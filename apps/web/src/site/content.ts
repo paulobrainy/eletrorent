@@ -280,7 +280,7 @@ export const workBenefits = [
   {
     key: "flexibility",
     title: "Flexibilidade na contratação",
-    description: "Período inicial de 7 dias, sem contratos engessados de longo prazo.",
+    description: "Sem contratos engessados de longo prazo.",
   },
 ] as const;
 
@@ -288,7 +288,7 @@ export const workFaq = [
   {
     question: "Como funciona o pagamento semanal?",
     answer:
-      "Os planos têm período inicial de 7 dias e cobrança semanal conforme o plano escolhido (Delivery, Delivery Plus ou Delivery Pro). As datas de vencimento e formas de pagamento aceitas são confirmadas pela equipe no momento da contratação.",
+      "Os planos têm cobrança semanal conforme o plano escolhido (Delivery, Delivery Plus ou Delivery Pro). As datas de vencimento e formas de pagamento aceitas são confirmadas pela equipe no momento da contratação.",
   },
   {
     question: "O que é a caução?",

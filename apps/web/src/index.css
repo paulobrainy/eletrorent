@@ -49,7 +49,8 @@
   }
 
   .contract-sheet-header,
-  .contract-sheet-total {
+  .contract-sheet-total,
+  .contract-sheet-highlight {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

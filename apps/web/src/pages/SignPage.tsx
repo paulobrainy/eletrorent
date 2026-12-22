@@ -1,9 +1,10 @@
-import { contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData } from "@eletrorent/shared";
+import { contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, monthlyContractSheetMatchesSnapshot, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData, type MonthlyContractSheetData, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
 import { BrandLockup } from "../components/BrandLockup";
 import { ContractSheet, signedLine } from "../components/ContractSheet";
+import { MonthlyContractSheet } from "../components/MonthlyContractSheet";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading } from "../components/ui";
 import { api, ApiError, zodFields } from "../lib/api";
@@ -11,6 +12,25 @@ import { api, ApiError, zodFields } from "../lib/api";
 type PublicContract = {
   number: number;
   code: string;
+  contractType?: "STANDARD" | "MONTHLY";
+  planNameSnapshot?: string | null;
+  planBillingCycle?: PlanBillingCycle | null;
+  planPriceCents?: number | null;
+  planIncludedKm?: number | null;
+  planExtraKmCents?: number | null;
+  planBatteriesCount?: number | null;
+  planIncludedItems?: string | null;
+  planMinMonths?: number | null;
+  planDueDay?: number | null;
+  planTerminationFeePct?: number | null;
+  storeProfile?: {
+    legalName: string;
+    tradeName: string;
+    cnpj: string;
+    address: string;
+    city: string;
+    phone: string;
+  } | null;
   status: "DRAFT" | "AWAITING_SIGNATURE" | "ACTIVE" | "COMPLETED" | "CANCELLED";
   expired: boolean;
   startDate: string;
@@ -25,6 +45,9 @@ type PublicContract = {
   depositCents: number;
   lesseeName: string | null;
   lesseeCpf: string | null;
+  lesseePhone?: string | null;
+  lesseeCnh?: string | null;
+  lesseeCnhExpiry?: string | null;
   address: string | null;
   terms: string | null;
   tokenExpiresAt: string | null;
@@ -32,8 +55,28 @@ type PublicContract = {
   signatureSecondsLeft: number | null;
   cancelReason: string | null;
   signedAt: string | null;
-  motorcycle: { brand: string; model: string; code: string; assetValueCents: number; maxWeightKg: number };
-  items?: { brand: string; model: string; code: string; assetValueCents: number; maxWeightKg: number }[];
+  motorcycle: {
+    brand: string;
+    model: string;
+    year?: number;
+    color?: string;
+    code: string;
+    plate?: string | null;
+    chassis?: string | null;
+    assetValueCents: number;
+    maxWeightKg: number;
+  };
+  items?: {
+    brand: string;
+    model: string;
+    year?: number;
+    color?: string;
+    code: string;
+    plate?: string | null;
+    chassis?: string | null;
+    assetValueCents: number;
+    maxWeightKg: number;
+  }[];
   signature: { signerName: string; signedAt: string; signaturePng: string } | null;
 };
 
@@ -127,7 +170,7 @@ export function SignPage() {
           <p className="hidden text-sm text-mist sm:block">Sua locação. Sob controle.</p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[632px] space-y-4 px-4 py-6">
+      <main className="mx-auto w-full max-w-[752px] space-y-4 px-4 py-6">
         {notice.dialog}
         {loading ? <Loading /> : null}
         {!loading && error && !contract ? <Banner tone="error">{error}</Banner> : null}
@@ -142,7 +185,11 @@ export function SignPage() {
             {contract.expired && contract.status === "AWAITING_SIGNATURE" ? <Banner tone="error">Este link expirou. Peça um novo link à loja.</Banner> : null}
             {contract.status === "AWAITING_SIGNATURE" && sheetStale(contract) ? <Banner tone="error">Este link foi gerado com o texto anterior do contrato. Peça um novo link à loja.</Banner> : null}
             {contract.signature || contract.signedAt ? <Banner tone="ok">Contrato Assinado</Banner> : null}
-            <ContractSheet data={sheetData(contract)} signedAt={null} />
+            {contract.contractType === "MONTHLY" ? (
+              <MonthlyContractSheet data={monthlySheetData(contract)} signedAt={null} />
+            ) : (
+              <ContractSheet data={sheetData(contract)} signedAt={null} />
+            )}
             {contract.signature ? (
               <section className="card p-5">
                 <Banner tone="ok">Assinatura registrada.</Banner>
@@ -250,6 +297,58 @@ function sheetData(contract: PublicContract): ContractSheetData {
   };
 }
 
+function monthlySheetData(contract: PublicContract): MonthlyContractSheetData {
+  const bikes = contract.items && contract.items.length > 0 ? contract.items : [contract.motorcycle];
+  return {
+    number: contract.number,
+    lessor: {
+      legalName: contract.storeProfile?.legalName ?? "",
+      tradeName: contract.storeProfile?.tradeName ?? "EletroRent",
+      cnpj: contract.storeProfile?.cnpj ?? "",
+      address: contract.storeProfile?.address ?? "",
+      city: contract.storeProfile?.city ?? "",
+      phone: contract.storeProfile?.phone ?? "",
+    },
+    lesseeName: contract.lesseeName ?? "",
+    lesseeCpf: contract.lesseeCpf ?? "",
+    lesseePhone: contract.lesseePhone ?? "",
+    lesseeAddress: contract.address,
+    lesseeCnh: contract.lesseeCnh ?? null,
+    lesseeCnhExpiry: contract.lesseeCnhExpiry ?? null,
+    startDate: contract.startDate,
+    expectedEndDate: contract.expectedEndDate,
+    vehicles: bikes.map((bike) => ({
+      code: bike.code,
+      brand: bike.brand,
+      model: bike.model,
+      year: bike.year ?? 0,
+      color: bike.color ?? "",
+      plate: bike.plate ?? null,
+      chassis: bike.chassis ?? null,
+      assetValueCents: bike.assetValueCents,
+      maxWeightKg: bike.maxWeightKg,
+    })),
+    plan: {
+      name: contract.planNameSnapshot || contract.packageName || "Plano Mensal",
+      billingCycle: contract.planBillingCycle ?? "WEEKLY",
+      priceCents: contract.planPriceCents ?? contract.dailyRateCents,
+      includedKm: contract.planIncludedKm ?? 0,
+      extraKmCents: contract.planExtraKmCents ?? 0,
+      depositCents: contract.depositCents,
+      batteriesCount: contract.planBatteriesCount ?? 1,
+      minMonths: contract.planMinMonths ?? 3,
+      earlyTerminationFeePct: contract.planTerminationFeePct ?? 30,
+      includedItems: contract.planIncludedItems ?? "",
+      dueDay: contract.planDueDay ?? null,
+    },
+    totalCents: contract.totalCents,
+  };
+}
+
 function sheetStale(contract: PublicContract) {
-  return !contract.terms || !contractSheetMatchesSnapshot(contract.terms, sheetData(contract));
+  if (!contract.terms) return true;
+  if (contract.contractType === "MONTHLY") {
+    return !monthlyContractSheetMatchesSnapshot(contract.terms, monthlySheetData(contract));
+  }
+  return !contractSheetMatchesSnapshot(contract.terms, sheetData(contract));
 }

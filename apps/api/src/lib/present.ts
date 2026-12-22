@@ -1,5 +1,5 @@
-import type { Customer, OutboundMessage } from "@prisma/client";
-import { contractNumber, contractRentalCents, customerAddressLine, rentalDays } from "@eletrorent/shared";
+import type { Customer, OutboundMessage, StoreProfile } from "@prisma/client";
+import { computeContractRentalCents, contractNumber, customerAddressLine, rentalDays } from "@eletrorent/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";
@@ -34,9 +34,25 @@ function presentItems(contract: ContractRecord) {
     code: bike.code,
     brand: bike.brand,
     model: bike.model,
+    year: bike.year,
+    color: bike.color,
+    plate: bike.plate,
+    chassis: bike.chassis,
     assetValueCents: bike.assetValueCents,
     maxWeightKg: bike.maxWeightKg,
   }));
+}
+
+function presentStoreProfile(profile?: StoreProfile | null) {
+  if (!profile) return null;
+  return {
+    legalName: profile.legalName,
+    tradeName: profile.tradeName,
+    cnpj: profile.cnpj,
+    address: profile.address,
+    city: profile.city,
+    phone: profile.phone,
+  };
 }
 
 function presentMessage(message: OutboundMessage) {
@@ -52,14 +68,40 @@ function presentMessage(message: OutboundMessage) {
   };
 }
 
-export function presentContract(contract: ContractRecord, extras?: { previewTerms?: string | null; profileReady?: boolean }) {
+export function presentContract(
+  contract: ContractRecord,
+  extras?: { previewTerms?: string | null; profileReady?: boolean; storeProfile?: StoreProfile | null },
+) {
   const startDate = dateToIso(contract.startDate);
   const expectedEndDate = dateToIso(contract.expectedEndDate);
   const days = rentalDays(startDate, expectedEndDate);
+  const totalCents = computeContractRentalCents({
+    contractType: contract.contractType,
+    billingMode: contract.billingMode,
+    startDate,
+    expectedEndDate,
+    dailyRateCents: contract.dailyRateCents,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    itemCount: listedBikes(contract).length,
+  });
   return {
     id: contract.id,
     number: contract.number,
     code: contractNumber(contract.number),
+    contractType: contract.contractType,
+    rentalPlanId: contract.rentalPlanId,
+    planNameSnapshot: contract.planNameSnapshot,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    planIncludedKm: contract.planIncludedKm,
+    planExtraKmCents: contract.planExtraKmCents,
+    planBatteriesCount: contract.planBatteriesCount,
+    planIncludedItems: contract.planIncludedItems,
+    planMinMonths: contract.planMinMonths,
+    planDueDay: contract.planDueDay,
+    planTerminationFeePct: contract.planTerminationFeePct,
+    storeProfile: presentStoreProfile(extras?.storeProfile),
     status: contract.status,
     startDate,
     expectedEndDate,
@@ -78,7 +120,7 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: contractRentalCents(contract.billingMode, days, contract.dailyRateCents, listedBikes(contract).length),
+    totalCents,
     items: presentItems(contract),
     notes: contract.notes,
     lesseeName: contract.lesseeName,
@@ -112,7 +154,7 @@ export function presentContract(contract: ContractRecord, extras?: { previewTerm
   };
 }
 
-export function presentPublicContract(contract: ContractRecord) {
+export function presentPublicContract(contract: ContractRecord, storeProfile?: StoreProfile | null) {
   const startDate = dateToIso(contract.startDate);
   const expectedEndDate = dateToIso(contract.expectedEndDate);
   const days = rentalDays(startDate, expectedEndDate);
@@ -120,10 +162,32 @@ export function presentPublicContract(contract: ContractRecord) {
     contract.status === "AWAITING_SIGNATURE" &&
     !!contract.tokenExpiresAt &&
     contract.tokenExpiresAt.getTime() < Date.now();
+  const totalCents = computeContractRentalCents({
+    contractType: contract.contractType,
+    billingMode: contract.billingMode,
+    startDate,
+    expectedEndDate,
+    dailyRateCents: contract.dailyRateCents,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    itemCount: listedBikes(contract).length,
+  });
 
   return {
     number: contract.number,
     code: contractNumber(contract.number),
+    contractType: contract.contractType,
+    planNameSnapshot: contract.planNameSnapshot,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    planIncludedKm: contract.planIncludedKm,
+    planExtraKmCents: contract.planExtraKmCents,
+    planBatteriesCount: contract.planBatteriesCount,
+    planIncludedItems: contract.planIncludedItems,
+    planMinMonths: contract.planMinMonths,
+    planDueDay: contract.planDueDay,
+    planTerminationFeePct: contract.planTerminationFeePct,
+    storeProfile: presentStoreProfile(storeProfile),
     status: contract.status,
     expired,
     startDate,
@@ -135,10 +199,13 @@ export function presentPublicContract(contract: ContractRecord) {
     days,
     dailyRateCents: contract.dailyRateCents,
     depositCents: contract.depositCents,
-    totalCents: contractRentalCents(contract.billingMode, days, contract.dailyRateCents, listedBikes(contract).length),
+    totalCents,
     items: presentItems(contract),
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
+    lesseePhone: contract.customer.phone,
+    lesseeCnh: contract.customer.cnh,
+    lesseeCnhExpiry: contract.customer.cnhExpiry ? dateToIso(contract.customer.cnhExpiry) : null,
     address: customerAddressLine(contract.customer),
     terms: contract.termsSnapshot,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
@@ -156,6 +223,7 @@ export function presentPublicContract(contract: ContractRecord) {
       color: contract.motorcycle.color,
       code: contract.motorcycle.code,
       plate: contract.motorcycle.plate,
+      chassis: contract.motorcycle.chassis,
       assetValueCents: contract.motorcycle.assetValueCents,
       maxWeightKg: contract.motorcycle.maxWeightKg,
     },

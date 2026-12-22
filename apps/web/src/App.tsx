@@ -14,6 +14,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { MotorcycleFormPage } from "./pages/MotorcycleFormPage";
 import { MotorcyclesPage } from "./pages/MotorcyclesPage";
 import { PackagesPage } from "./pages/PackagesPage";
+import { PlansPage } from "./pages/PlansPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignPage } from "./pages/SignPage";
 import { TeamPage } from "./pages/TeamPage";
@@ -79,6 +80,8 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path="painel" element={<DashboardPage />} />
         <Route path="painel/pacotes" element={<PackagesPage />} />
+        <Route path="painel/planos" element={<PlansPage />} />
+        <Route path="planos" element={<PlansPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
         <Route path="clientes" element={<CustomersPage />} />
         <Route path="clientes/novo" element={<CustomerFormPage />} />

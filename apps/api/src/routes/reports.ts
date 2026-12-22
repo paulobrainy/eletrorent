@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { contractNumber, contractRentalCents, rentalDays } from "@eletrorent/shared";
+import { computeContractRentalCents, contractNumber } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler } from "../lib/middleware";
@@ -25,10 +25,13 @@ function readDate(value: unknown, label: string) {
 }
 
 function amount(contract: {
+  contractType: "STANDARD" | "MONTHLY";
   billingMode: Mode;
   startDate: Date;
   expectedEndDate: Date;
   dailyRateCents: number;
+  planBillingCycle: "WEEKLY" | "MONTHLY" | null;
+  planPriceCents: number | null;
   discountCents: number;
   items: unknown[];
   charges: { amountCents: number }[];
@@ -37,8 +40,16 @@ function amount(contract: {
   const additionalCents = contract.charges.reduce((sum, charge) => sum + charge.amountCents, 0);
   let rental = 0;
   try {
-    const days = rentalDays(dateToIso(contract.startDate), dateToIso(contract.expectedEndDate));
-    rental = contractRentalCents(contract.billingMode, days, contract.dailyRateCents, itemCount);
+    rental = computeContractRentalCents({
+      contractType: contract.contractType,
+      billingMode: contract.billingMode,
+      startDate: dateToIso(contract.startDate),
+      expectedEndDate: dateToIso(contract.expectedEndDate),
+      dailyRateCents: contract.dailyRateCents,
+      planBillingCycle: contract.planBillingCycle,
+      planPriceCents: contract.planPriceCents,
+      itemCount,
+    });
   } catch {
     rental = contract.billingMode === "HOURS" ? contract.dailyRateCents * itemCount : 0;
   }
