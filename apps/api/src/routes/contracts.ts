@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { cancelSchema, computeContractRentalCents, contractChargesSchema, contractNumber, contractSchema, reaisToCents, rentalDays } from "@eletrorent/shared";
+import { addressProofOverrideSchema, cancelSchema, computeContractRentalCents, contractChargesSchema, contractDocumentUploadSchema, contractNumber, contractSchema, reaisToCents, rentalDays, slugifyFilenamePart } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -9,6 +9,13 @@ import { prisma } from "../lib/prisma";
 import {
   cancelContract,
   completeContract,
+  deleteContractDocument,
+  getContractDocumentWithData,
+  getMonthlyContractSheetDataForPdf,
+  listContractDocuments,
+  overrideContractDocument,
+  revalidateContractDocument,
+  uploadContractDocument,
   saveContractCharges,
   contractInclude,
   contractPreview,
@@ -16,6 +23,7 @@ import {
   issueContract,
   sendContractWhatsapp,
 } from "../services/contracts";
+import { generateMonthlyContractPdf } from "../services/contractPdf";
 import { getStoreProfile, profileIsComplete } from "../services/store";
 
 const router = Router();
@@ -113,7 +121,7 @@ router.post(
   "/",
   validate(contractSchema),
   asyncHandler(async (req, res) => {
-    const created = await createContract(req.employee!.id, req.body);
+    const created = await createContract(req.employee!.id, req.body, req.employee!.role);
     const profile = await getStoreProfile();
     if (!profileIsComplete(profile)) {
       res.status(201).json({
@@ -223,6 +231,89 @@ router.post(
       getStoreProfile(),
     ]);
     res.json(presentContract(contract, { storeProfile: profile }));
+  }),
+);
+
+
+router.get(
+  "/:id/documents",
+  asyncHandler(async (req, res) => {
+    const items = await listContractDocuments(req.params.id);
+    res.json({ items });
+  }),
+);
+
+router.post(
+  "/:id/documents",
+  validate(contractDocumentUploadSchema),
+  asyncHandler(async (req, res) => {
+    const doc = await uploadContractDocument(
+      req.params.id,
+      { id: req.employee!.id, name: req.employee!.name, role: req.employee!.role },
+      req.body,
+    );
+    res.status(201).json(doc);
+  }),
+);
+
+router.get(
+  "/:id/documents/:docId",
+  asyncHandler(async (req, res) => {
+    const doc = await getContractDocumentWithData(req.params.id, req.params.docId);
+    const safeFileName = doc.fileName.replace(/["\r\n]+/g, "_");
+    const disposition = req.query.download === "1" ? "attachment" : "inline";
+    res.setHeader("Content-Type", doc.mimeType);
+    res.setHeader("Content-Length", String(doc.sizeBytes));
+    res.setHeader("Content-Disposition", `${disposition}; filename="${safeFileName}"`);
+    res.send(Buffer.from(doc.data));
+  }),
+);
+
+router.post(
+  "/:id/documents/:docId/revalidate",
+  asyncHandler(async (req, res) => {
+    const doc = await revalidateContractDocument(req.params.id, req.params.docId, {
+      id: req.employee!.id,
+      name: req.employee!.name,
+      role: req.employee!.role,
+    });
+    res.json(doc);
+  }),
+);
+
+router.post(
+  "/:id/documents/:docId/override",
+  validate(addressProofOverrideSchema),
+  asyncHandler(async (req, res) => {
+    const doc = await overrideContractDocument(
+      req.params.id,
+      req.params.docId,
+      { id: req.employee!.id, name: req.employee!.name, role: req.employee!.role },
+      req.body.reason,
+    );
+    res.json(doc);
+  }),
+);
+
+router.delete(
+  "/:id/documents/:docId",
+  asyncHandler(async (req, res) => {
+    await deleteContractDocument(req.params.id, req.params.docId, req.employee!.id);
+    res.json({ ok: true });
+  }),
+);
+
+router.get(
+  "/:id/pdf",
+  asyncHandler(async (req, res) => {
+    const { contract, sheetData } = await getMonthlyContractSheetDataForPdf(req.params.id);
+    const pdfBuffer = await generateMonthlyContractPdf(sheetData);
+    const customerSlug = slugifyFilenamePart(contract.lesseeName || contract.customer.name);
+    const fileName = `contrato-locacao-mensal-${contract.number}-${customerSlug}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Length", String(pdfBuffer.length));
+    res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+    res.send(pdfBuffer);
   }),
 );
 

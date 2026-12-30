@@ -19,6 +19,7 @@ router.get(
         ? {
             OR: [
               { name: { contains: q, mode: "insensitive" } },
+              { rg: { contains: q, mode: "insensitive" } },
               ...(digits ? [{ cpf: { contains: digits } }, { phone: { contains: digits } }] : []),
             ],
           }
@@ -39,6 +40,8 @@ router.post(
       data: {
         name: req.body.name,
         cpf: onlyDigits(req.body.cpf),
+        rg: emptyToNull(req.body.rg),
+        birthDate: req.body.birthDate ? parseDate(req.body.birthDate) : null,
         phone: onlyDigits(req.body.phone),
         email: emptyToNull(req.body.email)?.toLowerCase() ?? null,
         cnh: emptyToNull(req.body.cnh),
@@ -83,6 +86,8 @@ router.patch(
       data: {
         name: req.body.name,
         cpf: onlyDigits(req.body.cpf),
+        rg: emptyToNull(req.body.rg),
+        birthDate: req.body.birthDate ? parseDate(req.body.birthDate) : null,
         phone: onlyDigits(req.body.phone),
         email: emptyToNull(req.body.email)?.toLowerCase() ?? null,
         cnh: emptyToNull(req.body.cnh),

@@ -2,6 +2,7 @@ import { contractStatusLabel, formatBRL, formatDateBR, type ContractStatus } fro
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, peek } from "../lib/api";
+import { downloadContractPdf } from "../lib/files";
 import { ContractStatusPill, EmptyState, Loading, PageHeader } from "../components/ui";
 
 type Item = {
@@ -177,9 +178,23 @@ export function ContractsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link to={`/contratos/${item.id}`}>{item.code}</Link>
                       {item.contractType === "MONTHLY" ? (
-                        <span className="inline-flex items-center rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">
-                          Mensal{item.planNameSnapshot ? ` · ${item.planNameSnapshot}` : ""}
-                        </span>
+                        <>
+                          <span className="inline-flex items-center rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">
+                            Mensal{item.planNameSnapshot ? ` · ${item.planNameSnapshot}` : ""}
+                          </span>
+                          <button
+                            type="button"
+                            className="inline-flex items-center rounded-md border border-ink/15 px-2 py-0.5 text-[11px] font-semibold text-ink/80 hover:bg-canvas"
+                            onClick={() => {
+                              setError("");
+                              void downloadContractPdf(item.id, `contrato-locacao-mensal-${item.code}.pdf`).catch((err) =>
+                                setError(err instanceof ApiError ? err.message : "Não foi possível baixar o PDF."),
+                              );
+                            }}
+                          >
+                            PDF
+                          </button>
+                        </>
                       ) : null}
                     </div>
                   </td>

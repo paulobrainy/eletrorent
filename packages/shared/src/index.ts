@@ -1,6 +1,7 @@
 export * from "./contractSheet";
 export * from "./monthlyContractSheet";
 export * from "./documents";
+export * from "./addressProof";
 export * from "./phone";
 export * from "./money";
 export * from "./text";

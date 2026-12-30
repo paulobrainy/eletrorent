@@ -1,12 +1,16 @@
-import { addHours, addMonthsIso, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
+import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
+import { readAddressProofFile } from "../lib/files";
+import { FilePicker } from "../components/FilePicker";
+import { AddressProofValidationCard, type AddressProofAnalysisView } from "../components/AddressProofValidationCard";
+import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, EmptyState, Field, Loading, PageHeader, PrimaryLink } from "../components/ui";
 
-type Customer = { id: string; name: string; cpf: string; cnh: string | null };
+type Customer = { id: string; name: string; cpf: string; rg?: string | null; birthDate?: string | null; age?: number | null; cnh: string | null };
 type Motorcycle = { id: string; code: string; brand: string; model: string; dailyRateCents: number; assetValueCents: number };
 type Package = { id: string; name: string; kind: "HOURS" | "DAILY"; hours: number; dayBracket: number | null; priceCents: number };
 type RentalPlan = {
@@ -100,6 +104,15 @@ export function ContractFormPage() {
   const [mDueDay, setMDueDay] = useState("");
   const [mNotes, setMNotes] = useState("");
   const [mFields, setMFields] = useState<Record<string, string>>({});
+  const [mProofFile, setMProofFile] = useState<{ fileName: string; mimeType: "application/pdf" | "image/jpeg" | "image/png"; dataBase64: string; sizeBytes: number } | null>(null);
+  const [mProofIssuedAt, setMProofIssuedAt] = useState("");
+  const [mProofError, setMProofError] = useState("");
+  const [mProofAnalysis, setMProofAnalysis] = useState<(AddressProofAnalysisView & { canOverride?: boolean }) | null>(null);
+  const [mProofAnalyzing, setMProofAnalyzing] = useState(false);
+  const [mProofOverrideReason, setMProofOverrideReason] = useState("");
+  const proofAnalysisSeq = useRef(0);
+  const { employee: sessionEmployee } = useAuth();
+  const isAdmin = sessionEmployee?.role === "ADMIN";
   const [lines, setLines] = useState<Draft[]>([]);
   const [editor, setEditor] = useState<{ id: string | null } | null>(null);
   const [customerId, setCustomerId] = useState("");
@@ -391,6 +404,13 @@ export function ContractFormPage() {
   const selectedPlan = plans.find((p) => p.id === mPlanId) ?? null;
   const selectedMonthlyMoto = motorcycles.find((m) => m.id === mMotorcycleId) ?? null;
   const selectedMonthlyCustomer = customers.find((c) => c.id === mCustomerId) ?? null;
+  const selectedCustomerAge = selectedMonthlyCustomer?.birthDate ? calculateAge(selectedMonthlyCustomer.birthDate, mStartDate || todayIso()) : null;
+  const monthlyCustomerIssues: string[] = [];
+  if (selectedMonthlyCustomer) {
+    if (!selectedMonthlyCustomer.rg?.trim()) monthlyCustomerIssues.push("RG não cadastrado");
+    if (!selectedMonthlyCustomer.birthDate) monthlyCustomerIssues.push("data de nascimento não cadastrada");
+    else if (selectedCustomerAge == null || selectedCustomerAge < 18) monthlyCustomerIssues.push("locatário menor de 18 anos");
+  }
   const monthlyMinMonths = selectedPlan?.minMonths ?? 3;
   const monthlyMinEndDate = addMonthsIso(mStartDate || todayIso(), monthlyMinMonths);
   const monthlyPeriodValid = Boolean(mStartDate && mEndDate && meetsMinimumMonths(mStartDate, mEndDate, monthlyMinMonths));
@@ -421,9 +441,107 @@ export function ContractFormPage() {
     setMEndDate(addMonthsIso(baseStart, found.minMonths));
   }
 
+  async function analyzeProof(
+    file: { fileName: string; mimeType: string; dataBase64: string },
+    customerId: string,
+    startDate: string,
+    issuedAt: string,
+  ) {
+    const seq = ++proofAnalysisSeq.current;
+    if (!customerId) {
+      setMProofAnalysis(null);
+      setMProofAnalyzing(false);
+      setMProofError("Selecione o cliente para validar o comprovante de endereço.");
+      return;
+    }
+    setMProofAnalyzing(true);
+    setMProofAnalysis(null);
+    try {
+      const result = await api<AddressProofAnalysisView & { canOverride?: boolean }>("/api/address-proof/analyze", {
+        method: "POST",
+        body: JSON.stringify({
+          customerId,
+          startDate: startDate || todayIso(),
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          dataBase64: file.dataBase64,
+          issuedAt: issuedAt || "",
+        }),
+      });
+      if (seq !== proofAnalysisSeq.current) return;
+      setMProofAnalysis(result);
+      if (result.suggestedIssuedAt) setMProofIssuedAt(result.suggestedIssuedAt);
+    } catch (err) {
+      if (seq !== proofAnalysisSeq.current) return;
+      setMProofAnalysis({
+        status: "UNAVAILABLE",
+        reasons: [err instanceof ApiError ? err.message : "Não foi possível validar o comprovante automaticamente."],
+        extracted: null,
+      });
+    } finally {
+      if (seq === proofAnalysisSeq.current) setMProofAnalyzing(false);
+    }
+  }
+
+  async function onSelectProofFile(file: File | null) {
+    setMProofError("");
+    setMProofOverrideReason("");
+    if (!file) {
+      setMProofFile(null);
+      setMProofAnalysis(null);
+      return;
+    }
+    try {
+      const loaded = await readAddressProofFile(file);
+      setMProofFile(loaded);
+      await analyzeProof(loaded, mCustomerId, mStartDate, "");
+    } catch (err) {
+      setMProofFile(null);
+      setMProofAnalysis(null);
+      setMProofError(err instanceof Error ? err.message : "Arquivo inválido.");
+    }
+  }
+
+  // Se o cliente ou a data de início mudarem depois do anexo, a decisão é refeita (a leitura da IA vem do cache).
+  useEffect(() => {
+    if (contractType !== "MONTHLY" || !mProofFile) return;
+    void analyzeProof(mProofFile, mCustomerId, mStartDate, mProofIssuedAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mCustomerId, mStartDate]);
+
   async function submitMonthly(event: FormEvent) {
     event.preventDefault();
     if (saving || notice.active) return;
+    if (monthlyCustomerIssues.length > 0) {
+      setError(`Complete o cadastro do cliente antes de gerar o contrato mensal: ${monthlyCustomerIssues.join(", ")}.`);
+      return;
+    }
+    if (!mProofFile) {
+      setMProofError("Anexe o comprovante de endereço em nome do titular (PDF, JPG ou PNG até 5 MB).");
+      setError("Anexe o comprovante de endereço do titular.");
+      return;
+    }
+    if (!mProofIssuedAt) {
+      setMProofError("Informe a data de emissão do comprovante de endereço.");
+      setError("Informe a data de emissão do comprovante.");
+      return;
+    }
+    if (mProofAnalyzing) {
+      setError("Aguarde a validação do comprovante de endereço.");
+      return;
+    }
+    const proofApproved = mProofAnalysis?.status === "APPROVED";
+    const proofOverrideOk = isAdmin && mProofOverrideReason.trim().length >= 10;
+    if (!proofApproved && !proofOverrideOk) {
+      setMProofError(
+        isAdmin
+          ? "O comprovante não foi aprovado. Troque o arquivo ou libere manualmente informando o motivo (mínimo 10 caracteres)."
+          : "O comprovante não foi aprovado. Troque o arquivo ou peça a um administrador para liberar manualmente.",
+      );
+      setError("O comprovante de endereço precisa estar aprovado ou liberado por um administrador.");
+      return;
+    }
+    setMProofError("");
     const plan = selectedPlan;
     const depositCents = reaisToCents(mDeposit);
     const dueDayNum = mDueDay.trim() ? Number(mDueDay.trim()) : null;
@@ -440,6 +558,14 @@ export function ContractFormPage() {
       dailyRateCents: plan?.priceCents ?? -1,
       depositCents: depositCents ?? -1,
       notes: mNotes,
+      addressProof: {
+        kind: "ADDRESS_PROOF" as const,
+        fileName: mProofFile.fileName,
+        mimeType: mProofFile.mimeType,
+        issuedAt: mProofIssuedAt,
+        dataBase64: mProofFile.dataBase64,
+      },
+      ...(!proofApproved && proofOverrideOk ? { addressProofOverrideReason: mProofOverrideReason.trim() } : {}),
     });
     if (!parsed.success) {
       setMFields(zodFields(parsed.error.issues));
@@ -639,13 +765,49 @@ export function ContractFormPage() {
               <textarea className="area min-h-20" value={mNotes} onChange={(e) => setMNotes(e.target.value)} />
             </Field>
 
-            {selectedMonthlyCustomer ? (
-              <p className="text-xs text-ink/70">
-                {selectedMonthlyCustomer.cnh
-                  ? `Cliente com CNH cadastrada (${selectedMonthlyCustomer.cnh}) — o contrato incluirá automaticamente a cláusula de habilitação (CNH/ACC).`
-                  : "Cliente sem CNH no cadastro — o contrato adaptará automaticamente a cláusula de condução (modo híbrido)."}
-              </p>
+            {selectedMonthlyCustomer && monthlyCustomerIssues.length > 0 ? (
+              <Banner tone="error">
+                Requisitos pendentes no cadastro de <strong>{selectedMonthlyCustomer.name}</strong>: {monthlyCustomerIssues.join(", ")}.{" "}
+                <Link className="font-semibold underline" to={`/clientes/${selectedMonthlyCustomer.id}`}>Editar cadastro do cliente</Link>
+              </Banner>
             ) : null}
+
+            <div className="rounded-xl border border-ink/15 bg-canvas/60 p-4 space-y-3">
+              <div>
+                <p className="text-sm font-bold">Comprovante de endereço em nome do titular (obrigatório)</p>
+                <p className="text-xs text-ink/70">PDF, JPG ou PNG de até 5 MB, emitido nos últimos 3 meses em relação à data de início.</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Arquivo do comprovante" error={mProofError}>
+                  <FilePicker accept="application/pdf,image/jpeg,image/png" fileName={mProofFile?.fileName} sizeBytes={mProofFile?.sizeBytes} onSelect={(file) => void onSelectProofFile(file)} />
+                </Field>
+                <Field label="Data de emissão do comprovante">
+                  <input
+                    className="field"
+                    type="date"
+                    value={mProofIssuedAt}
+                    onChange={(event) => {
+                      setMProofIssuedAt(event.target.value);
+                      setMProofError("");
+                    }}
+                  />
+                </Field>
+              </div>
+              {mProofFile && !mCustomerId ? (
+                <p className="text-xs font-semibold">Selecione o cliente para validar o comprovante de endereço.</p>
+              ) : null}
+              <AddressProofValidationCard
+                analysis={mProofAnalysis}
+                loading={mProofAnalyzing}
+                isAdmin={isAdmin}
+                customerName={selectedMonthlyCustomer?.name}
+                override={{
+                  enabled: true,
+                  reason: mProofOverrideReason,
+                  onReasonChange: setMProofOverrideReason,
+                }}
+              />
+            </div>
 
             <div className="rounded-xl bg-canvas px-4 py-3 text-sm">
               {monthlyPreview && selectedPlan ? (

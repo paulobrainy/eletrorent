@@ -330,7 +330,7 @@ export const workFaq = [
   {
     question: "Quais documentos são necessários?",
     answer:
-      "Os documentos exigidos para aprovação cadastral, eventuais requisitos de habilitação conforme a legislação vigente e as regras das plataformas de entrega serão confirmados pelo nosso atendimento no WhatsApp.",
+      "Para contratar é preciso ter no mínimo 18 anos e apresentar RG, CPF e comprovante de endereço em nome do titular emitido nos últimos 3 meses. Para scooter elétrica enquadrada como EMAP (Resolução CONTRAN nº 996/2023), não se exige CNH.",
   },
 ] as const;
 
@@ -358,7 +358,7 @@ export function getWorkPlanRentalInfo(plan: WorkPlan) {
     },
     {
       title: "Aceitar o prazo mínimo de 3 meses",
-      description: `O contrato tem fidelidade mínima de 3 meses. Se você encerrar antes desse prazo, paga uma multa de 30% sobre as parcelas restantes, limitada ao valor da caução (${deposit}). Depois dos 3 meses, o contrato é renovado automaticamente a cada 30 dias, se nenhuma das partes avisar o contrário.`,
+      description: `O contrato tem fidelidade mínima de 3 meses. Se você encerrar antes desse prazo, paga uma multa de 20% sobre o valor do aluguel proporcional aos dias que faltarem, limitada ao valor da caução (${deposit}). Depois dos 3 meses, o contrato é renovado automaticamente a cada 30 dias, e você pode devolver a scooter sem multa avisando com 24 horas de antecedência.`,
     },
     {
       title: "Pagar a caução e a primeira parcela",
@@ -384,8 +384,8 @@ export function getWorkPlanRentalInfo(plan: WorkPlan) {
       "Usar capacete e respeitar as regras de trânsito.",
       "Pagar multas de trânsito cometidas durante a locação.",
       "Cobrir avarias causadas por quedas, colisões, mau uso ou negligência.",
-      "Responder por acidentes e por danos causados a terceiros enquanto estiver usando o veículo.",
-      "Pagar em dia: em caso de atraso, o uso pode ser suspenso, a scooter pode ser bloqueada remotamente e recolhida.",
+      "Responder perante terceiros segundo sua responsabilidade legal em caso de acidentes.",
+      "Pagar em dia: em caso de atraso, há notificação para regularização em até 72 horas; persistindo, o contrato pode ser rescindido com devolução da scooter.",
     ],
   };
 }

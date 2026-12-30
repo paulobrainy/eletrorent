@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api, ApiError, peek } from "../lib/api";
 import { EmptyState, Loading, PageHeader, PrimaryLink } from "../components/ui";
 
-type Customer = { id: string; name: string; cpf: string; phone: string };
+type Customer = { id: string; name: string; cpf: string; rg?: string | null; birthDate?: string | null; age?: number | null; phone: string };
 type CustomerList = { items: Customer[]; total: number; shown: number };
 
 export function CustomersPage() {
@@ -70,6 +70,8 @@ export function CustomersPage() {
               <tr>
                 <th className="px-5 py-3 font-semibold">Nome</th>
                 <th className="px-5 py-3 font-semibold">CPF</th>
+                <th className="px-5 py-3 font-semibold">RG</th>
+                <th className="px-5 py-3 font-semibold">Idade</th>
                 <th className="px-5 py-3 font-semibold">Telefone</th>
               </tr>
             </thead>
@@ -80,6 +82,8 @@ export function CustomersPage() {
                     <Link to={`/clientes/${customer.id}`}>{customer.name}</Link>
                   </td>
                   <td className="px-5 py-4">{formatCpf(customer.cpf)}</td>
+                  <td className="px-5 py-4">{customer.rg || "—"}</td>
+                  <td className="px-5 py-4">{customer.age != null ? `${customer.age} anos` : "—"}</td>
                   <td className="px-5 py-4">{formatPhone(customer.phone)}</td>
                 </tr>
               ))}

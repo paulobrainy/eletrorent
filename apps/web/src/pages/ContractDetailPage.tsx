@@ -21,13 +21,22 @@ import {
   type MessageStatus,
   type MonthlyContractSheetData,
   type PlanBillingCycle,
+  type AddressProofValidationStatus,
 } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
+import { downloadContractPdf, formatFileSize, readAddressProofFile } from "../lib/files";
 import { ContractSheet } from "../components/ContractSheet";
 import { MonthlyContractSheet } from "../components/MonthlyContractSheet";
+import { FilePicker } from "../components/FilePicker";
+import {
+  AddressProofValidationCard,
+  type AddressProofAnalysisView,
+  type AddressProofExtractedView,
+} from "../components/AddressProofValidationCard";
+import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, ContractStatusPill, Field, Loading, PageHeader, StatusPill } from "../components/ui";
 
@@ -58,6 +67,17 @@ type Contract = {
     address: string;
     city: string;
     phone: string;
+    email?: string;
+    representativeName?: string;
+    representativeCpf?: string;
+    authorizedMunicipalities?: string;
+    insuranceProvider?: string;
+    insurancePolicy?: string;
+    insuranceValidity?: string;
+    insuranceCoverage?: string;
+    insuranceExclusions?: string;
+    insuranceDeductible?: string;
+    insuranceClaimInstructions?: string;
   } | null;
   status: ContractStatus;
   startDate: string;
@@ -88,9 +108,14 @@ type Contract = {
   completedAt: string | null;
   cancelReason: string | null;
   customer: {
+    id?: string;
     name: string;
     phone: string;
     cpf: string;
+    rg?: string | null;
+    birthDate?: string | null;
+    age?: number | null;
+    email?: string | null;
     cnh?: string | null;
     cnhExpiry?: string | null;
     address: string | null;
@@ -124,7 +149,29 @@ type Contract = {
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
   messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
+  documents?: {
+    id: string;
+    kind: "ADDRESS_PROOF";
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    issuedAt: string;
+    uploadedBy: string | null;
+    createdAt: string;
+    validationStatus?: AddressProofValidationStatus;
+    validationReasons?: string[];
+    aiProvider?: string | null;
+    aiModel?: string | null;
+    extracted?: AddressProofExtractedView | null;
+    validatedAt?: string | null;
+    overrideReason?: string | null;
+    overrideBy?: string | null;
+    overrideByName?: string | null;
+    overrideAt?: string | null;
+  }[];
 };
+
+type ContractDocumentView = NonNullable<Contract["documents"]>[number];
 
 function todayIso() {
   const now = new Date();
@@ -153,6 +200,20 @@ export function ContractDetailPage() {
   const [reason, setReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [proofBusy, setProofBusy] = useState(false);
+  const [proofError, setProofError] = useState("");
+  const [proofIssuedAt, setProofIssuedAt] = useState("");
+  const [proofFile, setProofFile] = useState<{ fileName: string; mimeType: "application/pdf" | "image/jpeg" | "image/png"; dataBase64: string; sizeBytes: number } | null>(null);
+  const [showReplaceProof, setShowReplaceProof] = useState(false);
+  const [proofAnalysis, setProofAnalysis] = useState<(AddressProofAnalysisView & { canOverride?: boolean }) | null>(null);
+  const [proofAnalyzing, setProofAnalyzing] = useState(false);
+  const [proofOverrideReason, setProofOverrideReason] = useState("");
+  const [releaseReason, setReleaseReason] = useState("");
+  const [validationBusy, setValidationBusy] = useState(false);
+  const proofSeq = useRef(0);
+  const { employee: sessionEmployee } = useAuth();
+  const isAdmin = sessionEmployee?.role === "ADMIN";
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -228,10 +289,193 @@ export function ContractDetailPage() {
     }
   }
 
+  async function handleDownloadPdf() {
+    if (!contract || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError("");
+    try {
+      await downloadContractPdf(contract.id, `contrato-locacao-mensal-${contract.number}.pdf`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Não foi possível baixar o PDF.");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  }
+
+  async function onPickProofFile(file: File | null) {
+    setProofError("");
+    if (!file) {
+      setProofFile(null);
+      return;
+    }
+    try {
+      const loaded = await readAddressProofFile(file);
+      setProofFile(loaded);
+      setProofOverrideReason("");
+      if (contract) await analyzeProofFile(loaded, contract);
+    } catch (err) {
+      setProofFile(null);
+      setProofAnalysis(null);
+      setProofError(err instanceof Error ? err.message : "Arquivo inválido.");
+    }
+  }
+
+  async function analyzeProofFile(
+    file: { fileName: string; mimeType: string; dataBase64: string },
+    target: Contract,
+  ) {
+    const seq = ++proofSeq.current;
+    setProofAnalyzing(true);
+    setProofAnalysis(null);
+    try {
+      const result = await api<AddressProofAnalysisView & { canOverride?: boolean }>("/api/address-proof/analyze", {
+        method: "POST",
+        body: JSON.stringify({
+          customerId: target.customer.id ?? "",
+          startDate: target.startDate,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          dataBase64: file.dataBase64,
+        }),
+      });
+      if (seq !== proofSeq.current) return;
+      setProofAnalysis(result);
+      if (result.suggestedIssuedAt) setProofIssuedAt(result.suggestedIssuedAt);
+    } catch (err) {
+      if (seq !== proofSeq.current) return;
+      setProofAnalysis({
+        status: "UNAVAILABLE",
+        reasons: [err instanceof ApiError ? err.message : "Não foi possível validar o comprovante automaticamente."],
+        extracted: null,
+      });
+    } finally {
+      if (seq === proofSeq.current) setProofAnalyzing(false);
+    }
+  }
+
+  function replaceProofDocument(updated: ContractDocumentView) {
+    setContract((current) =>
+      current
+        ? { ...current, documents: [updated, ...(current.documents ?? []).filter((d) => d.kind !== "ADDRESS_PROOF")] }
+        : current,
+    );
+  }
+
+  async function handleRevalidate(docId: string) {
+    if (!contract || validationBusy) return;
+    setValidationBusy(true);
+    setProofError("");
+    try {
+      const updated = await api<ContractDocumentView>(`/api/contracts/${contract.id}/documents/${docId}/revalidate`, {
+        method: "POST",
+      });
+      replaceProofDocument(updated);
+      notice.open("Comprovante revalidado.");
+    } catch (err) {
+      setProofError(err instanceof ApiError ? err.message : "Não foi possível revalidar o comprovante.");
+    } finally {
+      setValidationBusy(false);
+    }
+  }
+
+  async function handleOverride(docId: string) {
+    if (!contract || validationBusy) return;
+    setValidationBusy(true);
+    setProofError("");
+    try {
+      const updated = await api<ContractDocumentView>(`/api/contracts/${contract.id}/documents/${docId}/override`, {
+        method: "POST",
+        body: JSON.stringify({ reason: releaseReason.trim() }),
+      });
+      replaceProofDocument(updated);
+      setReleaseReason("");
+      notice.open("Comprovante liberado manualmente.");
+    } catch (err) {
+      setProofError(err instanceof ApiError ? err.message : "Não foi possível liberar o comprovante.");
+    } finally {
+      setValidationBusy(false);
+    }
+  }
+
+  async function handleUploadProof(event: FormEvent) {
+    event.preventDefault();
+    if (!contract || proofBusy) return;
+    if (!proofFile) {
+      setProofError("Selecione um arquivo PDF, JPG ou PNG de até 5 MB.");
+      return;
+    }
+    if (!proofIssuedAt) {
+      setProofError("Informe a data de emissão do comprovante.");
+      return;
+    }
+    if (proofAnalyzing) {
+      setProofError("Aguarde a validação do comprovante de endereço.");
+      return;
+    }
+    const uploadApproved = proofAnalysis?.status === "APPROVED";
+    const uploadOverrideOk = isAdmin && proofOverrideReason.trim().length >= 10;
+    setProofBusy(true);
+    setProofError("");
+    try {
+      const uploaded = await api<NonNullable<Contract["documents"]>[number]>(`/api/contracts/${contract.id}/documents`, {
+        method: "POST",
+        body: JSON.stringify({
+          kind: "ADDRESS_PROOF",
+          fileName: proofFile.fileName,
+          mimeType: proofFile.mimeType,
+          issuedAt: proofIssuedAt,
+          dataBase64: proofFile.dataBase64,
+          ...(!uploadApproved && uploadOverrideOk ? { overrideReason: proofOverrideReason.trim() } : {}),
+        }),
+      });
+      replaceProofDocument(uploaded);
+      setProofFile(null);
+      setProofIssuedAt("");
+      setProofAnalysis(null);
+      setProofOverrideReason("");
+      setShowReplaceProof(false);
+      notice.open(
+        uploaded.validationStatus === "APPROVED" || uploaded.validationStatus === "OVERRIDDEN"
+          ? "Comprovante de endereço salvo."
+          : "Comprovante salvo, mas não aprovado na validação. O PDF fica bloqueado até a aprovação ou liberação por um administrador.",
+      );
+    } catch (err) {
+      setProofError(err instanceof ApiError ? err.message : "Não foi possível enviar o comprovante.");
+    } finally {
+      setProofBusy(false);
+    }
+  }
+
+  async function handleDeleteProof(docId: string) {
+    if (!contract || proofBusy) return;
+    setProofBusy(true);
+    setProofError("");
+    try {
+      await api(`/api/contracts/${contract.id}/documents/${docId}`, { method: "DELETE" });
+      setContract((current) =>
+        current ? { ...current, documents: (current.documents ?? []).filter((d) => d.id !== docId) } : current,
+      );
+      notice.open("Comprovante removido.");
+    } catch (err) {
+      setProofError(err instanceof ApiError ? err.message : "Não foi possível remover o comprovante.");
+    } finally {
+      setProofBusy(false);
+    }
+  }
+
   if (loading) return <Loading />;
   if (!contract) return <Banner tone="error">{error || "Contrato não encontrado."}</Banner>;
 
   const isMonthly = contract.contractType === "MONTHLY";
+  const currentProof = contract.documents?.find((d) => d.kind === "ADDRESS_PROOF");
+  const proofCleared = Boolean(
+    currentProof && (currentProof.validationStatus === "APPROVED" || currentProof.validationStatus === "OVERRIDDEN"),
+  );
+  const pdfBlockedReason = !currentProof
+    ? "Anexe o comprovante de endereço do titular para liberar o PDF."
+    : (currentProof.validationStatus ?? "PENDING") === "PENDING"
+      ? "O comprovante de endereço ainda não foi validado. Valide ou peça a liberação de um administrador para gerar o PDF."
+      : "O comprovante de endereço não foi aprovado. Troque o comprovante ou peça a liberação de um administrador para gerar o PDF.";
   const sheet = sheetData(contract);
   const monthlySheet = isMonthly ? monthlySheetData(contract) : null;
   const staleSnapshot = Boolean(
@@ -260,9 +504,25 @@ export function ContractDetailPage() {
       <PageHeader
         eyebrow={contract.code}
         title={contract.customer.name}
-        action={<ContractStatusPill status={contract.status} />}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {isMonthly ? (
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={downloadingPdf || !proofCleared}
+                title={proofCleared ? undefined : pdfBlockedReason}
+                onClick={() => void handleDownloadPdf()}
+              >
+                {downloadingPdf ? "Gerando PDF..." : "Baixar PDF"}
+              </button>
+            ) : null}
+            <ContractStatusPill status={contract.status} />
+          </div>
+        }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {isMonthly && !proofCleared ? <Banner>{pdfBlockedReason}</Banner> : null}
       {late ? <Banner>A devolução prevista era {formatDateBR(contract.expectedEndDate)}. Nenhuma diária extra foi lançada automaticamente.</Banner> : null}
       {contract.status === "AWAITING_SIGNATURE" && staleSnapshot ? (
         <Banner tone="error">Este link ainda congela o texto anterior. Gere um novo link para que a assinatura use este contrato.</Banner>
@@ -307,6 +567,150 @@ export function ContractDetailPage() {
         ) : null}
         {contract.contentHash ? <p className="break-all text-xs text-ink/50">SHA-256 {contract.contentHash}</p> : null}
       </section>
+
+      {isMonthly ? (
+        <section className="card space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold">Comprovante de endereço</h2>
+              <p className="text-xs text-ink/70">Anexado a este contrato mensal (emitido nos últimos 3 meses, PDF/JPG/PNG até 5 MB).</p>
+            </div>
+            {contract.documents?.some((d) => d.kind === "ADDRESS_PROOF") && !showReplaceProof ? (
+              <button type="button" className="btn-secondary" onClick={() => setShowReplaceProof(true)}>
+                Substituir
+              </button>
+            ) : null}
+          </div>
+          {proofError ? <Banner tone="error">{proofError}</Banner> : null}
+          {(() => {
+            const proof = contract.documents?.find((d) => d.kind === "ADDRESS_PROOF");
+            if (!proof) {
+              return (
+                <Banner>
+                  Nenhum comprovante anexado a este contrato. Anexe o comprovante de endereço do titular para liberar o download do PDF formal.
+                </Banner>
+              );
+            }
+            const proofStatus = proof.validationStatus ?? "PENDING";
+            return (
+              <>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-canvas/60 px-4 py-3 text-sm">
+                <div>
+                  <p className="font-semibold">{proof.fileName}</p>
+                  <p className="text-xs text-ink/70">
+                    Emissão: {formatDateBR(proof.issuedAt)} · {formatFileSize(proof.sizeBytes)} · Enviado em {formatDateTimeBR(proof.createdAt)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    className="btn-secondary"
+                    href={`/api/contracts/${contract.id}/documents/${proof.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver
+                  </a>
+                  <a
+                    className="btn-secondary"
+                    href={`/api/contracts/${contract.id}/documents/${proof.id}?download=1`}
+                  >
+                    Baixar
+                  </a>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={proofBusy}
+                    onClick={() => void handleDeleteProof(proof.id)}
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </div>
+              {!showReplaceProof ? (
+                <AddressProofValidationCard
+                  analysis={{
+                    status: proofStatus,
+                    reasons: proof.validationReasons ?? [],
+                    extracted: proof.extracted ?? null,
+                    aiProvider: proof.aiProvider,
+                    aiModel: proof.aiModel,
+                    validatedAt: proof.validatedAt,
+                  }}
+                  isAdmin={isAdmin}
+                  customerName={contract.customer.name}
+                  override={{
+                    enabled: true,
+                    reason: releaseReason,
+                    onReasonChange: setReleaseReason,
+                    onConfirm: () => void handleOverride(proof.id),
+                    busy: validationBusy,
+                    done: { byName: proof.overrideByName ?? proof.overrideBy ?? null, at: proof.overrideAt ?? null, reason: proof.overrideReason ?? null },
+                  }}
+                  extra={
+                    isAdmin ? (
+                      <div>
+                        <button type="button" className="btn-secondary" disabled={validationBusy} onClick={() => void handleRevalidate(proof.id)}>
+                          {validationBusy ? "Aguarde..." : "Revalidar"}
+                        </button>
+                      </div>
+                    ) : null
+                  }
+                />
+              ) : null}
+              </>
+            );
+          })()}
+
+          {showReplaceProof || !contract.documents?.some((d) => d.kind === "ADDRESS_PROOF") ? (
+            <form onSubmit={handleUploadProof} className="space-y-3 rounded-xl border border-ink/10 bg-canvas/40 p-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Arquivo (PDF, JPG ou PNG até 5 MB)">
+                  <FilePicker accept="application/pdf,image/jpeg,image/png" fileName={proofFile?.fileName} sizeBytes={proofFile?.sizeBytes} onSelect={(file) => void onPickProofFile(file)} />
+                </Field>
+                <Field label="Data de emissão do comprovante">
+                  <input
+                    className="field"
+                    type="date"
+                    value={proofIssuedAt}
+                    onChange={(event) => {
+                      setProofIssuedAt(event.target.value);
+                      setProofError("");
+                    }}
+                  />
+                </Field>
+              </div>
+              {proofFile ? (
+                <AddressProofValidationCard
+                  analysis={proofAnalysis}
+                  loading={proofAnalyzing}
+                  isAdmin={isAdmin}
+                  customerName={contract.customer.name}
+                  override={{ enabled: true, reason: proofOverrideReason, onReasonChange: setProofOverrideReason }}
+                />
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-primary" disabled={proofBusy || proofAnalyzing}>
+                  {proofBusy ? "Enviando..." : "Salvar comprovante"}
+                </button>
+                {showReplaceProof ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={proofBusy}
+                    onClick={() => {
+                      setShowReplaceProof(false);
+                      setProofFile(null);
+                      setProofError("");
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
+        </section>
+      ) : null}
 
       {contract.status === "AWAITING_SIGNATURE" && contract.signingUrl ? (
         <section className="card space-y-3 p-5">
@@ -440,15 +844,28 @@ function monthlySheetData(contract: Contract): MonthlyContractSheetData {
       address: contract.storeProfile?.address ?? "",
       city: contract.storeProfile?.city ?? "",
       phone: contract.storeProfile?.phone ?? "",
+      email: contract.storeProfile?.email ?? null,
+      representativeName: contract.storeProfile?.representativeName ?? null,
+      representativeCpf: contract.storeProfile?.representativeCpf ?? null,
+      authorizedMunicipalities: contract.storeProfile?.authorizedMunicipalities ?? null,
+      insuranceProvider: contract.storeProfile?.insuranceProvider ?? null,
+      insurancePolicy: contract.storeProfile?.insurancePolicy ?? null,
+      insuranceValidity: contract.storeProfile?.insuranceValidity ?? null,
+      insuranceCoverage: contract.storeProfile?.insuranceCoverage ?? null,
+      insuranceExclusions: contract.storeProfile?.insuranceExclusions ?? null,
+      insuranceDeductible: contract.storeProfile?.insuranceDeductible ?? null,
+      insuranceClaimInstructions: contract.storeProfile?.insuranceClaimInstructions ?? null,
     },
     lesseeName: contract.lesseeName || contract.customer.name,
     lesseeCpf: contract.lesseeCpf || contract.customer.cpf,
+    lesseeRg: contract.customer.rg ?? null,
+    lesseeBirthDate: contract.customer.birthDate ?? null,
+    lesseeEmail: contract.customer.email ?? null,
     lesseePhone: contract.customer.phone,
     lesseeAddress: customerAddressLine(contract.customer),
-    lesseeCnh: contract.customer.cnh ?? null,
-    lesseeCnhExpiry: contract.customer.cnhExpiry ?? null,
     startDate: contract.startDate,
     expectedEndDate: contract.expectedEndDate,
+    startTime: contract.startTime,
     vehicles: bikes.map((bike) => ({
       code: bike.code,
       brand: bike.brand,
@@ -469,7 +886,7 @@ function monthlySheetData(contract: Contract): MonthlyContractSheetData {
       depositCents: contract.depositCents,
       batteriesCount: contract.planBatteriesCount ?? 1,
       minMonths: contract.planMinMonths ?? 3,
-      earlyTerminationFeePct: contract.planTerminationFeePct ?? 30,
+      earlyTerminationFeePct: contract.planTerminationFeePct ?? 20,
       includedItems: contract.planIncludedItems ?? "",
       dueDay: contract.planDueDay ?? null,
     },

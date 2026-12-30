@@ -101,3 +101,15 @@ O repositório não agenda backup. A cópia do banco fica a cargo do projeto no 
 - Conta no Railway e ligação deste repositório.
 - Registros DNS de `eletrorent.com.br`.
 - Publicação do site e aceite em navegador.
+
+Validação do comprovante de endereço (locação mensal):
+
+| Variável | Uso |
+|---|---|
+| `ADDRESS_PROOF_AI_PROVIDER` | `openai` (padrão) ou `gemini` |
+| `OPENAI_API_KEY` | chave da OpenAI, quando o provedor é `openai` |
+| `OPENAI_ADDRESS_PROOF_MODEL` | default `gpt-4o-mini` (a OpenAI anunciou desligamento em 14/01/2027; depois disso, troque o modelo) |
+| `GEMINI_API_KEY` | chave do Gemini, quando o provedor é `gemini` |
+| `GEMINI_ADDRESS_PROOF_MODEL` | default `gemini-3.5-flash-lite` |
+
+Antes de publicar, aplique a migração `add_address_proof_validation` (somente estrutura) pelo fluxo normal de produção.

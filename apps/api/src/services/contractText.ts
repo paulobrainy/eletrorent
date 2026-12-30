@@ -7,15 +7,19 @@ import {
   monthlyContractSheetPlainText,
   rentalDays,
   rentalPackageLabel,
+  type MonthlyContractSheetData,
 } from "@eletrorent/shared";
 import { dateToIso } from "../lib/http";
 
-export function renderContractText(input: {
+export type RenderContractTextInput = {
   number: number;
   contractType?: ContractType;
   profile: StoreProfile;
   customerName: string;
   customerCpf: string;
+  customerRg?: string | null;
+  customerBirthDate?: Date | null;
+  customerEmail?: string | null;
   customerPhone: string;
   customerAddress: string | null;
   cnh: string | null;
@@ -43,64 +47,85 @@ export function renderContractText(input: {
   planDueDay?: number | null;
   planTerminationFeePct?: number | null;
   issuedAt: Date;
-}): string {
+};
+
+export function buildMonthlySheetDataFromInput(input: RenderContractTextInput): MonthlyContractSheetData {
+  const billingCycle: PlanBillingCycle = input.planBillingCycle ?? "WEEKLY";
+  const priceCents = input.planPriceCents ?? input.dailyRateCents;
+  const totalCents = computeContractRentalCents({
+    contractType: "MONTHLY",
+    billingMode: input.billingMode,
+    startDate: input.startDate,
+    expectedEndDate: input.expectedEndDate,
+    dailyRateCents: input.dailyRateCents,
+    planBillingCycle: billingCycle,
+    planPriceCents: priceCents,
+    itemCount: input.motorcycles.length,
+  });
+
+  return {
+    number: input.number,
+    lessor: {
+      legalName: input.profile.legalName,
+      tradeName: input.profile.tradeName,
+      cnpj: input.profile.cnpj,
+      address: input.profile.address,
+      city: input.profile.city,
+      phone: input.profile.phone,
+      email: input.profile.email || null,
+      representativeName: input.profile.representativeName || null,
+      representativeCpf: input.profile.representativeCpf || null,
+      authorizedMunicipalities: input.profile.authorizedMunicipalities || null,
+      insuranceProvider: input.profile.insuranceProvider || null,
+      insurancePolicy: input.profile.insurancePolicy || null,
+      insuranceValidity: input.profile.insuranceValidity || null,
+      insuranceCoverage: input.profile.insuranceCoverage || null,
+      insuranceExclusions: input.profile.insuranceExclusions || null,
+      insuranceDeductible: input.profile.insuranceDeductible || null,
+      insuranceClaimInstructions: input.profile.insuranceClaimInstructions || null,
+    },
+    lesseeName: input.customerName,
+    lesseeCpf: input.customerCpf,
+    lesseeRg: input.customerRg ?? null,
+    lesseeBirthDate: input.customerBirthDate ? dateToIso(input.customerBirthDate) : null,
+    lesseePhone: input.customerPhone,
+    lesseeEmail: input.customerEmail ?? null,
+    lesseeAddress: input.customerAddress,
+    startDate: input.startDate,
+    expectedEndDate: input.expectedEndDate,
+    startTime: input.startTime,
+    vehicles: input.motorcycles.map((bike) => ({
+      code: bike.code,
+      brand: bike.brand,
+      model: bike.model,
+      year: bike.year,
+      color: bike.color,
+      plate: bike.plate,
+      chassis: bike.chassis,
+      assetValueCents: bike.assetValueCents,
+      maxWeightKg: bike.maxWeightKg,
+    })),
+    plan: {
+      name: input.planNameSnapshot || input.packageName || "Plano Mensal",
+      billingCycle,
+      priceCents,
+      includedKm: input.planIncludedKm ?? 0,
+      extraKmCents: input.planExtraKmCents ?? 0,
+      depositCents: input.depositCents,
+      batteriesCount: input.planBatteriesCount ?? 1,
+      minMonths: input.planMinMonths ?? 3,
+      earlyTerminationFeePct: input.planTerminationFeePct ?? 20,
+      includedItems: input.planIncludedItems ?? "",
+      dueDay: input.planDueDay ?? null,
+    },
+    totalCents,
+    signatureDate: dateToIso(input.issuedAt),
+  };
+}
+
+export function renderContractText(input: RenderContractTextInput): string {
   if (input.contractType === "MONTHLY") {
-    const billingCycle: PlanBillingCycle = input.planBillingCycle ?? "WEEKLY";
-    const priceCents = input.planPriceCents ?? input.dailyRateCents;
-    const totalCents = computeContractRentalCents({
-      contractType: "MONTHLY",
-      billingMode: input.billingMode,
-      startDate: input.startDate,
-      expectedEndDate: input.expectedEndDate,
-      dailyRateCents: input.dailyRateCents,
-      planBillingCycle: billingCycle,
-      planPriceCents: priceCents,
-      itemCount: input.motorcycles.length,
-    });
-    return monthlyContractSheetPlainText({
-      number: input.number,
-      lessor: {
-        legalName: input.profile.legalName,
-        tradeName: input.profile.tradeName,
-        cnpj: input.profile.cnpj,
-        address: input.profile.address,
-        city: input.profile.city,
-        phone: input.profile.phone,
-      },
-      lesseeName: input.customerName,
-      lesseeCpf: input.customerCpf,
-      lesseePhone: input.customerPhone,
-      lesseeAddress: input.customerAddress,
-      lesseeCnh: input.cnh,
-      lesseeCnhExpiry: input.cnhExpiry ? dateToIso(input.cnhExpiry) : null,
-      startDate: input.startDate,
-      expectedEndDate: input.expectedEndDate,
-      vehicles: input.motorcycles.map((bike) => ({
-        code: bike.code,
-        brand: bike.brand,
-        model: bike.model,
-        year: bike.year,
-        color: bike.color,
-        plate: bike.plate,
-        chassis: bike.chassis,
-        assetValueCents: bike.assetValueCents,
-        maxWeightKg: bike.maxWeightKg,
-      })),
-      plan: {
-        name: input.planNameSnapshot || input.packageName || "Plano Mensal",
-        billingCycle,
-        priceCents,
-        includedKm: input.planIncludedKm ?? 0,
-        extraKmCents: input.planExtraKmCents ?? 0,
-        depositCents: input.depositCents,
-        batteriesCount: input.planBatteriesCount ?? 1,
-        minMonths: input.planMinMonths ?? 3,
-        earlyTerminationFeePct: input.planTerminationFeePct ?? 30,
-        includedItems: input.planIncludedItems ?? "",
-        dueDay: input.planDueDay ?? null,
-      },
-      totalCents,
-    });
+    return monthlyContractSheetPlainText(buildMonthlySheetDataFromInput(input));
   }
 
   const days = rentalDays(input.startDate, input.expectedEndDate);

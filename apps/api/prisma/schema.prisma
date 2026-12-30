@@ -55,6 +55,18 @@ enum PlanBillingCycle {
   MONTHLY
 }
 
+enum ContractDocumentKind {
+  ADDRESS_PROOF
+}
+
+enum AddressProofValidationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  UNAVAILABLE
+  OVERRIDDEN
+}
+
 enum MessageStatus {
   PENDING
   SENT
@@ -79,6 +91,8 @@ model Customer {
   id        String     @id @default(cuid())
   name      String
   cpf       String     @unique
+  rg        String?
+  birthDate DateTime?  @db.Date
   phone     String
   email     String?
   cnh       String?
@@ -139,7 +153,7 @@ model RentalPlan {
   depositCents           Int
   batteriesCount         Int              @default(1)
   minMonths              Int              @default(3)
-  earlyTerminationFeePct Int              @default(30)
+  earlyTerminationFeePct Int              @default(20)
   includedItems          String           @default("")
   notes                  String?
   active                 Boolean          @default(true)
@@ -205,6 +219,7 @@ model Contract {
   messages          OutboundMessage[]
   charges           ContractCharge[]
   items             ContractItem[]
+  documents         ContractDocument[]
 
   @@index([status])
   @@index([customerId])
@@ -237,6 +252,32 @@ model ContractCharge {
   createdAt   DateTime     @default(now())
 
   @@index([contractId])
+}
+
+model ContractDocument {
+  id         String               @id @default(cuid())
+  contractId String
+  contract   Contract             @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  kind       ContractDocumentKind @default(ADDRESS_PROOF)
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  data       Bytes
+  issuedAt   DateTime             @db.Date
+  uploadedBy String?
+  createdAt  DateTime             @default(now())
+  sha256            String?
+  validationStatus  AddressProofValidationStatus @default(PENDING)
+  validationReasons Json?
+  aiProvider        String?
+  aiModel           String?
+  extracted         Json?
+  validatedAt       DateTime?
+  overrideReason    String?
+  overrideBy        String?
+  overrideAt        DateTime?
+
+  @@index([contractId, kind])
 }
 
 model Signature {
@@ -282,12 +323,23 @@ model AuditLog {
 }
 
 model StoreProfile {
-  id        String   @id @default("default")
-  legalName String   @default("")
-  tradeName String   @default("")
-  cnpj      String   @default("")
-  address   String   @default("")
-  city      String   @default("")
-  phone     String   @default("")
-  updatedAt DateTime @updatedAt
+  id                         String   @id @default("default")
+  legalName                  String   @default("")
+  tradeName                  String   @default("")
+  cnpj                       String   @default("")
+  address                    String   @default("")
+  city                       String   @default("")
+  phone                      String   @default("")
+  email                      String   @default("")
+  representativeName         String   @default("")
+  representativeCpf          String   @default("")
+  authorizedMunicipalities   String   @default("")
+  insuranceProvider          String   @default("")
+  insurancePolicy            String   @default("")
+  insuranceValidity          String   @default("")
+  insuranceCoverage          String   @default("")
+  insuranceExclusions        String   @default("")
+  insuranceDeductible        String   @default("")
+  insuranceClaimInstructions String   @default("")
+  updatedAt                  DateTime @updatedAt
 }

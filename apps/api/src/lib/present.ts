@@ -1,14 +1,18 @@
 import type { Customer, OutboundMessage, StoreProfile } from "@prisma/client";
-import { computeContractRentalCents, contractNumber, customerAddressLine, rentalDays } from "@eletrorent/shared";
+import { calculateAge, computeContractRentalCents, contractNumber, customerAddressLine, rentalDays } from "@eletrorent/shared";
 import { signingUrl } from "../env";
 import { dateToIso } from "../lib/http";
 import type { ContractRecord } from "../services/contracts";
 
 export function presentCustomer(customer: Customer) {
+  const birthDate = customer.birthDate ? dateToIso(customer.birthDate) : null;
   return {
     id: customer.id,
     name: customer.name,
     cpf: customer.cpf,
+    rg: customer.rg,
+    birthDate,
+    age: calculateAge(birthDate),
     phone: customer.phone,
     email: customer.email,
     cnh: customer.cnh,
@@ -52,6 +56,17 @@ function presentStoreProfile(profile?: StoreProfile | null) {
     address: profile.address,
     city: profile.city,
     phone: profile.phone,
+    email: profile.email,
+    representativeName: profile.representativeName,
+    representativeCpf: profile.representativeCpf,
+    authorizedMunicipalities: profile.authorizedMunicipalities,
+    insuranceProvider: profile.insuranceProvider,
+    insurancePolicy: profile.insurancePolicy,
+    insuranceValidity: profile.insuranceValidity,
+    insuranceCoverage: profile.insuranceCoverage,
+    insuranceExclusions: profile.insuranceExclusions,
+    insuranceDeductible: profile.insuranceDeductible,
+    insuranceClaimInstructions: profile.insuranceClaimInstructions,
   };
 }
 
@@ -70,7 +85,11 @@ function presentMessage(message: OutboundMessage) {
 
 export function presentContract(
   contract: ContractRecord,
-  extras?: { previewTerms?: string | null; profileReady?: boolean; storeProfile?: StoreProfile | null },
+  extras?: {
+    previewTerms?: string | null;
+    profileReady?: boolean;
+    storeProfile?: StoreProfile | null;
+  },
 ) {
   const startDate = dateToIso(contract.startDate);
   const expectedEndDate = dateToIso(contract.expectedEndDate);
@@ -151,6 +170,29 @@ export function presentContract(
         }
       : null,
     messages: contract.messages.map(presentMessage),
+    documents: (contract.documents ?? []).map((doc) => ({
+      id: doc.id,
+      kind: doc.kind,
+      fileName: doc.fileName,
+      mimeType: doc.mimeType,
+      sizeBytes: doc.sizeBytes,
+      issuedAt: dateToIso(doc.issuedAt),
+      uploadedBy: doc.uploadedBy,
+      createdAt: doc.createdAt.toISOString(),
+      sha256: doc.sha256,
+      validationStatus: doc.validationStatus,
+      validationReasons: Array.isArray(doc.validationReasons)
+        ? doc.validationReasons.filter((item): item is string => typeof item === "string")
+        : [],
+      aiProvider: doc.aiProvider,
+      aiModel: doc.aiModel,
+      extracted: doc.extracted ?? null,
+      validatedAt: doc.validatedAt ? doc.validatedAt.toISOString() : null,
+      overrideReason: doc.overrideReason,
+      overrideBy: doc.overrideBy,
+      overrideByName: doc.overrideBy,
+      overrideAt: doc.overrideAt ? doc.overrideAt.toISOString() : null,
+    })),
   };
 }
 
@@ -203,6 +245,9 @@ export function presentPublicContract(contract: ContractRecord, storeProfile?: S
     items: presentItems(contract),
     lesseeName: contract.lesseeName,
     lesseeCpf: contract.lesseeCpf,
+    lesseeRg: contract.customer.rg,
+    lesseeBirthDate: contract.customer.birthDate ? dateToIso(contract.customer.birthDate) : null,
+    lesseeEmail: contract.customer.email,
     lesseePhone: contract.customer.phone,
     lesseeCnh: contract.customer.cnh,
     lesseeCnhExpiry: contract.customer.cnhExpiry ? dateToIso(contract.customer.cnhExpiry) : null,
