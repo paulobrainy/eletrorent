@@ -1,4 +1,4 @@
-import { customerSchema, formatCpf, formatPhone, maskCep, onlyDigits } from "@eletrorent/shared";
+import { calculateAge, customerSchema, formatCpf, formatPhone, maskCep, onlyDigits } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
@@ -10,6 +10,9 @@ type Customer = {
   id: string;
   name: string;
   cpf: string;
+  rg: string | null;
+  birthDate: string | null;
+  age?: number | null;
   phone: string;
   email: string | null;
   cnh: string | null;
@@ -25,10 +28,11 @@ type Customer = {
 const empty = {
   name: "",
   cpf: "",
+  rg: "",
+  birthDate: "",
   phone: "",
   email: "",
   cnh: "",
-  cnhExpiry: "",
   zipCode: "",
   address: "",
   streetNumber: "",
@@ -57,10 +61,11 @@ export function CustomerFormPage() {
         setForm({
           name: customer.name,
           cpf: formatCpf(customer.cpf),
+          rg: customer.rg ?? "",
+          birthDate: customer.birthDate ?? "",
           phone: formatPhone(customer.phone),
           email: customer.email ?? "",
           cnh: customer.cnh ?? "",
-          cnhExpiry: customer.cnhExpiry ?? "",
           zipCode: maskCep(customer.zipCode ?? ""),
           address: customer.address ?? "",
           streetNumber: customer.streetNumber ?? "",
@@ -208,6 +213,8 @@ export function CustomerFormPage() {
     }
   }
 
+  const computedAge = calculateAge(form.birthDate);
+
   if (loading) return <Loading />;
 
   return (
@@ -223,6 +230,9 @@ export function CustomerFormPage() {
           <Field label="CPF" error={fields.cpf}>
             <input className="field" value={form.cpf} onChange={(event) => set("cpf", event.target.value)} />
           </Field>
+          <Field label="RG" error={fields.rg}>
+            <input className="field" value={form.rg} onChange={(event) => set("rg", event.target.value)} placeholder="Obrigatório para locação mensal" />
+          </Field>
           <Field label="WhatsApp" error={fields.phone}>
             <input className="field" value={form.phone} onChange={(event) => set("phone", event.target.value)} />
           </Field>
@@ -232,9 +242,20 @@ export function CustomerFormPage() {
           <Field label="CNH" error={fields.cnh}>
             <input className="field" value={form.cnh} onChange={(event) => set("cnh", event.target.value)} />
           </Field>
-          <Field label="Validade da CNH" error={fields.cnhExpiry}>
-            <input className="field" type="date" value={form.cnhExpiry} onChange={(event) => set("cnhExpiry", event.target.value)} />
-          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Data de nascimento" error={fields.birthDate}>
+              <input className="field" type="date" value={form.birthDate} onChange={(event) => set("birthDate", event.target.value)} />
+            </Field>
+            <Field label="Idade">
+              <input
+                className="field bg-canvas/80 text-ink/80"
+                readOnly
+                tabIndex={-1}
+                value={computedAge != null ? `${computedAge} ${computedAge === 1 ? "ano" : "anos"}` : ""}
+                placeholder="Calculada automaticamente"
+              />
+            </Field>
+          </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="CEP" error={fields.zipCode}>
@@ -256,7 +277,7 @@ export function CustomerFormPage() {
         <p className="text-sm text-ink/70">
           {lookupNote || "O CEP completa o endereço. O endereço busca o CEP em Praia Grande - SP."}
         </p>
-        <p className="text-sm text-ink/70">A CNH pode ficar em branco no cadastro. A cláusula do contrato registra o que estiver preenchido.</p>
+        <p className="text-sm text-ink/70">Para locação mensal, RG e data de nascimento (mínimo 18 anos) são obrigatórios. A CNH é opcional.</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>
           <Link to="/clientes" className="btn-secondary">Voltar</Link>

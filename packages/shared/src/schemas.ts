@@ -1,3 +1,4 @@
+import { ADDRESS_PROOF_OVERRIDE_MIN_REASON } from "./addressProof";
 import { z } from "zod";
 import { isValidCnpj, isValidCpf, onlyDigits } from "./documents";
 import { isValidPhone } from "./phone";
@@ -59,6 +60,8 @@ export const employeeUpdateSchema = z
 export const customerSchema = z.object({
   name: z.string().trim().min(3, "Informe o nome").max(120),
   cpf: z.string().trim().refine(isValidCpf, "CPF inválido"),
+  rg: optionalText(30),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida").optional().or(z.literal("")),
   phone: z.string().trim().refine(isValidPhone, "Telefone inválido"),
   email: z.string().trim().email("E-mail inválido").max(160).optional().or(z.literal("")),
   cnh: optionalText(20),
@@ -124,11 +127,30 @@ export const rentalPlanSchema = z.object({
   depositCents: z.number().int().min(0, "Caução inválida").max(100_000_00),
   batteriesCount: z.number().int().min(1, "Mínimo 1 bateria").max(10).default(1),
   minMonths: z.number().int().min(1, "Mínimo 1 mês").max(36).default(3),
-  earlyTerminationFeePct: z.number().int().min(0).max(100).default(30),
+  earlyTerminationFeePct: z.number().int().min(0).max(100).default(20),
   includedItems: z.string().trim().max(500).default(""),
   notes: optionalText(1000),
   active: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(999).default(0),
+});
+
+export const CONTRACT_DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;
+export const CONTRACT_DOCUMENT_ALLOWED_MIMES = ["application/pdf", "image/jpeg", "image/png"] as const;
+
+export const contractDocumentUploadSchema = z.object({
+  kind: z.enum(["ADDRESS_PROOF"]).default("ADDRESS_PROOF"),
+  fileName: z.string().trim().min(1, "Informe o nome do arquivo").max(200),
+  mimeType: z.enum(CONTRACT_DOCUMENT_ALLOWED_MIMES, {
+    errorMap: () => ({ message: "Envie um arquivo PDF, JPG ou PNG" }),
+  }),
+  issuedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data de emissão do comprovante"),
+  dataBase64: z.string().min(1, "Arquivo vazio"),
+  overrideReason: z
+    .string()
+    .trim()
+    .max(500, "Motivo muito longo")
+    .optional()
+    .or(z.literal("")),
 });
 
 export const contractSchema = z
@@ -148,6 +170,13 @@ export const contractSchema = z
     dailyRateCents: z.number().int().positive("Informe o valor").max(100_000_00),
     depositCents: z.number().int().min(0).max(100_000_00),
     notes: optionalText(1000),
+    addressProof: contractDocumentUploadSchema.optional(),
+    addressProofOverrideReason: z
+      .string()
+      .trim()
+      .max(500, "Motivo muito longo")
+      .optional()
+      .or(z.literal("")),
   })
   .superRefine((value, ctx) => {
     if (new Set(value.motorcycleIds).size !== value.motorcycleIds.length) {
@@ -205,6 +234,22 @@ export const storeProfileSchema = z.object({
   address: z.string().trim().min(5, "Informe o endereço").max(200),
   city: z.string().trim().min(2, "Informe a cidade").max(80),
   phone: z.string().trim().refine(isValidPhone, "Telefone inválido"),
+  email: z.string().trim().email("E-mail inválido").max(160).optional().or(z.literal("")),
+  representativeName: optionalText(120),
+  representativeCpf: z
+    .string()
+    .trim()
+    .refine((v) => onlyDigits(v).length === 0 || isValidCpf(v), "CPF inválido")
+    .optional()
+    .or(z.literal("")),
+  authorizedMunicipalities: optionalText(240),
+  insuranceProvider: optionalText(160),
+  insurancePolicy: optionalText(160),
+  insuranceValidity: optionalText(120),
+  insuranceCoverage: optionalText(600),
+  insuranceExclusions: optionalText(600),
+  insuranceDeductible: optionalText(300),
+  insuranceClaimInstructions: optionalText(600),
 });
 
 export const signatureSchema = z.object({
@@ -250,3 +295,30 @@ export type RentalPlanInput = z.infer<typeof rentalPlanSchema>;
 export type ContractInput = z.infer<typeof contractSchema>;
 export type StoreProfileInput = z.infer<typeof storeProfileSchema>;
 export type SignatureInput = z.infer<typeof signatureSchema>;
+export type ContractDocumentUploadInput = z.infer<typeof contractDocumentUploadSchema>;
+
+export const addressProofAnalyzeSchema = z.object({
+  customerId: z.string().min(1, "Selecione o cliente"),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+  fileName: z.string().trim().min(1, "Informe o nome do arquivo").max(200),
+  mimeType: z.enum(CONTRACT_DOCUMENT_ALLOWED_MIMES, {
+    errorMap: () => ({ message: "Envie um arquivo PDF, JPG ou PNG" }),
+  }),
+  dataBase64: z.string().min(1, "Arquivo vazio"),
+  issuedAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data de emissão inválida")
+    .optional()
+    .or(z.literal("")),
+});
+
+export const addressProofOverrideSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(ADDRESS_PROOF_OVERRIDE_MIN_REASON, `Informe o motivo da liberação (mínimo ${ADDRESS_PROOF_OVERRIDE_MIN_REASON} caracteres)`)
+    .max(500, "Motivo muito longo"),
+});
+
+export type AddressProofAnalyzeInput = z.infer<typeof addressProofAnalyzeSchema>;
+export type AddressProofOverrideInput = z.infer<typeof addressProofOverrideSchema>;

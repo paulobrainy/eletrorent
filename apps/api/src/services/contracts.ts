@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
+  calculateAge,
+  CONTRACT_DOCUMENT_ALLOWED_MIMES,
+  CONTRACT_DOCUMENT_MAX_BYTES,
   contractNumber,
   customerAddressLine,
   extraHourChargeCents,
@@ -12,16 +15,99 @@ import {
   zonedDateTimeMs,
   SIGNATURE_WINDOW_MINUTES,
   signatureTimeoutReason,
+  type ContractDocumentUploadInput,
   type ContractInput,
   type SignatureInput,
 } from "@eletrorent/shared";
+import {
+  analyzeAddressProof,
+  resolveAddressProofValidation,
+  validationColumns,
+  type AddressProofAnalysis,
+} from "./addressProofValidation";
 import { env, signingUrl } from "../env";
 import { AppError, dateToIso, emptyToNull, parseDate } from "../lib/http";
 import { prisma } from "../lib/prisma";
-import { renderContractText } from "./contractText";
+import { buildMonthlySheetDataFromInput, renderContractText } from "./contractText";
 import { ensureDefaultRentalPlans } from "./plans";
 import { getStoreProfile, profileIsComplete } from "./store";
 import { sendWhatsappText } from "./whatsapp";
+
+export const documentValidationSelect = {
+  sha256: true,
+  validationStatus: true,
+  validationReasons: true,
+  aiProvider: true,
+  aiModel: true,
+  extracted: true,
+  validatedAt: true,
+  overrideReason: true,
+  overrideBy: true,
+  overrideAt: true,
+} as const;
+
+const documentSummarySelect = {
+  id: true,
+  kind: true,
+  fileName: true,
+  mimeType: true,
+  sizeBytes: true,
+  issuedAt: true,
+  uploadedBy: true,
+  createdAt: true,
+  ...documentValidationSelect,
+} as const;
+
+export type DocumentActor = { id: string; name: string; role: string };
+
+function reasonsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+type DocumentSummaryRow = {
+  id: string;
+  kind: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  issuedAt: Date;
+  uploadedBy: string | null;
+  createdAt: Date;
+  sha256: string | null;
+  validationStatus: "PENDING" | "APPROVED" | "REJECTED" | "UNAVAILABLE" | "OVERRIDDEN";
+  validationReasons: unknown;
+  aiProvider: string | null;
+  aiModel: string | null;
+  extracted: unknown;
+  validatedAt: Date | null;
+  overrideReason: string | null;
+  overrideBy: string | null;
+  overrideAt: Date | null;
+};
+
+export function presentContractDocument(doc: DocumentSummaryRow) {
+  return {
+    id: doc.id,
+    kind: doc.kind,
+    fileName: doc.fileName,
+    mimeType: doc.mimeType,
+    sizeBytes: doc.sizeBytes,
+    issuedAt: dateToIso(doc.issuedAt),
+    uploadedBy: doc.uploadedBy,
+    createdAt: doc.createdAt.toISOString(),
+    sha256: doc.sha256,
+    validationStatus: doc.validationStatus,
+    validationReasons: reasonsOf(doc.validationReasons),
+    aiProvider: doc.aiProvider,
+    aiModel: doc.aiModel,
+    extracted: doc.extracted ?? null,
+    validatedAt: doc.validatedAt ? doc.validatedAt.toISOString() : null,
+    overrideReason: doc.overrideReason,
+    overrideBy: doc.overrideBy,
+    overrideByName: doc.overrideBy,
+    overrideAt: doc.overrideAt ? doc.overrideAt.toISOString() : null,
+  };
+}
 
 export const contractInclude = {
   customer: true,
@@ -33,6 +119,20 @@ export const contractInclude = {
   rentalPlan: { select: { id: true, name: true, slug: true } },
   charges: { orderBy: { sortOrder: "asc" as const } },
   items: { orderBy: { sortOrder: "asc" as const }, include: { motorcycle: true } },
+  documents: {
+    orderBy: { createdAt: "desc" as const },
+    select: {
+      id: true,
+      kind: true,
+      fileName: true,
+      mimeType: true,
+      sizeBytes: true,
+      issuedAt: true,
+      uploadedBy: true,
+      createdAt: true,
+      ...documentValidationSelect,
+    },
+  },
 } satisfies Prisma.ContractInclude;
 
 function contractBikes<T extends { id: string }>(contract: {
@@ -164,8 +264,62 @@ async function recordSend(contractId: string, to: string, body: string) {
   });
 }
 
-export async function createContract(employeeId: string, input: ContractInput) {
+export function decodeAddressProofUpload(
+  input: ContractDocumentUploadInput,
+  _contractStartDate?: string,
+): { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date } {
+  const allowed = CONTRACT_DOCUMENT_ALLOWED_MIMES as readonly string[];
+  if (!allowed.includes(input.mimeType)) {
+    throw new AppError(422, "VALIDATION", "O comprovante de endereço deve ser PDF, JPG ou PNG.");
+  }
+  const cleanBase64 = input.dataBase64.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
+  const buffer = Buffer.from(cleanBase64, "base64");
+  if (buffer.length === 0) {
+    throw new AppError(422, "VALIDATION", "O arquivo do comprovante de endereço está vazio.");
+  }
+  if (buffer.length > CONTRACT_DOCUMENT_MAX_BYTES) {
+    throw new AppError(422, "FILE_TOO_LARGE", "O comprovante de endereço deve ter no máximo 5 MB.");
+  }
+  const safeName = input.fileName.replace(/[\\/\r\n]+/g, "_").trim().slice(0, 200) || "comprovante-endereco";
+  return {
+    fileName: safeName,
+    mimeType: input.mimeType,
+    data: new Uint8Array(buffer),
+    sizeBytes: buffer.length,
+    issuedAt: parseDate(input.issuedAt),
+  };
+}
+
+export async function createContract(employeeId: string, input: ContractInput, actorRole = "ATTENDANT") {
   await expireUnsignedContracts();
+  // A validação por IA roda fora da transação para não segurar a transação durante a chamada externa.
+  let proofValidation: {
+    analysis: AddressProofAnalysis;
+    status: "APPROVED" | "OVERRIDDEN";
+    override: { reason: string; byId: string; byName: string } | null;
+  } | null = null;
+  if (input.contractType === "MONTHLY" && input.addressProof) {
+    const proofCustomer = await prisma.customer.findUnique({
+      where: { id: input.customerId },
+      select: { name: true },
+    });
+    if (!proofCustomer) throw new AppError(404, "NOT_FOUND", "Cliente não encontrado.");
+    decodeAddressProofUpload(input.addressProof);
+    const analysis = await analyzeAddressProof({
+      mimeType: input.addressProof.mimeType,
+      dataBase64: input.addressProof.dataBase64,
+      customerName: proofCustomer.name,
+      startDate: input.startDate,
+      informedIssuedAt: input.addressProof.issuedAt,
+    });
+    const actor = await prisma.employee.findUnique({ where: { id: employeeId }, select: { name: true } });
+    const resolved = resolveAddressProofValidation(
+      analysis,
+      input.addressProofOverrideReason || input.addressProof.overrideReason,
+      { id: employeeId, name: actor?.name ?? "", role: actorRole },
+    );
+    proofValidation = { analysis, status: resolved.status, override: resolved.override };
+  }
   return prisma.$transaction(async (tx) => {
     const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
     const motorcycleIds = input.motorcycleIds;
@@ -197,7 +351,23 @@ export async function createContract(employeeId: string, input: ContractInput) {
       active: boolean;
     } | null = null;
 
+    let addressProofRecord: { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date } | null = null;
     if (isMonthly) {
+      if (!customer.rg || !customer.rg.trim()) {
+        throw new AppError(422, "CUSTOMER_RG_REQUIRED", "Para locação mensal, cadastre o RG do cliente antes de gerar o contrato.");
+      }
+      if (!customer.birthDate) {
+        throw new AppError(422, "CUSTOMER_BIRTHDATE_REQUIRED", "Para locação mensal, cadastre a data de nascimento do cliente antes de gerar o contrato.");
+      }
+      const age = calculateAge(dateToIso(customer.birthDate), input.startDate);
+      if (age == null || age < 18) {
+        throw new AppError(422, "CUSTOMER_UNDERAGE", "Para locação mensal, o locatário precisa ter no mínimo 18 anos.");
+      }
+      if (!input.addressProof) {
+        throw new AppError(422, "ADDRESS_PROOF_REQUIRED", "Anexe o comprovante de endereço em nome do titular (emitido nos últimos 3 meses).");
+      }
+      addressProofRecord = decodeAddressProofUpload(input.addressProof, input.startDate);
+
       await ensureDefaultRentalPlans(tx);
       const planId = input.rentalPlanId?.trim() || "";
       if (!planId) throw new AppError(422, "VALIDATION", "Selecione o plano mensal.");
@@ -250,6 +420,24 @@ export async function createContract(employeeId: string, input: ContractInput) {
         customerId: customer.id,
         motorcycleId: motorcycleIds[0],
         items: { create: motorcycleIds.map((motorcycleId, sortOrder) => ({ motorcycleId, sortOrder })) },
+        ...(addressProofRecord
+          ? {
+              documents: {
+                create: {
+                  kind: "ADDRESS_PROOF",
+                  fileName: addressProofRecord.fileName,
+                  mimeType: addressProofRecord.mimeType,
+                  sizeBytes: addressProofRecord.sizeBytes,
+                  data: addressProofRecord.data,
+                  issuedAt: addressProofRecord.issuedAt,
+                  uploadedBy: employeeId,
+                  ...(proofValidation
+                    ? validationColumns(proofValidation.analysis, proofValidation.status, proofValidation.override)
+                    : {}),
+                },
+              },
+            }
+          : {}),
         createdById: employeeId,
         startDate: parseDate(input.startDate),
         expectedEndDate: parseDate(input.expectedEndDate),
@@ -269,6 +457,30 @@ export async function createContract(employeeId: string, input: ContractInput) {
     await tx.auditLog.create({
       data: { employeeId, action: "contract.created", entity: "Contract", entityId: contract.id },
     });
+    if (proofValidation) {
+      const proofDoc = contract.documents.find((doc) => doc.kind === "ADDRESS_PROOF");
+      await tx.auditLog.create({
+        data: {
+          employeeId,
+          action:
+            proofValidation.status === "OVERRIDDEN"
+              ? "contract.address_proof_overridden"
+              : "contract.address_proof_validated",
+          entity: "ContractDocument",
+          entityId: proofDoc?.id ?? contract.id,
+          metadata: {
+            contractId: contract.id,
+            status: proofValidation.status,
+            aiStatus: proofValidation.analysis.status,
+            reasons: proofValidation.analysis.reasons,
+            sha256: proofValidation.analysis.sha256,
+            aiProvider: proofValidation.analysis.aiProvider,
+            aiModel: proofValidation.analysis.aiModel,
+            overrideReason: proofValidation.override?.reason ?? null,
+          },
+        },
+      });
+    }
     return contract;
   });
 }
@@ -309,6 +521,9 @@ export async function issueContract(id: string, employeeId: string) {
       profile,
       customerName: contract.customer.name,
       customerCpf: contract.customer.cpf,
+      customerRg: contract.customer.rg,
+      customerBirthDate: contract.customer.birthDate,
+      customerEmail: contract.customer.email,
       customerPhone: contract.customer.phone,
       customerAddress: customerAddressLine(contract.customer),
       cnh: contract.customer.cnh,
@@ -600,6 +815,9 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     profile,
     customerName: contract.customer.name,
     customerCpf: contract.customer.cpf,
+    customerRg: contract.customer.rg,
+    customerBirthDate: contract.customer.birthDate,
+    customerEmail: contract.customer.email,
     customerPhone: contract.customer.phone,
     customerAddress: customerAddressLine(contract.customer),
     cnh: contract.customer.cnh,
@@ -625,4 +843,301 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     planTerminationFeePct: contract.planTerminationFeePct,
     issuedAt: new Date(),
   });
+}
+
+export async function listContractDocuments(contractId: string) {
+  const exists = await prisma.contract.findUnique({ where: { id: contractId }, select: { id: true } });
+  if (!exists) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  const docs = await prisma.contractDocument.findMany({
+    where: { contractId },
+    orderBy: { createdAt: "desc" },
+    select: documentSummarySelect,
+  });
+  return docs.map((doc) => presentContractDocument(doc));
+}
+
+async function presentDocumentById(docId: string) {
+  const doc = await prisma.contractDocument.findUniqueOrThrow({ where: { id: docId }, select: documentSummarySelect });
+  return presentContractDocument(doc);
+}
+
+function customerNameForProof(contract: { lesseeName: string; customer: { name: string } }) {
+  return contract.customer.name || contract.lesseeName;
+}
+
+export async function uploadContractDocument(
+  contractId: string,
+  actor: DocumentActor,
+  input: ContractDocumentUploadInput,
+) {
+  const contract = await prisma.contract.findUnique({
+    where: { id: contractId },
+    select: {
+      id: true,
+      startDate: true,
+      contractType: true,
+      lesseeName: true,
+      customer: { select: { name: true } },
+    },
+  });
+  if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  const decoded = decodeAddressProofUpload(input, dateToIso(contract.startDate));
+
+  // Substituição: roda a validação de novo. Reprovado ou indisponível é salvo com esse status
+  // (o PDF fica bloqueado) e pode ser liberado depois por um administrador.
+  const analysis = await analyzeAddressProof({
+    mimeType: decoded.mimeType,
+    dataBase64: Buffer.from(decoded.data).toString("base64"),
+    customerName: customerNameForProof(contract),
+    startDate: dateToIso(contract.startDate),
+    informedIssuedAt: input.issuedAt,
+  });
+  let status: "APPROVED" | "REJECTED" | "UNAVAILABLE" | "OVERRIDDEN" = analysis.status;
+  let override: { reason: string; byId: string; byName: string } | null = null;
+  if (analysis.status !== "APPROVED" && input.overrideReason?.trim()) {
+    const resolved = resolveAddressProofValidation(analysis, input.overrideReason, actor);
+    status = resolved.status;
+    override = resolved.override;
+  }
+  const columns = validationColumns(analysis, status === "OVERRIDDEN" ? "OVERRIDDEN" : "APPROVED", override);
+
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.contractDocument.deleteMany({
+      where: { contractId, kind: input.kind },
+    });
+    const doc = await tx.contractDocument.create({
+      data: {
+        contractId,
+        kind: input.kind,
+        fileName: decoded.fileName,
+        mimeType: decoded.mimeType,
+        sizeBytes: decoded.sizeBytes,
+        data: decoded.data,
+        issuedAt: decoded.issuedAt,
+        uploadedBy: actor.id,
+        ...columns,
+        validationStatus: status,
+      },
+      select: documentSummarySelect,
+    });
+    await tx.auditLog.create({
+      data: {
+        employeeId: actor.id,
+        action: "contract.document_uploaded",
+        entity: "ContractDocument",
+        entityId: doc.id,
+        metadata: {
+          contractId,
+          kind: doc.kind,
+          fileName: doc.fileName,
+          validationStatus: status,
+          reasons: analysis.reasons,
+          sha256: analysis.sha256,
+          overrideReason: override?.reason ?? null,
+        },
+      },
+    });
+    return doc;
+  });
+
+  return presentContractDocument(created);
+}
+
+/** Revalida o comprovante salvo (somente administrador). Ignora o cache para consultar a IA de novo. */
+export async function revalidateContractDocument(contractId: string, docId: string, actor: DocumentActor) {
+  if (actor.role !== "ADMIN") {
+    throw new AppError(403, "FORBIDDEN", "Apenas um administrador pode revalidar o comprovante de endereço.");
+  }
+  const doc = await prisma.contractDocument.findFirst({
+    where: { id: docId, contractId },
+    include: {
+      contract: {
+        select: { startDate: true, contractType: true, lesseeName: true, customer: { select: { name: true } } },
+      },
+    },
+  });
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  const analysis = await analyzeAddressProof(
+    {
+      mimeType: doc.mimeType,
+      dataBase64: Buffer.from(doc.data).toString("base64"),
+      customerName: customerNameForProof(doc.contract),
+      startDate: dateToIso(doc.contract.startDate),
+      informedIssuedAt: dateToIso(doc.issuedAt),
+    },
+    { skipCache: true },
+  );
+  // Uma liberação manual anterior continua valendo se a nova leitura não aprovar.
+  const keepOverride = doc.validationStatus === "OVERRIDDEN" && analysis.status !== "APPROVED";
+  const columns = validationColumns(analysis, "APPROVED", null);
+  await prisma.$transaction(async (tx) => {
+    await tx.contractDocument.update({
+      where: { id: doc.id },
+      data: {
+        ...columns,
+        validationStatus: keepOverride ? "OVERRIDDEN" : analysis.status,
+        ...(keepOverride
+          ? { overrideReason: doc.overrideReason, overrideBy: doc.overrideBy, overrideAt: doc.overrideAt }
+          : {}),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        employeeId: actor.id,
+        action: "contract.address_proof_revalidated",
+        entity: "ContractDocument",
+        entityId: doc.id,
+        metadata: {
+          contractId,
+          previousStatus: doc.validationStatus,
+          status: keepOverride ? "OVERRIDDEN" : analysis.status,
+          reasons: analysis.reasons,
+          sha256: analysis.sha256,
+        },
+      },
+    });
+  });
+  return presentDocumentById(doc.id);
+}
+
+/** Liberação manual do comprovante por administrador, com motivo registrado. */
+export async function overrideContractDocument(
+  contractId: string,
+  docId: string,
+  actor: DocumentActor,
+  reason: string,
+) {
+  if (actor.role !== "ADMIN") {
+    throw new AppError(403, "FORBIDDEN", "Apenas um administrador pode liberar manualmente o comprovante de endereço.");
+  }
+  const doc = await prisma.contractDocument.findFirst({
+    where: { id: docId, contractId },
+    select: { id: true, validationStatus: true },
+  });
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  if (doc.validationStatus === "APPROVED") {
+    throw new AppError(409, "ALREADY_APPROVED", "Este comprovante já foi aprovado na validação automática.");
+  }
+  const trimmed = reason.trim();
+  await prisma.$transaction(async (tx) => {
+    await tx.contractDocument.update({
+      where: { id: doc.id },
+      data: {
+        validationStatus: "OVERRIDDEN",
+        overrideReason: trimmed,
+        overrideBy: actor.name,
+        overrideAt: new Date(),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        employeeId: actor.id,
+        action: "contract.address_proof_overridden",
+        entity: "ContractDocument",
+        entityId: doc.id,
+        metadata: { contractId, previousStatus: doc.validationStatus, overrideReason: trimmed },
+      },
+    });
+  });
+  return presentDocumentById(doc.id);
+}
+
+export async function getContractDocumentWithData(contractId: string, docId: string) {
+  const doc = await prisma.contractDocument.findFirst({
+    where: { id: docId, contractId },
+  });
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  return doc;
+}
+
+export async function deleteContractDocument(contractId: string, docId: string, employeeId: string) {
+  const doc = await prisma.contractDocument.findFirst({
+    where: { id: docId, contractId },
+    select: { id: true, fileName: true, kind: true },
+  });
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  await prisma.$transaction(async (tx) => {
+    await tx.contractDocument.delete({ where: { id: doc.id } });
+    await tx.auditLog.create({
+      data: {
+        employeeId,
+        action: "contract.document_deleted",
+        entity: "ContractDocument",
+        entityId: doc.id,
+        metadata: { contractId, kind: doc.kind, fileName: doc.fileName },
+      },
+    });
+  });
+}
+
+export async function getMonthlyContractSheetDataForPdf(contractId: string) {
+  const [contract, profile] = await Promise.all([
+    prisma.contract.findUnique({
+      where: { id: contractId },
+      include: contractInclude,
+    }),
+    getStoreProfile(),
+  ]);
+  if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  if (contract.contractType !== "MONTHLY") {
+    throw new AppError(400, "INVALID_CONTRACT_TYPE", "O PDF formal está disponível apenas para contratos de locação mensal.");
+  }
+  const addressProof = contract.documents.find((doc) => doc.kind === "ADDRESS_PROOF");
+  if (!addressProof) {
+    throw new AppError(
+      422,
+      "ADDRESS_PROOF_REQUIRED",
+      "Anexe o comprovante de endereço do titular antes de gerar o PDF do contrato mensal.",
+    );
+  }
+  if (addressProof.validationStatus !== "APPROVED" && addressProof.validationStatus !== "OVERRIDDEN") {
+    const label =
+      addressProof.validationStatus === "PENDING"
+        ? "ainda não foi validado"
+        : addressProof.validationStatus === "UNAVAILABLE"
+          ? "não pôde ser validado automaticamente"
+          : "foi reprovado na validação automática";
+    throw new AppError(
+      422,
+      "ADDRESS_PROOF_NOT_APPROVED",
+      "O comprovante de endereço " +
+        label +
+        ". Valide o comprovante ou peça a um administrador para liberá-lo antes de gerar o PDF.",
+    );
+  }
+  const sheetData = buildMonthlySheetDataFromInput({
+    number: contract.number,
+    contractType: contract.contractType,
+    profile,
+    customerName: contract.lesseeName || contract.customer.name,
+    customerCpf: contract.lesseeCpf || contract.customer.cpf,
+    customerRg: contract.customer.rg,
+    customerBirthDate: contract.customer.birthDate,
+    customerEmail: contract.customer.email,
+    customerPhone: contract.customer.phone,
+    customerAddress: customerAddressLine(contract.customer),
+    cnh: contract.customer.cnh,
+    cnhExpiry: contract.customer.cnhExpiry,
+    motorcycles: contractBikes(contract),
+    startDate: dateToIso(contract.startDate),
+    expectedEndDate: dateToIso(contract.expectedEndDate),
+    billingMode: contract.billingMode,
+    packageName: contract.packageName,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
+    dailyRateCents: contract.dailyRateCents,
+    depositCents: contract.depositCents,
+    planNameSnapshot: contract.planNameSnapshot,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    planIncludedKm: contract.planIncludedKm,
+    planExtraKmCents: contract.planExtraKmCents,
+    planBatteriesCount: contract.planBatteriesCount,
+    planIncludedItems: contract.planIncludedItems,
+    planMinMonths: contract.planMinMonths,
+    planDueDay: contract.planDueDay,
+    planTerminationFeePct: contract.planTerminationFeePct,
+    issuedAt: contract.signedAt ?? contract.createdAt,
+  });
+  return { contract, sheetData };
 }

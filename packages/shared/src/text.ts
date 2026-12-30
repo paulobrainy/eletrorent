@@ -110,7 +110,7 @@ export function addMonthsIso(isoDate: string, months: number): string {
   if (!year || !month || !day) return isoDate;
   const totalMonths = year * 12 + (month - 1) + months;
   const targetYear = Math.floor(totalMonths / 12);
-  const targetMonth = (totalMonths % 12) + 1;
+  const targetMonth = (((totalMonths % 12) + 12) % 12) + 1;
   const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
   const targetDay = Math.min(day, lastDay);
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -172,4 +172,53 @@ export function computeContractRentalCents(input: {
   }
   const days = rentalDays(input.startDate, input.expectedEndDate);
   return contractRentalCents(input.billingMode, days, input.dailyRateCents, input.itemCount);
+}
+
+export function todayIsoInTimeZone(timeZone = STORE_TIME_ZONE): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function calculateAge(birthDateIso: string | null | undefined, referenceDateIso?: string): number | null {
+  if (!birthDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(birthDateIso.slice(0, 10))) return null;
+  const refIso = referenceDateIso && /^\d{4}-\d{2}-\d{2}$/.test(referenceDateIso.slice(0, 10))
+    ? referenceDateIso.slice(0, 10)
+    : todayIsoInTimeZone();
+  const [by, bm, bd] = birthDateIso.slice(0, 10).split("-").map(Number);
+  const [ry, rm, rd] = refIso.split("-").map(Number);
+  if (!by || !bm || !bd || !ry || !rm || !rd) return null;
+  const check = new Date(Date.UTC(by, bm - 1, bd));
+  if (check.getUTCFullYear() !== by || check.getUTCMonth() !== bm - 1 || check.getUTCDate() !== bd) return null;
+  let age = ry - by;
+  if (rm < bm || (rm === bm && rd < bd)) age -= 1;
+  if (age < 0 || age > 130) return null;
+  return age;
+}
+
+export function isAddressProofRecent(issuedAtIso: string, referenceDateIso: string, maxMonths = 3): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedAtIso) || !/^\d{4}-\d{2}-\d{2}$/.test(referenceDateIso)) return false;
+  const [iy, im, id] = issuedAtIso.split("-").map(Number);
+  const check = new Date(Date.UTC(iy, im - 1, id));
+  if (check.getUTCFullYear() !== iy || check.getUTCMonth() !== im - 1 || check.getUTCDate() !== id) return false;
+  const minDate = addMonthsIso(referenceDateIso, -Math.max(1, maxMonths));
+  const today = todayIsoInTimeZone();
+  const maxDate = referenceDateIso > today ? referenceDateIso : today;
+  return issuedAtIso >= minDate && issuedAtIso <= maxDate;
+}
+
+export function slugifyFilenamePart(value: string): string {
+  const slug = value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return slug || "cliente";
 }

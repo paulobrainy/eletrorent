@@ -19,6 +19,15 @@ const schema = z.object({
   WHATSAPP_TOKEN: z.string().default(""),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
   WHATSAPP_API_VERSION: z.string().default("v21.0"),
+  ADDRESS_PROOF_AI_PROVIDER: z
+    .string()
+    .default("openai")
+    .transform((value) => value.trim().toLowerCase())
+    .pipe(z.enum(["openai", "gemini"])),
+  OPENAI_API_KEY: z.string().default(""),
+  OPENAI_ADDRESS_PROOF_MODEL: z.string().default("gpt-4o-mini"),
+  GEMINI_API_KEY: z.string().default(""),
+  GEMINI_ADDRESS_PROOF_MODEL: z.string().default("gemini-3.5-flash-lite"),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -45,4 +54,21 @@ export function whatsappConfigured(): boolean {
 
 export function signingUrl(token: string): string {
   return `${env.APP_PUBLIC_URL.replace(/\/$/, "")}/assinatura/${token}`;
+}
+
+export type AddressProofAiProvider = "openai" | "gemini";
+
+/** Configuração da IA que lê o comprovante de endereço. Nunca registre a chave em log. */
+export function addressProofAiConfig(): {
+  provider: AddressProofAiProvider;
+  model: string;
+  apiKey: string;
+  configured: boolean;
+} {
+  const provider = env.ADDRESS_PROOF_AI_PROVIDER;
+  const model =
+    (provider === "gemini" ? env.GEMINI_ADDRESS_PROOF_MODEL : env.OPENAI_ADDRESS_PROOF_MODEL).trim() ||
+    (provider === "gemini" ? "gemini-3.5-flash-lite" : "gpt-4o-mini");
+  const apiKey = (provider === "gemini" ? env.GEMINI_API_KEY : env.OPENAI_API_KEY).trim();
+  return { provider, model, apiKey, configured: apiKey.length > 0 };
 }

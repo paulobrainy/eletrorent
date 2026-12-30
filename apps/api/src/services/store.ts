@@ -17,7 +17,14 @@ export function profileIsComplete(profile: {
   city: string;
   phone: string;
 }): boolean {
-  return storeProfileSchema.safeParse(profile).success;
+  return storeProfileSchema.safeParse({
+    legalName: profile.legalName,
+    tradeName: profile.tradeName,
+    cnpj: profile.cnpj,
+    address: profile.address,
+    city: profile.city,
+    phone: profile.phone,
+  }).success;
 }
 
 export async function saveStoreProfile(input: StoreProfileInput) {
@@ -28,6 +35,17 @@ export async function saveStoreProfile(input: StoreProfileInput) {
     address: input.address,
     city: input.city,
     phone: onlyDigits(input.phone),
+    email: (input.email ?? "").trim().toLowerCase(),
+    representativeName: (input.representativeName ?? "").trim(),
+    representativeCpf: onlyDigits(input.representativeCpf ?? ""),
+    authorizedMunicipalities: (input.authorizedMunicipalities ?? "").trim(),
+    insuranceProvider: (input.insuranceProvider ?? "").trim(),
+    insurancePolicy: (input.insurancePolicy ?? "").trim(),
+    insuranceValidity: (input.insuranceValidity ?? "").trim(),
+    insuranceCoverage: (input.insuranceCoverage ?? "").trim(),
+    insuranceExclusions: (input.insuranceExclusions ?? "").trim(),
+    insuranceDeductible: (input.insuranceDeductible ?? "").trim(),
+    insuranceClaimInstructions: (input.insuranceClaimInstructions ?? "").trim(),
   };
   return prisma.storeProfile.upsert({
     where: { id: "default" },

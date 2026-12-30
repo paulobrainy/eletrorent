@@ -1,17 +1,55 @@
-import { formatCnpj, formatPhone, storeProfileSchema } from "@eletrorent/shared";
+import { formatCnpj, formatCpf, formatPhone, storeProfileSchema } from "@eletrorent/shared";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
+type StoreProfileData = {
+  legalName: string;
+  tradeName: string;
+  cnpj: string;
+  address: string;
+  city: string;
+  phone: string;
+  email?: string;
+  representativeName?: string;
+  representativeCpf?: string;
+  authorizedMunicipalities?: string;
+  insuranceProvider?: string;
+  insurancePolicy?: string;
+  insuranceValidity?: string;
+  insuranceCoverage?: string;
+  insuranceExclusions?: string;
+  insuranceDeductible?: string;
+  insuranceClaimInstructions?: string;
+};
+
 type Settings = {
-  profile: { legalName: string; tradeName: string; cnpj: string; address: string; city: string; phone: string };
+  profile: StoreProfileData;
   profileReady: boolean;
   whatsappConfigured: boolean;
 };
 
-const empty = { legalName: "", tradeName: "", cnpj: "", address: "", city: "", phone: "" };
+const empty = {
+  legalName: "",
+  tradeName: "",
+  cnpj: "",
+  address: "",
+  city: "",
+  phone: "",
+  email: "",
+  representativeName: "",
+  representativeCpf: "",
+  authorizedMunicipalities: "",
+  insuranceProvider: "",
+  insurancePolicy: "",
+  insuranceValidity: "",
+  insuranceCoverage: "",
+  insuranceExclusions: "",
+  insuranceDeductible: "",
+  insuranceClaimInstructions: "",
+};
 
 export function SettingsPage() {
   const { employee } = useAuth();
@@ -28,12 +66,23 @@ export function SettingsPage() {
     api<Settings>("/api/settings")
       .then((data) => {
         setForm({
-          legalName: data.profile.legalName,
-          tradeName: data.profile.tradeName,
+          legalName: data.profile.legalName ?? "",
+          tradeName: data.profile.tradeName ?? "",
           cnpj: data.profile.cnpj ? formatCnpj(data.profile.cnpj) : "",
-          address: data.profile.address,
-          city: data.profile.city,
+          address: data.profile.address ?? "",
+          city: data.profile.city ?? "",
           phone: data.profile.phone ? formatPhone(data.profile.phone) : "",
+          email: data.profile.email ?? "",
+          representativeName: data.profile.representativeName ?? "",
+          representativeCpf: data.profile.representativeCpf ? formatCpf(data.profile.representativeCpf) : "",
+          authorizedMunicipalities: data.profile.authorizedMunicipalities ?? "",
+          insuranceProvider: data.profile.insuranceProvider ?? "",
+          insurancePolicy: data.profile.insurancePolicy ?? "",
+          insuranceValidity: data.profile.insuranceValidity ?? "",
+          insuranceCoverage: data.profile.insuranceCoverage ?? "",
+          insuranceExclusions: data.profile.insuranceExclusions ?? "",
+          insuranceDeductible: data.profile.insuranceDeductible ?? "",
+          insuranceClaimInstructions: data.profile.insuranceClaimInstructions ?? "",
         });
         setWhatsappConfigured(data.whatsappConfigured);
       })
@@ -75,18 +124,47 @@ export function SettingsPage() {
   return (
     <div className="space-y-5">
       {notice.dialog}
-      <PageHeader title="Configurações" description="Estes dados entram no texto do contrato. O WhatsApp usa credenciais do servidor, não deste formulário." />
-      <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
+      <PageHeader title="Configurações" description="Estes dados entram no texto do contrato e no PDF formal. O WhatsApp usa credenciais do servidor, não deste formulário." />
+      <form onSubmit={onSubmit} className="card space-y-6 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
         {!isAdmin ? <Banner>Somente um administrador altera os dados da loja.</Banner> : null}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Razão social" error={fields.legalName}><input className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
-          <Field label="Nome fantasia" error={fields.tradeName}><input className="field" disabled={!isAdmin} value={form.tradeName} onChange={(event) => set("tradeName", event.target.value)} /></Field>
-          <Field label="CNPJ" error={fields.cnpj}><input className="field" disabled={!isAdmin} value={form.cnpj} onChange={(event) => set("cnpj", event.target.value)} /></Field>
-          <Field label="Telefone" error={fields.phone}><input className="field" disabled={!isAdmin} value={form.phone} onChange={(event) => set("phone", event.target.value)} /></Field>
-          <Field label="Endereço" error={fields.address}><input className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
-          <Field label="Cidade" error={fields.city}><input className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
+
+        <div className="space-y-4">
+          <h2 className="font-bold">Dados da locadora</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Razão social" error={fields.legalName}><input className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
+            <Field label="Nome fantasia" error={fields.tradeName}><input className="field" disabled={!isAdmin} value={form.tradeName} onChange={(event) => set("tradeName", event.target.value)} /></Field>
+            <Field label="CNPJ" error={fields.cnpj}><input className="field" disabled={!isAdmin} value={form.cnpj} onChange={(event) => set("cnpj", event.target.value)} /></Field>
+            <Field label="Telefone / WhatsApp" error={fields.phone}><input className="field" disabled={!isAdmin} value={form.phone} onChange={(event) => set("phone", event.target.value)} /></Field>
+            <Field label="Endereço" error={fields.address}><input className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
+            <Field label="Cidade" error={fields.city}><input className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
+            <Field label="E-mail (contato / privacidade LGPD, opcional)" error={fields.email}><input className="field" type="email" disabled={!isAdmin} value={form.email} onChange={(event) => set("email", event.target.value)} placeholder="contato@eletrorent.com.br" /></Field>
+            <Field label="Outros municípios autorizados além de Praia Grande/SP (opcional)" error={fields.authorizedMunicipalities}><input className="field" disabled={!isAdmin} value={form.authorizedMunicipalities} onChange={(event) => set("authorizedMunicipalities", event.target.value)} placeholder="Ex.: São Vicente/SP, Santos/SP" /></Field>
+            <Field label="Representante legal (opcional)" error={fields.representativeName}><input className="field" disabled={!isAdmin} value={form.representativeName} onChange={(event) => set("representativeName", event.target.value)} /></Field>
+            <Field label="CPF do representante (opcional)" error={fields.representativeCpf}><input className="field" disabled={!isAdmin} value={form.representativeCpf} onChange={(event) => set("representativeCpf", event.target.value)} /></Field>
+          </div>
         </div>
+
+        <div className="space-y-4 border-t border-ink/10 pt-5">
+          <div>
+            <h2 className="font-bold">Seguro / proteção da locação mensal</h2>
+            <p className="mt-1 text-sm text-ink/70">
+              Opcional. Quando preenchidos, estes dados aparecem automaticamente no Quadro Resumo do contrato mensal e no PDF. Se ficarem em branco, o contrato informa que as condições serão entregues em anexo antes da assinatura.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Seguradora / prestador" error={fields.insuranceProvider}><input className="field" disabled={!isAdmin} value={form.insuranceProvider} onChange={(event) => set("insuranceProvider", event.target.value)} /></Field>
+            <Field label="Instrumento / apólice" error={fields.insurancePolicy}><input className="field" disabled={!isAdmin} value={form.insurancePolicy} onChange={(event) => set("insurancePolicy", event.target.value)} /></Field>
+            <Field label="Vigência" error={fields.insuranceValidity}><input className="field" disabled={!isAdmin} value={form.insuranceValidity} onChange={(event) => set("insuranceValidity", event.target.value)} placeholder="Ex.: 01/01/2026 a 31/12/2026" /></Field>
+            <Field label="Franquia" error={fields.insuranceDeductible}><input className="field" disabled={!isAdmin} value={form.insuranceDeductible} onChange={(event) => set("insuranceDeductible", event.target.value)} placeholder="Ex.: R$ 500,00 em sinistro imputável" /></Field>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Cobertura" error={fields.insuranceCoverage}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceCoverage} onChange={(event) => set("insuranceCoverage", event.target.value)} placeholder="Eventos cobertos, inclusive entregas com EMAP" /></Field>
+            <Field label="Exclusões" error={fields.insuranceExclusions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceExclusions} onChange={(event) => set("insuranceExclusions", event.target.value)} placeholder="Principais exclusões da apólice" /></Field>
+          </div>
+          <Field label="Como acionar" error={fields.insuranceClaimInstructions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceClaimInstructions} onChange={(event) => set("insuranceClaimInstructions", event.target.value)} placeholder="Canais, prazos e passo a passo para acionamento" /></Field>
+        </div>
+
         {isAdmin ? <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar dados da loja"}</button> : null}
       </form>
       <section className="card p-5">

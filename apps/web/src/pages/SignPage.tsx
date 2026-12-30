@@ -30,6 +30,17 @@ type PublicContract = {
     address: string;
     city: string;
     phone: string;
+    email?: string;
+    representativeName?: string;
+    representativeCpf?: string;
+    authorizedMunicipalities?: string;
+    insuranceProvider?: string;
+    insurancePolicy?: string;
+    insuranceValidity?: string;
+    insuranceCoverage?: string;
+    insuranceExclusions?: string;
+    insuranceDeductible?: string;
+    insuranceClaimInstructions?: string;
   } | null;
   status: "DRAFT" | "AWAITING_SIGNATURE" | "ACTIVE" | "COMPLETED" | "CANCELLED";
   expired: boolean;
@@ -45,9 +56,10 @@ type PublicContract = {
   depositCents: number;
   lesseeName: string | null;
   lesseeCpf: string | null;
+  lesseeRg?: string | null;
+  lesseeBirthDate?: string | null;
+  lesseeEmail?: string | null;
   lesseePhone?: string | null;
-  lesseeCnh?: string | null;
-  lesseeCnhExpiry?: string | null;
   address: string | null;
   terms: string | null;
   tokenExpiresAt: string | null;
@@ -308,15 +320,28 @@ function monthlySheetData(contract: PublicContract): MonthlyContractSheetData {
       address: contract.storeProfile?.address ?? "",
       city: contract.storeProfile?.city ?? "",
       phone: contract.storeProfile?.phone ?? "",
+      email: contract.storeProfile?.email ?? null,
+      representativeName: contract.storeProfile?.representativeName ?? null,
+      representativeCpf: contract.storeProfile?.representativeCpf ?? null,
+      authorizedMunicipalities: contract.storeProfile?.authorizedMunicipalities ?? null,
+      insuranceProvider: contract.storeProfile?.insuranceProvider ?? null,
+      insurancePolicy: contract.storeProfile?.insurancePolicy ?? null,
+      insuranceValidity: contract.storeProfile?.insuranceValidity ?? null,
+      insuranceCoverage: contract.storeProfile?.insuranceCoverage ?? null,
+      insuranceExclusions: contract.storeProfile?.insuranceExclusions ?? null,
+      insuranceDeductible: contract.storeProfile?.insuranceDeductible ?? null,
+      insuranceClaimInstructions: contract.storeProfile?.insuranceClaimInstructions ?? null,
     },
     lesseeName: contract.lesseeName ?? "",
     lesseeCpf: contract.lesseeCpf ?? "",
+    lesseeRg: contract.lesseeRg ?? null,
+    lesseeBirthDate: contract.lesseeBirthDate ?? null,
+    lesseeEmail: contract.lesseeEmail ?? null,
     lesseePhone: contract.lesseePhone ?? "",
     lesseeAddress: contract.address,
-    lesseeCnh: contract.lesseeCnh ?? null,
-    lesseeCnhExpiry: contract.lesseeCnhExpiry ?? null,
     startDate: contract.startDate,
     expectedEndDate: contract.expectedEndDate,
+    startTime: contract.startTime,
     vehicles: bikes.map((bike) => ({
       code: bike.code,
       brand: bike.brand,
@@ -337,7 +362,7 @@ function monthlySheetData(contract: PublicContract): MonthlyContractSheetData {
       depositCents: contract.depositCents,
       batteriesCount: contract.planBatteriesCount ?? 1,
       minMonths: contract.planMinMonths ?? 3,
-      earlyTerminationFeePct: contract.planTerminationFeePct ?? 30,
+      earlyTerminationFeePct: contract.planTerminationFeePct ?? 20,
       includedItems: contract.planIncludedItems ?? "",
       dueDay: contract.planDueDay ?? null,
     },

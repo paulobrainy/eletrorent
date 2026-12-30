@@ -491,3 +491,13 @@ Confirmados no código ou no `README.md`:
 - A comparação de atraso no detalhe usa a data local do browser, enquanto as datas do contrato são gravadas como meia-noite UTC.
 
 Nesta sessão de 2026-11-07, `npm run typecheck` passou depois da última alteração de código. O browser local conferiu popups, papéis da equipe, pacotes, ordem, rótulos e o valor só depois do pacote. Não foi conferido no browser o horário atual da diária nem a frase de roubo com o valor da moto. O conteúdo de `apps/api/.env`, deploy e proteção da branch `main` não foram investigados.
+
+## Validação do comprovante de endereço por IA
+
+Na locação mensal, o comprovante de endereço anexado ao contrato é lido por IA multimodal (imagem ou PDF) e o servidor aplica regras fixas.
+
+- Provedor: `ADDRESS_PROOF_AI_PROVIDER` (`openai`, padrão, ou `gemini`). OpenAI usa a Responses API com `input_file` (PDF) ou `input_image`, e saída estruturada `json_schema`. Gemini usa `generateContent` com `inline_data` e `responseJsonSchema`. As chamadas usam `fetch` nativo, sem SDK, com timeout de 30 segundos.
+- A IA só extrai: tipo, titular, endereço, CEP, emissão, vencimento, mês de referência e confiança. O servidor decide `APPROVED` ou `REJECTED` conferindo tipo aceito, nome do titular contra o cliente (`matchHolderName`, em `packages/shared/src/addressProof.ts`) e data nos últimos 3 meses antes do início (emissão, senão vencimento com até 31 dias depois do início, senão último dia do mês de referência). Falha, timeout ou falta de chave viram `UNAVAILABLE`.
+- A leitura da IA fica em cache de memória por sha256 do arquivo, provedor e modelo, por 30 minutos. A pré-análise do formulário (`POST /api/address-proof/analyze`) e o salvamento usam esse cache, mas a decisão é sempre recalculada no servidor. Falhas não entram no cache.
+- Contrato mensal só é criado, e o PDF formal só é gerado, com o comprovante `APPROVED` ou `OVERRIDDEN`. A liberação manual é só de `ADMIN`, com motivo de pelo menos 10 caracteres, e grava quem liberou, quando e o motivo, além de `AuditLog`.
+- Contratos mensais anteriores à validação ficam `PENDING` ("Não validado") e precisam de revalidação ou liberação antes do PDF.

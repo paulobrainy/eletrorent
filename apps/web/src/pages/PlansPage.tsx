@@ -366,7 +366,7 @@ function PlanModal({
   const [batteriesCount, setBatteriesCount] = useState(plan ? String(plan.batteriesCount) : "1");
   const [minMonths, setMinMonths] = useState(plan ? String(plan.minMonths) : "3");
   const [earlyTerminationFeePct, setEarlyTerminationFeePct] = useState(
-    plan ? String(plan.earlyTerminationFeePct) : "30",
+    plan ? String(plan.earlyTerminationFeePct) : "20",
   );
   const [includedItems, setIncludedItems] = useState(plan?.includedItems ?? "");
   const [notes, setNotes] = useState(plan?.notes ?? "");
@@ -504,7 +504,7 @@ function PlanModal({
               onChange={(e) => setMinMonths(e.target.value)}
             />
           </Field>
-          <Field label="Multa rescisória (% parcelas restantes)" error={fields.earlyTerminationFeePct}>
+          <Field label="Multa rescisória (% proporcional aos dias restantes)" error={fields.earlyTerminationFeePct}>
             <input
               className="field"
               type="number"
