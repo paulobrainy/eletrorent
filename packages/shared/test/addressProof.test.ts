@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ADDRESS_PROOF_AI_PROVIDERS,
+  ADDRESS_PROOF_VALIDATION_STATUSES,
+  canUseAddressProof,
+  isAddressProofValidationEnabled,
   checkAddressProofDate,
   decideAddressProof,
   matchHolderName,
   referenceMonthEndIso,
   type AddressProofExtraction,
 } from "../src/addressProof";
+import { isAddressProofRecent } from "../src/text";
 
 describe("matchHolderName", () => {
   it("aprova nome completo igual", () => {
@@ -132,5 +137,34 @@ describe("decideAddressProof", () => {
     const result = decideAddressProof({ ...base, holderName: "MARIA OLIVEIRA" }, "João Carlos Souza Pereira", "2026-12-30");
     assert.equal(result.status, "REJECTED");
     assert.ok(result.reasons.some((reason) => reason.includes("não corresponde ao cliente cadastrado")));
+  });
+});
+
+describe("validação do comprovante ligada ou desligada", () => {
+  it("só ativa com openai ou gemini", () => {
+    assert.deepEqual([...ADDRESS_PROOF_AI_PROVIDERS], ["off", "openai", "gemini"]);
+    assert.equal(isAddressProofValidationEnabled("off"), false);
+    assert.equal(isAddressProofValidationEnabled(undefined), false);
+    assert.equal(isAddressProofValidationEnabled("openai"), true);
+    assert.equal(isAddressProofValidationEnabled("gemini"), true);
+  });
+
+  it("off não bloqueia por status; openai e gemini exigem aprovação ou liberação", () => {
+    for (const status of [...ADDRESS_PROOF_VALIDATION_STATUSES, null, undefined] as const) {
+      assert.equal(canUseAddressProof(status, isAddressProofValidationEnabled("off")), true);
+      for (const provider of ["openai", "gemini"]) {
+        assert.equal(
+          canUseAddressProof(status, isAddressProofValidationEnabled(provider)),
+          status === "APPROVED" || status === "OVERRIDDEN",
+        );
+      }
+    }
+  });
+
+  it("data de emissão informada manualmente precisa estar nos últimos 3 meses", () => {
+    assert.equal(isAddressProofRecent("2026-09-30", "2026-12-30", 3), true);
+    assert.equal(isAddressProofRecent("2026-09-29", "2026-12-30", 3), false);
+    assert.equal(isAddressProofRecent("", "2026-12-30", 3), false);
+    assert.equal(isAddressProofRecent("2026-02-30", "2026-12-30", 3), false);
   });
 });

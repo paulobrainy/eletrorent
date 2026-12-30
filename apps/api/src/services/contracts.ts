@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   calculateAge,
+  canUseAddressProof,
+  isAddressProofRecent,
   CONTRACT_DOCUMENT_ALLOWED_MIMES,
   CONTRACT_DOCUMENT_MAX_BYTES,
   contractNumber,
@@ -21,11 +23,12 @@ import {
 } from "@eletrorent/shared";
 import {
   analyzeAddressProof,
+  assertAddressProofValidationEnabled,
   resolveAddressProofValidation,
   validationColumns,
   type AddressProofAnalysis,
 } from "./addressProofValidation";
-import { env, signingUrl } from "../env";
+import { addressProofValidationEnabled, env, signingUrl } from "../env";
 import { AppError, dateToIso, emptyToNull, parseDate } from "../lib/http";
 import { prisma } from "../lib/prisma";
 import { buildMonthlySheetDataFromInput, renderContractText } from "./contractText";
@@ -266,11 +269,19 @@ async function recordSend(contractId: string, to: string, body: string) {
 
 export function decodeAddressProofUpload(
   input: ContractDocumentUploadInput,
-  _contractStartDate?: string,
+  contractStartDate?: string,
 ): { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date } {
   const allowed = CONTRACT_DOCUMENT_ALLOWED_MIMES as readonly string[];
   if (!allowed.includes(input.mimeType)) {
     throw new AppError(422, "VALIDATION", "O comprovante de endereço deve ser PDF, JPG ou PNG.");
+  }
+  // Sem IA, vale a data de emissão informada manualmente, como antes da validação automática.
+  if (!addressProofValidationEnabled() && contractStartDate !== undefined && !isAddressProofRecent(input.issuedAt, contractStartDate, 3)) {
+    throw new AppError(
+      422,
+      "ADDRESS_PROOF_EXPIRED",
+      "O comprovante de endereço precisa ter sido emitido nos últimos 3 meses em relação à data de início do contrato.",
+    );
   }
   const cleanBase64 = input.dataBase64.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
   const buffer = Buffer.from(cleanBase64, "base64");
@@ -298,7 +309,7 @@ export async function createContract(employeeId: string, input: ContractInput, a
     status: "APPROVED" | "OVERRIDDEN";
     override: { reason: string; byId: string; byName: string } | null;
   } | null = null;
-  if (input.contractType === "MONTHLY" && input.addressProof) {
+  if (addressProofValidationEnabled() && input.contractType === "MONTHLY" && input.addressProof) {
     const proofCustomer = await prisma.customer.findUnique({
       where: { id: input.customerId },
       select: { name: true },
@@ -883,23 +894,28 @@ export async function uploadContractDocument(
   if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
   const decoded = decodeAddressProofUpload(input, dateToIso(contract.startDate));
 
-  // Substituição: roda a validação de novo. Reprovado ou indisponível é salvo com esse status
-  // (o PDF fica bloqueado) e pode ser liberado depois por um administrador.
-  const analysis = await analyzeAddressProof({
-    mimeType: decoded.mimeType,
-    dataBase64: Buffer.from(decoded.data).toString("base64"),
-    customerName: customerNameForProof(contract),
-    startDate: dateToIso(contract.startDate),
-    informedIssuedAt: input.issuedAt,
-  });
-  let status: "APPROVED" | "REJECTED" | "UNAVAILABLE" | "OVERRIDDEN" = analysis.status;
+  let columns: ReturnType<typeof validationColumns> | Record<string, never> = {};
+  let status: "PENDING" | "APPROVED" | "REJECTED" | "UNAVAILABLE" | "OVERRIDDEN" = "PENDING";
+  let analysis: AddressProofAnalysis | null = null;
   let override: { reason: string; byId: string; byName: string } | null = null;
-  if (analysis.status !== "APPROVED" && input.overrideReason?.trim()) {
-    const resolved = resolveAddressProofValidation(analysis, input.overrideReason, actor);
-    status = resolved.status;
-    override = resolved.override;
+  if (addressProofValidationEnabled()) {
+    // Substituição: roda a validação de novo. Reprovado ou indisponível é salvo com esse status
+    // (o PDF fica bloqueado) e pode ser liberado depois por um administrador.
+    analysis = await analyzeAddressProof({
+      mimeType: decoded.mimeType,
+      dataBase64: Buffer.from(decoded.data).toString("base64"),
+      customerName: customerNameForProof(contract),
+      startDate: dateToIso(contract.startDate),
+      informedIssuedAt: input.issuedAt,
+    });
+    status = analysis.status;
+    if (analysis.status !== "APPROVED" && input.overrideReason?.trim()) {
+      const resolved = resolveAddressProofValidation(analysis, input.overrideReason, actor);
+      status = resolved.status;
+      override = resolved.override;
+    }
+    columns = validationColumns(analysis, status === "OVERRIDDEN" ? "OVERRIDDEN" : "APPROVED", override);
   }
-  const columns = validationColumns(analysis, status === "OVERRIDDEN" ? "OVERRIDDEN" : "APPROVED", override);
 
   const created = await prisma.$transaction(async (tx) => {
     await tx.contractDocument.deleteMany({
@@ -931,9 +947,13 @@ export async function uploadContractDocument(
           kind: doc.kind,
           fileName: doc.fileName,
           validationStatus: status,
-          reasons: analysis.reasons,
-          sha256: analysis.sha256,
-          overrideReason: override?.reason ?? null,
+          ...(analysis
+            ? {
+                reasons: analysis.reasons,
+                sha256: analysis.sha256,
+                overrideReason: override?.reason ?? null,
+              }
+            : {}),
         },
       },
     });
@@ -948,6 +968,7 @@ export async function revalidateContractDocument(contractId: string, docId: stri
   if (actor.role !== "ADMIN") {
     throw new AppError(403, "FORBIDDEN", "Apenas um administrador pode revalidar o comprovante de endereço.");
   }
+  assertAddressProofValidationEnabled();
   const doc = await prisma.contractDocument.findFirst({
     where: { id: docId, contractId },
     include: {
@@ -1010,6 +1031,7 @@ export async function overrideContractDocument(
   if (actor.role !== "ADMIN") {
     throw new AppError(403, "FORBIDDEN", "Apenas um administrador pode liberar manualmente o comprovante de endereço.");
   }
+  assertAddressProofValidationEnabled();
   const doc = await prisma.contractDocument.findFirst({
     where: { id: docId, contractId },
     select: { id: true, validationStatus: true },
@@ -1090,7 +1112,7 @@ export async function getMonthlyContractSheetDataForPdf(contractId: string) {
       "Anexe o comprovante de endereço do titular antes de gerar o PDF do contrato mensal.",
     );
   }
-  if (addressProof.validationStatus !== "APPROVED" && addressProof.validationStatus !== "OVERRIDDEN") {
+  if (!canUseAddressProof(addressProof.validationStatus, addressProofValidationEnabled())) {
     const label =
       addressProof.validationStatus === "PENDING"
         ? "ainda não foi validado"

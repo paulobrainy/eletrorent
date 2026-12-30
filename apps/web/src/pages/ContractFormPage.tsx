@@ -1,9 +1,10 @@
-import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
+import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, isAddressProofRecent, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
 import { readAddressProofFile } from "../lib/files";
+import { useAddressProofValidation } from "../lib/addressProofValidation";
 import { FilePicker } from "../components/FilePicker";
 import { AddressProofValidationCard, type AddressProofAnalysisView } from "../components/AddressProofValidationCard";
 import { useAuth } from "../lib/auth";
@@ -111,6 +112,7 @@ export function ContractFormPage() {
   const [mProofAnalyzing, setMProofAnalyzing] = useState(false);
   const [mProofOverrideReason, setMProofOverrideReason] = useState("");
   const proofAnalysisSeq = useRef(0);
+  const { proofValidation, loadProofValidation } = useAddressProofValidation();
   const { employee: sessionEmployee } = useAuth();
   const isAdmin = sessionEmployee?.role === "ADMIN";
   const [lines, setLines] = useState<Draft[]>([]);
@@ -448,6 +450,12 @@ export function ContractFormPage() {
     issuedAt: string,
   ) {
     const seq = ++proofAnalysisSeq.current;
+    try {
+      if (!(await loadProofValidation())) return;
+    } catch {
+      return;
+    }
+    if (seq !== proofAnalysisSeq.current) return;
     if (!customerId) {
       setMProofAnalysis(null);
       setMProofAnalyzing(false);
@@ -526,19 +534,34 @@ export function ContractFormPage() {
       setError("Informe a data de emissão do comprovante.");
       return;
     }
-    if (mProofAnalyzing) {
-      setError("Aguarde a validação do comprovante de endereço.");
-      return;
+    // Se a configuração não puder ser consultada, o servidor decide ao salvar.
+    let validationActive = proofValidation;
+    if (validationActive === null) {
+      try {
+        validationActive = await loadProofValidation();
+      } catch {
+        validationActive = null;
+      }
     }
     const proofApproved = mProofAnalysis?.status === "APPROVED";
-    const proofOverrideOk = isAdmin && mProofOverrideReason.trim().length >= 10;
-    if (!proofApproved && !proofOverrideOk) {
-      setMProofError(
-        isAdmin
-          ? "O comprovante não foi aprovado. Troque o arquivo ou libere manualmente informando o motivo (mínimo 10 caracteres)."
-          : "O comprovante não foi aprovado. Troque o arquivo ou peça a um administrador para liberar manualmente.",
-      );
-      setError("O comprovante de endereço precisa estar aprovado ou liberado por um administrador.");
+    const proofOverrideOk = validationActive === true && isAdmin && mProofOverrideReason.trim().length >= 10;
+    if (validationActive === true) {
+      if (mProofAnalyzing) {
+        setError("Aguarde a validação do comprovante de endereço.");
+        return;
+      }
+      if (!proofApproved && !proofOverrideOk) {
+        setMProofError(
+          isAdmin
+            ? "O comprovante não foi aprovado. Troque o arquivo ou libere manualmente informando o motivo (mínimo 10 caracteres)."
+            : "O comprovante não foi aprovado. Troque o arquivo ou peça a um administrador para liberar manualmente.",
+        );
+        setError("O comprovante de endereço precisa estar aprovado ou liberado por um administrador.");
+        return;
+      }
+    } else if (validationActive === false && !isAddressProofRecent(mProofIssuedAt, mStartDate || todayIso(), 3)) {
+      setMProofError("O comprovante precisa ter sido emitido nos últimos 3 meses em relação à data de início.");
+      setError("Comprovante de endereço fora do prazo de 3 meses.");
       return;
     }
     setMProofError("");
@@ -793,9 +816,10 @@ export function ContractFormPage() {
                   />
                 </Field>
               </div>
-              {mProofFile && !mCustomerId ? (
+              {proofValidation === true && mProofFile && !mCustomerId ? (
                 <p className="text-xs font-semibold">Selecione o cliente para validar o comprovante de endereço.</p>
               ) : null}
+              {proofValidation === true ? (
               <AddressProofValidationCard
                 analysis={mProofAnalysis}
                 loading={mProofAnalyzing}
@@ -807,6 +831,7 @@ export function ContractFormPage() {
                   onReasonChange: setMProofOverrideReason,
                 }}
               />
+              ) : null}
             </div>
 
             <div className="rounded-xl bg-canvas px-4 py-3 text-sm">

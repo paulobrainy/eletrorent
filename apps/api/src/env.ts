@@ -1,6 +1,7 @@
 import path from "node:path";
 import dotenv from "dotenv";
 import { z } from "zod";
+import { ADDRESS_PROOF_AI_PROVIDERS, isAddressProofValidationEnabled, type AddressProofAiProviderSetting } from "@eletrorent/shared";
 import { assertDatabaseTarget, resolveAppEnv } from "./lib/databaseTarget";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
@@ -21,9 +22,9 @@ const schema = z.object({
   WHATSAPP_API_VERSION: z.string().default("v21.0"),
   ADDRESS_PROOF_AI_PROVIDER: z
     .string()
-    .default("openai")
-    .transform((value) => value.trim().toLowerCase())
-    .pipe(z.enum(["openai", "gemini"])),
+    .default("off")
+    .transform((value) => value.trim().toLowerCase() || "off")
+    .pipe(z.enum(ADDRESS_PROOF_AI_PROVIDERS)),
   OPENAI_API_KEY: z.string().default(""),
   OPENAI_ADDRESS_PROOF_MODEL: z.string().default("gpt-4o-mini"),
   GEMINI_API_KEY: z.string().default(""),
@@ -58,14 +59,21 @@ export function signingUrl(token: string): string {
 
 export type AddressProofAiProvider = "openai" | "gemini";
 
+export function addressProofValidationEnabled(): boolean {
+  return isAddressProofValidationEnabled(env.ADDRESS_PROOF_AI_PROVIDER);
+}
+
 /** Configuração da IA que lê o comprovante de endereço. Nunca registre a chave em log. */
 export function addressProofAiConfig(): {
-  provider: AddressProofAiProvider;
+  provider: AddressProofAiProviderSetting;
   model: string;
   apiKey: string;
   configured: boolean;
 } {
   const provider = env.ADDRESS_PROOF_AI_PROVIDER;
+  if (provider === "off") {
+    return { provider, model: "", apiKey: "", configured: false };
+  }
   const model =
     (provider === "gemini" ? env.GEMINI_ADDRESS_PROOF_MODEL : env.OPENAI_ADDRESS_PROOF_MODEL).trim() ||
     (provider === "gemini" ? "gemini-3.5-flash-lite" : "gpt-4o-mini");

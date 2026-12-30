@@ -2,6 +2,7 @@ import { centsToInput, motorcycleSchema, motorcycleStatusLabel, reaisToCents } f
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useNotice } from "../components/NoticeDialog";
 import { Banner, Field, Loading, PageHeader } from "../components/ui";
 
@@ -35,6 +36,7 @@ export function MotorcycleFormPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const notice = useNotice();
+  const { employee } = useAuth();
 
   useEffect(() => {
     if (!id) return;
@@ -124,7 +126,7 @@ export function MotorcycleFormPage() {
   return (
     <div>
       {notice.dialog}
-      <PageHeader title={id ? "Motocicleta" : "Nova moto"} description="O status Locada e Reservada é definido pelo contrato, não por este formulário." />
+      <PageHeader title={id ? "Editar moto" : "Nova moto"} description="O status Locada e Reservada é definido pelo contrato, não por este formulário." />
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="grid gap-4 md:grid-cols-2">
@@ -150,7 +152,7 @@ export function MotorcycleFormPage() {
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>
           <Link to="/motos" className="btn-secondary">Voltar</Link>
-          {id && contracts === 0 && !lockedStatus ? (
+          {id && employee?.role === "ADMIN" && contracts === 0 && !lockedStatus ? (
             confirmDelete ? (
               <button type="button" className="btn-secondary" disabled={saving} onClick={() => void remove()}>Confirmar exclusão</button>
             ) : (

@@ -281,7 +281,7 @@ Antes do Zod, `SignPage` recusa o envio se `drawn` for falso, com a frase "Desen
 
 ### Cadastros
 
-Clientes e motos têm lista, formulário de criação e o mesmo formulário para edição. A exclusão chama `DELETE` e a API bloqueia quando existe qualquer contrato, em qualquer status.
+Clientes e motos têm lista, formulário de criação e o mesmo formulário para edição. A exclusão chama `DELETE` e a API bloqueia quando existe qualquer contrato, em qualquer status. A lista de motos tem o botão Editar, que abre `/motos/:id`, e, somente para `ADMIN`, o botão Excluir com confirmação. `DELETE /api/motorcycles/:id` exige `ADMIN` e retorna 409 se a moto estiver locada, reservada ou vinculada a qualquer contrato ou item de contrato, sugerindo marcá-la como Inativa pela edição. A exclusão bem-sucedida e seu `AuditLog` são gravados na mesma transação.
 
 Código, placa e chassi da moto são gravados em maiúsculas. O cadastro da moto também grava `assetValueCents` (rótulo "Valor pago (R$)"), inteiro positivo até `10_000_000_00`. Motos já existentes recebem `0` pela migração `20261107192400_motorcycle_asset_value`. CPF e telefone de cliente são gravados só com dígitos. E-mail de cliente vazio vira `null`.
 
@@ -322,8 +322,9 @@ Todos os caminhos abaixo existem nos arquivos de rota citados.
 | `GET /api/auth/me` | sessão | `apps/api/src/routes/auth.ts` |
 | `GET /api/dashboard` | sessão | `apps/api/src/routes/dashboard.ts` |
 | `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id` | sessão | `apps/api/src/routes/customers.ts` |
-| `GET/POST /api/motorcycles`, `GET/PATCH/DELETE /api/motorcycles/:id` | sessão | `apps/api/src/routes/motorcycles.ts` |
+| `GET/POST /api/motorcycles`, `GET/PATCH/DELETE /api/motorcycles/:id` | sessão; `DELETE` exige `ADMIN` | `apps/api/src/routes/motorcycles.ts` |
 | `GET/POST /api/contracts`, `GET /api/contracts/:id` | sessão | `apps/api/src/routes/contracts.ts` |
+| `GET /api/address-proof/config` | sessão | `apps/api/src/routes/addressProof.ts` |
 | `POST /api/contracts/:id/issue` | sessão | `apps/api/src/routes/contracts.ts` |
 | `POST /api/contracts/:id/whatsapp` | sessão | `apps/api/src/routes/contracts.ts` |
 | `POST /api/contracts/:id/cancel` | sessão | `apps/api/src/routes/contracts.ts` |
@@ -494,10 +495,14 @@ Nesta sessão de 2026-11-07, `npm run typecheck` passou depois da última altera
 
 ## Validação do comprovante de endereço por IA
 
-Na locação mensal, o comprovante de endereço anexado ao contrato é lido por IA multimodal (imagem ou PDF) e o servidor aplica regras fixas.
+Na locação mensal, o comprovante de endereço é obrigatório: PDF, JPG ou PNG de até 5 MB. `ADDRESS_PROOF_AI_PROVIDER` aceita `off`, `openai` ou `gemini`. O padrão é `off`, também quando a variável não está definida.
 
-- Provedor: `ADDRESS_PROOF_AI_PROVIDER` (`openai`, padrão, ou `gemini`). OpenAI usa a Responses API com `input_file` (PDF) ou `input_image`, e saída estruturada `json_schema`. Gemini usa `generateContent` com `inline_data` e `responseJsonSchema`. As chamadas usam `fetch` nativo, sem SDK, com timeout de 30 segundos.
+- `off`: o comprovante é apenas anexado. A data de emissão é informada manualmente e precisa estar nos últimos 3 meses em relação ao início do contrato (`isAddressProofRecent`). O sistema não chama nenhuma IA, não grava análise e deixa o documento com o status inicial `PENDING`. A criação do contrato, a substituição do comprovante e a geração do PDF não dependem do status de validação, inclusive em contratos anteriores. A tela mostra somente a escolha do arquivo e a data de emissão. As ações de análise, revalidação e liberação manual respondem 409.
+- Para ligar: defina `ADDRESS_PROOF_AI_PROVIDER=openai` e `OPENAI_API_KEY`, ou `ADDRESS_PROOF_AI_PROVIDER=gemini` e `GEMINI_API_KEY`, e reinicie a API. Nesse caso, o comprovante é lido por IA multimodal (imagem ou PDF) e o servidor aplica as regras abaixo.
+- `GET /api/address-proof/config` (sessão) devolve `validationEnabled`, que informa ao front se a validação está ativa.
+
+- Provedor: `ADDRESS_PROOF_AI_PROVIDER` (`off`, padrão, `openai` ou `gemini`). OpenAI usa a Responses API com `input_file` (PDF) ou `input_image`, e saída estruturada `json_schema`. Gemini usa `generateContent` com `inline_data` e `responseJsonSchema`. As chamadas usam `fetch` nativo, sem SDK, com timeout de 30 segundos.
 - A IA só extrai: tipo, titular, endereço, CEP, emissão, vencimento, mês de referência e confiança. O servidor decide `APPROVED` ou `REJECTED` conferindo tipo aceito, nome do titular contra o cliente (`matchHolderName`, em `packages/shared/src/addressProof.ts`) e data nos últimos 3 meses antes do início (emissão, senão vencimento com até 31 dias depois do início, senão último dia do mês de referência). Falha, timeout ou falta de chave viram `UNAVAILABLE`.
 - A leitura da IA fica em cache de memória por sha256 do arquivo, provedor e modelo, por 30 minutos. A pré-análise do formulário (`POST /api/address-proof/analyze`) e o salvamento usam esse cache, mas a decisão é sempre recalculada no servidor. Falhas não entram no cache.
-- Contrato mensal só é criado, e o PDF formal só é gerado, com o comprovante `APPROVED` ou `OVERRIDDEN`. A liberação manual é só de `ADMIN`, com motivo de pelo menos 10 caracteres, e grava quem liberou, quando e o motivo, além de `AuditLog`.
-- Contratos mensais anteriores à validação ficam `PENDING` ("Não validado") e precisam de revalidação ou liberação antes do PDF.
+- Com `openai` ou `gemini`, o contrato mensal só é criado, e o PDF formal só é gerado, com o comprovante `APPROVED` ou `OVERRIDDEN`. A liberação manual é só de `ADMIN`, com motivo de pelo menos 10 caracteres, e grava quem liberou, quando e o motivo, além de `AuditLog`.
+- Com a validação ligada, contratos mensais anteriores à validação ou criados com `off` ficam `PENDING` ("Não validado") e precisam de revalidação ou liberação antes do PDF.

@@ -86,6 +86,22 @@ export type AddressProofDecision = {
   nameMatched: boolean;
 };
 
+export const ADDRESS_PROOF_AI_PROVIDERS = ["off", "openai", "gemini"] as const;
+export type AddressProofAiProviderSetting = (typeof ADDRESS_PROOF_AI_PROVIDERS)[number];
+
+/** A validação por IA só fica ativa quando o provedor é openai ou gemini. O padrão é off. */
+export function isAddressProofValidationEnabled(provider: string | null | undefined): boolean {
+  return provider === "openai" || provider === "gemini";
+}
+
+/** Com a validação desligada, basta o comprovante estar anexado. Ligada, exige aprovação ou liberação manual. */
+export function canUseAddressProof(
+  status: AddressProofValidationStatus | null | undefined,
+  validationEnabled: boolean,
+): boolean {
+  return !validationEnabled || isAddressProofCleared(status);
+}
+
 export function isAddressProofCleared(status: AddressProofValidationStatus | null | undefined): boolean {
   return status === "APPROVED" || status === "OVERRIDDEN";
 }
