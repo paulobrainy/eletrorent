@@ -1,4 +1,6 @@
 import {
+  canUseAddressProof,
+  isAddressProofRecent,
   customerAddressLine,
   equipmentSheet,
   contractSheetMatchesSnapshot,
@@ -28,6 +30,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { downloadContractPdf, formatFileSize, readAddressProofFile } from "../lib/files";
+import { useAddressProofValidation } from "../lib/addressProofValidation";
 import { ContractSheet } from "../components/ContractSheet";
 import { MonthlyContractSheet } from "../components/MonthlyContractSheet";
 import { FilePicker } from "../components/FilePicker";
@@ -212,6 +215,7 @@ export function ContractDetailPage() {
   const [releaseReason, setReleaseReason] = useState("");
   const [validationBusy, setValidationBusy] = useState(false);
   const proofSeq = useRef(0);
+  const { proofValidation, loadProofValidation } = useAddressProofValidation();
   const { employee: sessionEmployee } = useAuth();
   const isAdmin = sessionEmployee?.role === "ADMIN";
   const [expenseOpen, setExpenseOpen] = useState(false);
@@ -325,6 +329,12 @@ export function ContractDetailPage() {
     target: Contract,
   ) {
     const seq = ++proofSeq.current;
+    try {
+      if (!(await loadProofValidation())) return;
+    } catch {
+      return;
+    }
+    if (seq !== proofSeq.current) return;
     setProofAnalyzing(true);
     setProofAnalysis(null);
     try {
@@ -362,7 +372,7 @@ export function ContractDetailPage() {
   }
 
   async function handleRevalidate(docId: string) {
-    if (!contract || validationBusy) return;
+    if (!contract || validationBusy || proofValidation !== true) return;
     setValidationBusy(true);
     setProofError("");
     try {
@@ -379,7 +389,7 @@ export function ContractDetailPage() {
   }
 
   async function handleOverride(docId: string) {
-    if (!contract || validationBusy) return;
+    if (!contract || validationBusy || proofValidation !== true) return;
     setValidationBusy(true);
     setProofError("");
     try {
@@ -408,12 +418,24 @@ export function ContractDetailPage() {
       setProofError("Informe a data de emissão do comprovante.");
       return;
     }
-    if (proofAnalyzing) {
+    let validationActive = proofValidation;
+    if (validationActive === null) {
+      try {
+        validationActive = await loadProofValidation();
+      } catch {
+        validationActive = null;
+      }
+    }
+    if (validationActive === false && !isAddressProofRecent(proofIssuedAt, contract.startDate, 3)) {
+      setProofError("O comprovante precisa ter sido emitido nos últimos 3 meses em relação à data de início do contrato.");
+      return;
+    }
+    if (validationActive === true && proofAnalyzing) {
       setProofError("Aguarde a validação do comprovante de endereço.");
       return;
     }
     const uploadApproved = proofAnalysis?.status === "APPROVED";
-    const uploadOverrideOk = isAdmin && proofOverrideReason.trim().length >= 10;
+    const uploadOverrideOk = validationActive === true && isAdmin && proofOverrideReason.trim().length >= 10;
     setProofBusy(true);
     setProofError("");
     try {
@@ -435,7 +457,7 @@ export function ContractDetailPage() {
       setProofOverrideReason("");
       setShowReplaceProof(false);
       notice.open(
-        uploaded.validationStatus === "APPROVED" || uploaded.validationStatus === "OVERRIDDEN"
+        canUseAddressProof(uploaded.validationStatus, validationActive === true)
           ? "Comprovante de endereço salvo."
           : "Comprovante salvo, mas não aprovado na validação. O PDF fica bloqueado até a aprovação ou liberação por um administrador.",
       );
@@ -469,7 +491,7 @@ export function ContractDetailPage() {
   const isMonthly = contract.contractType === "MONTHLY";
   const currentProof = contract.documents?.find((d) => d.kind === "ADDRESS_PROOF");
   const proofCleared = Boolean(
-    currentProof && (currentProof.validationStatus === "APPROVED" || currentProof.validationStatus === "OVERRIDDEN"),
+    currentProof && canUseAddressProof(currentProof.validationStatus, proofValidation === true),
   );
   const pdfBlockedReason = !currentProof
     ? "Anexe o comprovante de endereço do titular para liberar o PDF."
@@ -626,7 +648,7 @@ export function ContractDetailPage() {
                   </button>
                 </div>
               </div>
-              {!showReplaceProof ? (
+              {proofValidation === true && !showReplaceProof ? (
                 <AddressProofValidationCard
                   analysis={{
                     status: proofStatus,
@@ -679,7 +701,7 @@ export function ContractDetailPage() {
                   />
                 </Field>
               </div>
-              {proofFile ? (
+              {proofValidation === true && proofFile ? (
                 <AddressProofValidationCard
                   analysis={proofAnalysis}
                   loading={proofAnalyzing}

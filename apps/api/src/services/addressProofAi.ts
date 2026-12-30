@@ -4,7 +4,9 @@ import {
   type AddressProofDocumentType,
   type AddressProofExtraction,
 } from "@eletrorent/shared";
+import type { AddressProofAiProviderSetting } from "@eletrorent/shared";
 import { addressProofAiConfig, type AddressProofAiProvider } from "../env";
+import { AppError } from "../lib/http";
 
 export const ADDRESS_PROOF_AI_TIMEOUT_MS = 30_000;
 
@@ -23,7 +25,7 @@ type FetchLike = typeof fetch;
 export type AddressProofAiOptions = {
   fetchImpl?: FetchLike;
   timeoutMs?: number;
-  config?: { provider: AddressProofAiProvider; model: string; apiKey: string; configured: boolean };
+  config?: { provider: AddressProofAiProviderSetting; model: string; apiKey: string; configured: boolean };
 };
 
 const nullableString = z.union([z.string(), z.null()]).optional();
@@ -255,6 +257,10 @@ export async function extractAddressProof(
   options: AddressProofAiOptions = {},
 ): Promise<AddressProofAiResult> {
   const config = options.config ?? addressProofAiConfig();
+  // Desligada: nenhuma chamada de IA, mesmo que haja chave configurada.
+  if (config.provider === "off") {
+    throw new AppError(409, "ADDRESS_PROOF_VALIDATION_OFF", "A validação automática do comprovante de endereço está desligada.");
+  }
   const { provider, model } = config;
   if (!config.configured) {
     return { ok: false, provider, model, error: "A validação automática não está configurada (chave da IA ausente)." };

@@ -78,6 +78,13 @@ export type AddressProofAnalysis = {
   cached: boolean;
 };
 
+/** As ações de análise, revalidação e liberação só existem quando a validação por IA está ligada. */
+export function assertAddressProofValidationEnabled(provider: string = addressProofAiConfig().provider) {
+  if (provider === "off") {
+    throw new AppError(409, "ADDRESS_PROOF_VALIDATION_OFF", "A validação automática do comprovante de endereço está desligada.");
+  }
+}
+
 export type AnalyzeInput = {
   mimeType: string;
   dataBase64: string;
@@ -94,6 +101,7 @@ export async function analyzeAddressProof(
   input: AnalyzeInput,
   options: AddressProofAiOptions & { skipCache?: boolean } = {},
 ): Promise<AddressProofAnalysis> {
+  assertAddressProofValidationEnabled((options.config ?? addressProofAiConfig()).provider);
   const { sha256, cleanBase64 } = sha256OfBase64(input.dataBase64);
   const read = await readWithCache(sha256, { mimeType: input.mimeType, dataBase64: cleanBase64 }, options);
   const informedIssuedAt = input.informedIssuedAt && /^\d{4}-\d{2}-\d{2}$/.test(input.informedIssuedAt) ? input.informedIssuedAt : null;

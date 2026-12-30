@@ -1,11 +1,12 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { addressProofAnalyzeSchema } from "@eletrorent/shared";
+import { addressProofValidationEnabled } from "../env";
 import { requireAuth } from "../lib/auth";
 import { AppError } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { prisma } from "../lib/prisma";
-import { analyzeAddressProof } from "../services/addressProofValidation";
+import { analyzeAddressProof, assertAddressProofValidationEnabled } from "../services/addressProofValidation";
 import { decodeAddressProofUpload } from "../services/contracts";
 
 const router = Router();
@@ -21,9 +22,23 @@ const analyzeLimiter = rateLimit({
   message: { error: { code: "RATE_LIMIT", message: "Muitas análises de comprovante. Aguarde alguns minutos." } },
 });
 
+// Informa ao front se a validação automática está ativa, sem consultar o banco.
+router.get("/config", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ validationEnabled: addressProofValidationEnabled() });
+});
+
 router.post(
   "/analyze",
   analyzeLimiter,
+  (_req, _res, next) => {
+    try {
+      assertAddressProofValidationEnabled();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  },
   validate(addressProofAnalyzeSchema),
   asyncHandler(async (req, res) => {
     const customer = await prisma.customer.findUnique({
