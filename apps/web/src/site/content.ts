@@ -333,3 +333,59 @@ export const workFaq = [
       "Os documentos exigidos para aprovação cadastral, eventuais requisitos de habilitação conforme a legislação vigente e as regras das plataformas de entrega serão confirmados pelo nosso atendimento no WhatsApp.",
   },
 ] as const;
+
+export const workPlanRentalLabels = {
+  button: "Como alugar este plano",
+  close: "Fechar",
+  responsibilitiesTitle: "Durante a locação, você é responsável por:",
+} as const;
+
+export function getWorkPlanRentalInfo(plan: WorkPlan) {
+  const batteries = `${plan.batteries} ${plan.batteries === 1 ? "bateria" : "baterias"}`;
+  const equipment = plan.deliveryBoxIncluded ? `${batteries} e baú para entregas` : batteries;
+  const deposit = formatBRLWhole(plan.deposit);
+  const steps: { title: string; description?: string; highlighted?: boolean }[] = [
+    { title: "Ter no mínimo 18 anos." },
+    {
+      title: `Plano escolhido: ${plan.name}`,
+      description: `${formatBRLWhole(plan.weeklyPrice)} por semana, franquia de ${plan.includedKm} km por semana, km excedente a ${formatBRL(plan.extraKmPrice)}, caução de ${deposit}${plan.deliveryBoxIncluded ? ", " : " e "}${equipment}.`,
+      highlighted: true,
+    },
+    {
+      title: "Enviar seus dados para o cadastro",
+      description:
+        "Nome completo, CPF, RG, telefone (WhatsApp) e endereço. Comprovante de endereço em nome do titular da locação, emitido nos últimos 3 meses.",
+    },
+    {
+      title: "Aceitar o prazo mínimo de 3 meses",
+      description: `O contrato tem fidelidade mínima de 3 meses. Se você encerrar antes desse prazo, paga uma multa de 30% sobre as parcelas restantes, limitada ao valor da caução (${deposit}). Depois dos 3 meses, o contrato é renovado automaticamente a cada 30 dias, se nenhuma das partes avisar o contrário.`,
+    },
+    {
+      title: "Pagar a caução e a primeira parcela",
+      description:
+        "A caução é uma garantia separada do valor do plano e é devolvida no fim do contrato, depois da vistoria e do desconto de eventuais pendências. O pagamento do plano é antecipado.",
+    },
+    {
+      title: "Assinar o contrato pelo gov.br",
+      description: "Você recebe o contrato e assina digitalmente com a sua conta gov.br.",
+    },
+    {
+      title: "Retirar a scooter em Praia Grande",
+      description:
+        "Na retirada, a scooter e os acessórios passam por vistoria com checklist e fotos.",
+    },
+  ];
+
+  return {
+    title: `Como alugar o plano ${plan.name}`,
+    steps,
+    responsibilities: [
+      "Recarregar a bateria. O carregador está incluso.",
+      "Usar capacete e respeitar as regras de trânsito.",
+      "Pagar multas de trânsito cometidas durante a locação.",
+      "Cobrir avarias causadas por quedas, colisões, mau uso ou negligência.",
+      "Responder por acidentes e por danos causados a terceiros enquanto estiver usando o veículo.",
+      "Pagar em dia: em caso de atraso, o uso pode ser suspenso, a scooter pode ser bloqueada remotamente e recolhida.",
+    ],
+  };
+}

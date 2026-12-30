@@ -39,6 +39,7 @@ import {
 import { DashStroke, ScooterIcon } from "./icons";
 import { SiteSeo } from "./SiteSeo";
 import { WhatsappButton, WhatsappGlyph } from "./ui";
+import { WorkPlanRentalInfo } from "./WorkPlanRentalInfo";
 
 const stepIcons = [ListChecks, MessageCircle, FileSignature, ScooterIcon] as const;
 
@@ -274,6 +275,7 @@ export function SiteWorkPage() {
                       />
                       <span>Escolher {plan.name}</span>
                     </a>
+                    <WorkPlanRentalInfo plan={plan} />
                   </div>
                 </article>
               );
