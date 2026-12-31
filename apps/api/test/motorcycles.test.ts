@@ -188,6 +188,14 @@ function assertBlocked(response: { status: number; body: any }) {
 }
 
 describe("Exclusão de motos", () => {
+  it("gerente exclui moto sem contratos", async () => {
+    role = "GERENTE";
+    const response = await request("DELETE", "/api/motorcycles/bike-1");
+    assert.equal(response.status, 200);
+    assert.equal(state.bikes.length, 0);
+    assert.equal(state.audit.length, 1);
+  });
+
   for (const status of ["AVAILABLE", "MAINTENANCE", "INACTIVE"]) {
     it("administrador exclui moto " + status + " sem contratos e registra auditoria", async () => {
       state.bikes = [bike({ status }), bike({ id: "bike-2", code: "M2" })];
@@ -224,7 +232,7 @@ describe("Exclusão de motos", () => {
     assertBlocked(await request("DELETE", "/api/motorcycles/bike-1"));
   });
 
-  for (const denied of ["GERENTE", "ATTENDANT"] as const) {
+  for (const denied of ["ATTENDANT"] as const) {
     it("nega exclusão para " + denied, async () => {
       role = denied;
       const response = await request("DELETE", "/api/motorcycles/bike-1");
