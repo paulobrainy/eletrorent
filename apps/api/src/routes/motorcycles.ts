@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { motorcycleSchema } from "@eletrorent/shared";
-import { requireAdmin, requireAuth } from "../lib/auth";
+import type { NextFunction, Request, Response } from "express";
+import { requireAuth } from "../lib/auth";
 import { AppError, emptyToNull } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
 import { prisma } from "../lib/prisma";
@@ -185,9 +186,19 @@ router.patch(
   }),
 );
 
+// Excluir moto: administrador e gerente.
+function requireAdminOrManager(req: Request, _res: Response, next: NextFunction) {
+  const role = req.employee?.role;
+  if (role !== "ADMIN" && role !== "GERENTE") {
+    next(new AppError(403, "FORBIDDEN", "Apenas administrador ou gerente pode excluir motos."));
+    return;
+  }
+  next();
+}
+
 router.delete(
   "/:id",
-  requireAdmin,
+  requireAdminOrManager,
   asyncHandler(async (req, res) => {
     try {
       await prisma.$transaction(async (tx) => {

@@ -281,7 +281,7 @@ Antes do Zod, `SignPage` recusa o envio se `drawn` for falso, com a frase "Desen
 
 ### Cadastros
 
-Clientes e motos têm lista, formulário de criação e o mesmo formulário para edição. A exclusão chama `DELETE` e a API bloqueia quando existe qualquer contrato, em qualquer status. A lista de motos tem o botão Editar, que abre `/motos/:id`, e, somente para `ADMIN`, o botão Excluir com confirmação. `DELETE /api/motorcycles/:id` exige `ADMIN` e retorna 409 se a moto estiver locada, reservada ou vinculada a qualquer contrato ou item de contrato, sugerindo marcá-la como Inativa pela edição. A exclusão bem-sucedida e seu `AuditLog` são gravados na mesma transação.
+Clientes e motos têm lista, formulário de criação e o mesmo formulário para edição. A exclusão chama `DELETE` e a API bloqueia quando existe qualquer contrato, em qualquer status. A lista de motos tem o botão Editar, que abre `/motos/:id`, e, somente para `ADMIN` e `GERENTE`, o botão Excluir com confirmação. `DELETE /api/motorcycles/:id` exige `ADMIN` ou `GERENTE` e retorna 409 se a moto estiver locada, reservada ou vinculada a qualquer contrato ou item de contrato, sugerindo marcá-la como Inativa pela edição. A exclusão bem-sucedida e seu `AuditLog` são gravados na mesma transação.
 
 Código, placa e chassi da moto são gravados em maiúsculas. O cadastro da moto também grava `assetValueCents` (rótulo "Valor pago (R$)"), inteiro positivo até `10_000_000_00`. Motos já existentes recebem `0` pela migração `20261107192400_motorcycle_asset_value`. CPF e telefone de cliente são gravados só com dígitos. E-mail de cliente vazio vira `null`.
 
@@ -322,7 +322,7 @@ Todos os caminhos abaixo existem nos arquivos de rota citados.
 | `GET /api/auth/me` | sessão | `apps/api/src/routes/auth.ts` |
 | `GET /api/dashboard` | sessão | `apps/api/src/routes/dashboard.ts` |
 | `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id` | sessão | `apps/api/src/routes/customers.ts` |
-| `GET/POST /api/motorcycles`, `GET/PATCH/DELETE /api/motorcycles/:id` | sessão; `DELETE` exige `ADMIN` | `apps/api/src/routes/motorcycles.ts` |
+| `GET/POST /api/motorcycles`, `GET/PATCH/DELETE /api/motorcycles/:id` | sessão; `DELETE` exige `ADMIN` ou `GERENTE` | `apps/api/src/routes/motorcycles.ts` |
 | `GET/POST /api/contracts`, `GET /api/contracts/:id` | sessão | `apps/api/src/routes/contracts.ts` |
 | `GET /api/address-proof/config` | sessão | `apps/api/src/routes/addressProof.ts` |
 | `POST /api/contracts/:id/issue` | sessão | `apps/api/src/routes/contracts.ts` |

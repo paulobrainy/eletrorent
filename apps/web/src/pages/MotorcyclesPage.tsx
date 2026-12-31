@@ -27,7 +27,7 @@ export function MotorcyclesPage() {
   const [loading, setLoading] = useState(!initial);
   const [removing, setRemoving] = useState<Motorcycle | null>(null);
   const { employee } = useAuth();
-  const isAdmin = employee?.role === "ADMIN";
+  const isAdmin = employee?.role === "ADMIN" || employee?.role === "GERENTE";
   const notice = useNotice();
 
   async function load(query = q, nextStatus = status) {

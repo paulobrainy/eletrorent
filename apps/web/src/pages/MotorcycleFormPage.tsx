@@ -152,7 +152,7 @@ export function MotorcycleFormPage() {
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar"}</button>
           <Link to="/motos" className="btn-secondary">Voltar</Link>
-          {id && employee?.role === "ADMIN" && contracts === 0 && !lockedStatus ? (
+          {id && (employee?.role === "ADMIN" || employee?.role === "GERENTE") && contracts === 0 && !lockedStatus ? (
             confirmDelete ? (
               <button type="button" className="btn-secondary" disabled={saving} onClick={() => void remove()}>Confirmar exclusão</button>
             ) : (
