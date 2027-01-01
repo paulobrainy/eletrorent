@@ -1,4 +1,5 @@
 import { calculateAge, customerSchema, formatCpf, formatPhone, maskCep, onlyDigits } from "@eletrorent/shared";
+import { PhoneInput } from "../components/PhoneInput";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, zodFields } from "../lib/api";
@@ -234,7 +235,7 @@ export function CustomerFormPage() {
             <input className="field" value={form.rg} onChange={(event) => set("rg", event.target.value)} placeholder="Obrigatório para locação mensal" />
           </Field>
           <Field label="WhatsApp" error={fields.phone}>
-            <input className="field" value={form.phone} onChange={(event) => set("phone", event.target.value)} />
+            <PhoneInput className="field" value={form.phone} onValueChange={(value) => set("phone", value)} />
           </Field>
           <Field label="E-mail" error={fields.email}>
             <input className="field" value={form.email} onChange={(event) => set("email", event.target.value)} />
@@ -251,7 +252,7 @@ export function CustomerFormPage() {
                 className="field bg-canvas/80 text-ink/80"
                 readOnly
                 tabIndex={-1}
-                value={computedAge != null ? `${computedAge} ${computedAge === 1 ? "ano" : "anos"}` : ""}
+                value={computedAge != null ? String(computedAge) : ""}
                 placeholder="Calculada automaticamente"
               />
             </Field>
