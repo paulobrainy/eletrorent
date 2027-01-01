@@ -1,3 +1,4 @@
+import { reportApiErrors, reportFormErrors } from "../../lib/formValidationDom";
 import {
   canUseAddressProof,
   isAddressProofRecent,
@@ -1019,7 +1020,7 @@ function ReturnForm({
     }
     setLineErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setError("Verifique os campos.");
+      setError(reportFormErrors(errors));
       return;
     }
     if (discountCents > contract.totalCents + totalCents) {
@@ -1045,7 +1046,7 @@ function ReturnForm({
       }
       onDone(next);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a devolução.");
+      setError(err instanceof ApiError ? reportApiErrors(err) : "Não foi possível registrar a devolução.");
     } finally {
       setSaving(false);
     }
@@ -1089,13 +1090,13 @@ function ReturnForm({
               <Field label="Tempo de atraso">
                 <input className="field" readOnly value={delayText(delay)} />
               </Field>
-              <Field label="Valor (R$)" error={lineErrors[line.key]}>
+              <Field fieldName={line.key} label="Valor (R$)" error={lineErrors[line.key]}>
                 <input className="field" readOnly value={lateCents == null ? "" : formatBRL(lateCents)} placeholder="Hora adicional não informada" />
               </Field>
             </div>
           ) : null}
           {line.reason === "PICKUP" ? (
-            <Field label="Valor (R$)" error={lineErrors[line.key]}>
+            <Field fieldName={line.key} label="Valor (R$)" error={lineErrors[line.key]}>
               <input className="field" inputMode="numeric" value={line.amount} onChange={(event) => update(line.key, { amount: maskBRLInput(event.target.value) })} placeholder="R$ 0,00" />
             </Field>
           ) : null}
@@ -1104,10 +1105,10 @@ function ReturnForm({
       <button type="button" className="btn-secondary" onClick={() => setLines((current) => [...current, blankLine()])}>
         Adicionar motivo
       </button>
-      <Field label="Descrição">
+      <Field fieldName="description" label="Descrição">
         <GrowingTextarea value={description} onChange={setDescription} />
       </Field>
-      <Field label="Desconto (R$)">
+      <Field fieldName="discountCents" label="Desconto (R$)">
         <input className="field" inputMode="numeric" value={discount} onChange={(event) => setDiscount(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
       </Field>
       <p className="text-lg font-bold">Total {formatBRL(Math.max(0, totalCents - discountCents))}</p>

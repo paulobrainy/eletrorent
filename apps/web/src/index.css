@@ -93,3 +93,11 @@
     @apply mb-1.5 block text-sm font-semibold text-ink;
   }
 }
+
+/* Destaque dos campos com erro de validação. */
+label[data-field-invalid="true"] :is(input, select, textarea)[aria-invalid="true"]:not(.sr-only),
+label[data-field-invalid="true"] .field:has(input.sr-only[aria-invalid="true"]) {
+  border-color: #dc2626;
+  background-color: #fff7f7;
+  box-shadow: 0 0 0 3px rgb(220 38 38 / 20%);
+}

@@ -1,4 +1,5 @@
 import { dateIsoInTimeZone, contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, monthlyContractSheetMatchesSnapshot, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData, type MonthlyContractSheetData, type PlanBillingCycle } from "@eletrorent/shared";
+import { dismissFieldError, reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
@@ -152,7 +153,7 @@ export function SignPage() {
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -166,7 +167,7 @@ export function SignPage() {
       notice.open("Contrato assinado com sucesso.");
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
         if (err.code === "SIGNATURE_WINDOW_EXPIRED") void reload();
       } else setError("Não foi possível registrar a assinatura.");
@@ -221,22 +222,41 @@ export function SignPage() {
                   Confira se o nome e o CPF são os seus. A assinatura fica registrada com data e hora e vale para esta locação.
                 </p>
                 {error ? <Banner tone="error">{error}</Banner> : null}
-                <Field label="Nome completo" error={fields.signerName}>
-                  <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
+                <Field fieldName="signerName" label="Nome completo" error={fields.signerName}>
+                  <input name="signer-name" autoComplete="name" className="field" value={name} onChange={(event) => setName(event.target.value)} />
                 </Field>
-                <Field label="CPF" error={fields.signerCpf}>
-                  <input className="field" inputMode="numeric" maxLength={14} value={cpf} onChange={(event) => setCpf(maskCpf(event.target.value))} placeholder="123.456.789-00" />
+                <Field fieldName="signerCpf" label="CPF" error={fields.signerCpf}>
+                  <input name="signer-cpf" autoComplete="off" className="field" inputMode="numeric" maxLength={14} value={cpf} onChange={(event) => setCpf(maskCpf(event.target.value))} placeholder="123.456.789-00" />
                 </Field>
-                <div role="group" aria-labelledby="assinatura-label">
+                <div role="group" aria-labelledby="assinatura-label" className={fields.signaturePng ? "rounded-xl ring-2 ring-red-600 p-2" : undefined} data-field="signaturePng" data-field-label="Assinatura" data-field-invalid={fields.signaturePng ? "true" : undefined} aria-describedby={fields.signaturePng ? "assinatura-erro" : undefined}>
                   <span className="label" id="assinatura-label">Assinatura</span>
-                  <SignaturePad onChange={(value, hasInk) => { setSignature(value); setDrawn(hasInk); }} />
-                  {fields.signaturePng ? <span className="mt-1 block text-xs font-medium text-ink">{fields.signaturePng}</span> : null}
+                  <SignaturePad onChange={(value, hasInk) => {
+                    setSignature(value);
+                    setDrawn(hasInk);
+                    if (hasInk && fields.signaturePng) {
+                      dismissFieldError(document.querySelector<HTMLElement>('[data-field="signaturePng"]'));
+                      setFields((current) => {
+                        const next = { ...current };
+                        delete next.signaturePng;
+                        return next;
+                      });
+                    }
+                  }} />
+                  {fields.signaturePng ? <span id="assinatura-erro" className="mt-1 block text-sm font-medium text-red-700">{fields.signaturePng}</span> : null}
                 </div>
                 <label className="flex items-start gap-2 text-sm">
-                  <input className="mt-1" type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+                  <input className="mt-1" type="checkbox" checked={accepted} data-field="accepted" data-field-label="Aceite do contrato" aria-invalid={fields.accepted ? true : undefined} aria-describedby={fields.accepted ? "aceite-erro" : undefined} style={fields.accepted ? { outline: "3px solid #dc2626", outlineOffset: "2px" } : undefined} onChange={(event) => {
+                    setAccepted(event.target.checked);
+                    if (fields.accepted) dismissFieldError(event.currentTarget);
+                    setFields((current) => {
+                      const next = { ...current };
+                      delete next.accepted;
+                      return next;
+                    });
+                  }} />
                   <span>Li o contrato e concordo com as condições da locação.</span>
                 </label>
-                {fields.accepted ? <p className="text-xs font-medium">{fields.accepted}</p> : null}
+                {fields.accepted ? <p id="aceite-erro" className="text-sm font-medium text-red-700">{fields.accepted}</p> : null}
                 <button className="btn-primary w-full" disabled={saving || notice.active}>{saving ? "Registrando" : "Assinar contrato"}</button>
               </form>
             ) : null}

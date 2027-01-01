@@ -1,4 +1,5 @@
 import { calculateAge, customerSchema, formatCpf, formatPhone, maskCep, onlyDigits } from "@eletrorent/shared";
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { PhoneInput } from "../components/PhoneInput";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -178,7 +179,7 @@ export function CustomerFormPage() {
     const parsed = customerSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -193,7 +194,7 @@ export function CustomerFormPage() {
       else notice.open("Cliente cadastrado com sucesso.", { then: () => navigate("/clientes") });
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível salvar.");
     } finally {
@@ -225,27 +226,27 @@ export function CustomerFormPage() {
       <form onSubmit={onSubmit} className="card space-y-4 p-5 md:p-6">
         {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Nome completo" error={fields.name}>
-            <input className="field" value={form.name} onChange={(event) => set("name", event.target.value)} />
+          <Field fieldName="name" label="Nome completo" error={fields.name}>
+            <input name="customer-name" autoComplete="name" className="field" value={form.name} onChange={(event) => set("name", event.target.value)} />
           </Field>
-          <Field label="CPF" error={fields.cpf}>
-            <input className="field" value={form.cpf} onChange={(event) => set("cpf", event.target.value)} />
+          <Field fieldName="cpf" label="CPF" error={fields.cpf}>
+            <input name="customer-cpf" autoComplete="off" className="field" value={form.cpf} onChange={(event) => set("cpf", event.target.value)} />
           </Field>
-          <Field label="RG" error={fields.rg}>
-            <input className="field" value={form.rg} onChange={(event) => set("rg", event.target.value)} placeholder="Obrigatório para locação mensal" />
+          <Field fieldName="rg" label="RG" error={fields.rg}>
+            <input name="customer-rg" autoComplete="off" className="field" value={form.rg} onChange={(event) => set("rg", event.target.value)} placeholder="Obrigatório para locação mensal" />
           </Field>
-          <Field label="WhatsApp" error={fields.phone}>
+          <Field fieldName="phone" label="WhatsApp" error={fields.phone}>
             <PhoneInput className="field" value={form.phone} onValueChange={(value) => set("phone", value)} />
           </Field>
-          <Field label="E-mail" error={fields.email}>
-            <input className="field" value={form.email} onChange={(event) => set("email", event.target.value)} />
+          <Field fieldName="email" label="E-mail" error={fields.email}>
+            <input name="customer-email" autoComplete="email" className="field" value={form.email} onChange={(event) => set("email", event.target.value)} />
           </Field>
-          <Field label="CNH" error={fields.cnh}>
-            <input className="field" value={form.cnh} onChange={(event) => set("cnh", event.target.value)} />
+          <Field fieldName="cnh" label="CNH" error={fields.cnh}>
+            <input name="customer-cnh" autoComplete="off" className="field" value={form.cnh} onChange={(event) => set("cnh", event.target.value)} />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Data de nascimento" error={fields.birthDate}>
-              <input className="field" type="date" value={form.birthDate} onChange={(event) => set("birthDate", event.target.value)} />
+            <Field fieldName="birthDate" label="Data de nascimento" error={fields.birthDate}>
+              <input name="customer-birthdate" autoComplete="bday" className="field" type="date" value={form.birthDate} onChange={(event) => set("birthDate", event.target.value)} />
             </Field>
             <Field label="Idade">
               <input
@@ -259,20 +260,20 @@ export function CustomerFormPage() {
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="CEP" error={fields.zipCode}>
-            <input className="field" inputMode="numeric" value={form.zipCode} onChange={(event) => onZip(event.target.value)} placeholder="00000-000" />
+          <Field fieldName="zipCode" label="CEP" error={fields.zipCode}>
+            <input name="customer-postal-code" autoComplete="postal-code" className="field" inputMode="numeric" value={form.zipCode} onChange={(event) => onZip(event.target.value)} placeholder="00000-000" />
           </Field>
-          <Field label="Endereço" error={fields.address}>
-            <input className="field" value={form.address} onChange={(event) => onAddress(event.target.value)} />
+          <Field fieldName="address" label="Endereço" error={fields.address}>
+            <input name="customer-address" autoComplete="address-line1" className="field" value={form.address} onChange={(event) => onAddress(event.target.value)} />
           </Field>
-          <Field label="Número" error={fields.streetNumber}>
-            <input className="field" value={form.streetNumber} onChange={(event) => set("streetNumber", event.target.value)} />
+          <Field fieldName="streetNumber" label="Número" error={fields.streetNumber}>
+            <input name="customer-address-number" autoComplete="off" className="field" value={form.streetNumber} onChange={(event) => set("streetNumber", event.target.value)} />
           </Field>
-          <Field label="Complemento" error={fields.complement}>
-            <input className="field" value={form.complement} onChange={(event) => set("complement", event.target.value)} />
+          <Field fieldName="complement" label="Complemento" error={fields.complement}>
+            <input name="customer-address-complement" autoComplete="address-line2" className="field" value={form.complement} onChange={(event) => set("complement", event.target.value)} />
           </Field>
-          <Field label="Bairro" error={fields.district}>
-            <input className="field" value={form.district} onChange={(event) => set("district", event.target.value)} />
+          <Field fieldName="district" label="Bairro" error={fields.district}>
+            <input name="customer-district" autoComplete="address-level3" className="field" value={form.district} onChange={(event) => set("district", event.target.value)} />
           </Field>
         </div>
         <p className="text-sm text-ink/70">

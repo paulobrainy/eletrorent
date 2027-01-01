@@ -493,6 +493,10 @@ Confirmados no código ou no `README.md`:
 
 Nesta sessão de 2026-11-07, `npm run typecheck` passou depois da última alteração de código. O browser local conferiu popups, papéis da equipe, pacotes, ordem, rótulos e o valor só depois do pacote. Não foi conferido no browser o horário atual da diária nem a frase de roubo com o valor da moto. O conteúdo de `apps/api/.env`, deploy e proteção da branch `main` não foram investigados.
 
+## Erros de validação nos formulários
+
+Quando a validação no navegador ou na API aponta campos inválidos, o aviso do formulário informa os nomes desses campos, e a tela leva o foco ao primeiro deles. O componente compartilhado Field destaca o campo em vermelho, associa a mensagem de erro ao controle e remove o destaque quando o usuário edita o campo. O aviso também acompanha os campos que ainda precisam de correção.
+
 ## Telas de detalhe dos contratos
 
 A rota /contratos/:id carrega o contrato em ContractDetailPage. Contratos com contractType MONTHLY abrem WorkContractDetail; os demais (passeio, por hora ou diária) abrem LeisureContractDetail, com a mesma apresentação anterior. Os dois compartilham as ações operacionais: assinatura, comprovante, devolução, despesas e cancelamento.

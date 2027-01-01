@@ -1,4 +1,5 @@
 import { formatBRL, maskBRLInput, reaisToCents, rentalPackageSchema } from "@eletrorent/shared";
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -221,7 +222,7 @@ function PackageForm({
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -244,7 +245,7 @@ function PackageForm({
       if (success) notice.open(success);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível salvar.");
     } finally {
@@ -258,21 +259,21 @@ function PackageForm({
       <h2 id={titleId} className="text-lg font-bold">{title}</h2>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Nome do pacote" error={fields.name}>
+        <Field fieldName="name" label="Nome do pacote" error={fields.name}>
           <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
-        <Field label="Tipo" error={fields.kind}>
+        <Field fieldName="kind" label="Tipo" error={fields.kind}>
           <select className="field" value={kind} onChange={(event) => setKind(event.target.value as "HOURS" | "DAILY")}>
             <option value="HOURS">Horas</option>
             <option value="DAILY">Diárias</option>
           </select>
         </Field>
         {kind === "HOURS" ? (
-          <Field label="Horas" error={fields.hours}>
+          <Field fieldName="hours" label="Horas" error={fields.hours}>
             <input className="field" inputMode="numeric" value={hours} onChange={(event) => setHours(event.target.value)} placeholder="4" />
           </Field>
         ) : (
-          <Field label="Faixa de Diárias" error={fields.dayBracket}>
+          <Field fieldName="dayBracket" label="Faixa de Diárias" error={fields.dayBracket}>
             <select className="field" value={dayBracket} onChange={(event) => setDayBracket(event.target.value)}>
               <option value="1">{bracketLabel[1]}</option>
               <option value="2">{bracketLabel[2]}</option>
@@ -281,10 +282,10 @@ function PackageForm({
           </Field>
         )}
         <div className="hidden md:block" />
-        <Field label={kind === "HOURS" ? "Valor Hora (R$)" : "Valor Diária (R$)"} error={fields.priceCents}>
+        <Field fieldName="priceCents" label={kind === "HOURS" ? "Valor Hora (R$)" : "Valor Diária (R$)"} error={fields.priceCents}>
           <input className="field" inputMode="numeric" value={price} onChange={(event) => setPrice(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
         </Field>
-        <Field label="Valor Hora Adicional (R$)" error={fields.extraHourCents}>
+        <Field fieldName="extraHourCents" label="Valor Hora Adicional (R$)" error={fields.extraHourCents}>
           <input className="field" inputMode="numeric" value={extraHour} onChange={(event) => setExtraHour(maskBRLInput(event.target.value))} placeholder="R$ 0,00" />
         </Field>
       </div>

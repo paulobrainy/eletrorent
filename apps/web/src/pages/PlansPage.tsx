@@ -1,3 +1,4 @@
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import {
   formatBRL,
   maskBRLInput,
@@ -395,7 +396,7 @@ function PlanModal({
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
 
@@ -411,7 +412,7 @@ function PlanModal({
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else {
         setError("Não foi possível salvar o plano.");
@@ -435,10 +436,10 @@ function PlanModal({
         </h2>
         {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nome do plano" error={fields.name}>
+          <Field fieldName="name" label="Nome do plano" error={fields.name}>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Delivery Plus" />
           </Field>
-          <Field label="Periodicidade da cobrança" error={fields.billingCycle}>
+          <Field fieldName="billingCycle" label="Periodicidade da cobrança" error={fields.billingCycle}>
             <select
               className="field"
               value={billingCycle}
@@ -448,7 +449,7 @@ function PlanModal({
               <option value="MONTHLY">Mensal</option>
             </select>
           </Field>
-          <Field label={billingCycle === "WEEKLY" ? "Valor semanal" : "Valor mensal"} error={fields.priceCents}>
+          <Field fieldName="priceCents" label={billingCycle === "WEEKLY" ? "Valor semanal" : "Valor mensal"} error={fields.priceCents}>
             <input
               className="field"
               inputMode="numeric"
@@ -457,7 +458,7 @@ function PlanModal({
               placeholder="R$ 295,00"
             />
           </Field>
-          <Field label="Caução" error={fields.depositCents}>
+          <Field fieldName="depositCents" label="Caução" error={fields.depositCents}>
             <input
               className="field"
               inputMode="numeric"
@@ -466,7 +467,7 @@ function PlanModal({
               placeholder="R$ 400,00"
             />
           </Field>
-          <Field label={billingCycle === "WEEKLY" ? "Franquia semanal (km)" : "Franquia mensal (km)"} error={fields.includedKm}>
+          <Field fieldName="includedKm" label={billingCycle === "WEEKLY" ? "Franquia semanal (km)" : "Franquia mensal (km)"} error={fields.includedKm}>
             <input
               className="field"
               type="number"
@@ -475,7 +476,7 @@ function PlanModal({
               onChange={(e) => setIncludedKm(e.target.value)}
             />
           </Field>
-          <Field label="Valor por KM excedente" error={fields.extraKmCents}>
+          <Field fieldName="extraKmCents" label="Valor por KM excedente" error={fields.extraKmCents}>
             <input
               className="field"
               inputMode="numeric"
@@ -484,7 +485,7 @@ function PlanModal({
               placeholder="R$ 0,40"
             />
           </Field>
-          <Field label="Baterias inclusas" error={fields.batteriesCount}>
+          <Field fieldName="batteriesCount" label="Baterias inclusas" error={fields.batteriesCount}>
             <input
               className="field"
               type="number"
@@ -494,7 +495,7 @@ function PlanModal({
               onChange={(e) => setBatteriesCount(e.target.value)}
             />
           </Field>
-          <Field label="Prazo mínimo (meses)" error={fields.minMonths}>
+          <Field fieldName="minMonths" label="Prazo mínimo (meses)" error={fields.minMonths}>
             <input
               className="field"
               type="number"
@@ -504,7 +505,7 @@ function PlanModal({
               onChange={(e) => setMinMonths(e.target.value)}
             />
           </Field>
-          <Field label="Multa rescisória (% proporcional aos dias restantes)" error={fields.earlyTerminationFeePct}>
+          <Field fieldName="earlyTerminationFeePct" label="Multa rescisória (% proporcional aos dias restantes)" error={fields.earlyTerminationFeePct}>
             <input
               className="field"
               type="number"
@@ -514,7 +515,7 @@ function PlanModal({
               onChange={(e) => setEarlyTerminationFeePct(e.target.value)}
             />
           </Field>
-          <Field label="Ordem de exibição" error={fields.sortOrder}>
+          <Field fieldName="sortOrder" label="Ordem de exibição" error={fields.sortOrder}>
             <input
               className="field"
               type="number"
@@ -525,7 +526,7 @@ function PlanModal({
             />
           </Field>
         </div>
-        <Field label="Itens inclusos no plano" error={fields.includedItems}>
+        <Field fieldName="includedItems" label="Itens inclusos no plano" error={fields.includedItems}>
           <input
             className="field"
             value={includedItems}
@@ -533,7 +534,7 @@ function PlanModal({
             placeholder="Ex.: 2 baterias, carregador, baú, manutenção preventiva"
           />
         </Field>
-        <Field label="Observações internas" error={fields.notes}>
+        <Field fieldName="notes" label="Observações internas" error={fields.notes}>
           <textarea className="area min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         <label className="flex items-center gap-2 text-sm font-medium">
