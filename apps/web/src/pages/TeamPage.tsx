@@ -1,4 +1,5 @@
 import { employeeSchema, employeeUpdateSchema, roleLabel, type Role } from "@eletrorent/shared";
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { Pencil, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -165,7 +166,7 @@ function CreateEmployee({ roles, onClose, onCreated }: { roles: Role[]; onClose:
     const parsed = employeeSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -175,7 +176,7 @@ function CreateEmployee({ roles, onClose, onCreated }: { roles: Role[]; onClose:
       await onCreated();
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       }
       setSaving(false);
@@ -188,10 +189,10 @@ function CreateEmployee({ roles, onClose, onCreated }: { roles: Role[]; onClose:
         <h2 id="employee-create-title" className="text-lg font-bold">Novo funcionário</h2>
         {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Nome" error={fields.name}><input className="field" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
-          <Field label="E-mail" error={fields.email}><input className="field" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-          <Field label="Senha" error={fields.password}><input className="field" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
-          <Field label="Papel" error={fields.role}>
+          <Field fieldName="name" label="Nome" error={fields.name}><input className="field" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
+          <Field fieldName="email" label="E-mail" error={fields.email}><input className="field" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
+          <Field fieldName="password" label="Senha" error={fields.password}><input className="field" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+          <Field fieldName="role" label="Papel" error={fields.role}>
             <select className="field" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
               {roles.map((role) => (
                 <option key={role} value={role}>{roleLabel[role]}</option>
@@ -256,7 +257,7 @@ function EmployeeDialog({
     const parsed = employeeUpdateSchema.safeParse({ name, role, active, currentPassword: "", password: "", passwordConfirmation: "" });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -266,7 +267,7 @@ function EmployeeDialog({
       await onSaved(me?.id === employee.id && !active);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível salvar.");
       setSaving(false);
@@ -282,8 +283,8 @@ function EmployeeDialog({
         </div>
         {error ? <Banner tone="error">{error}</Banner> : null}
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Nome" error={fields.name}><input className="field" value={name} onChange={(event) => setName(event.target.value)} /></Field>
-          <Field label="Papel" error={fields.role}>
+          <Field fieldName="name" label="Nome" error={fields.name}><input className="field" value={name} onChange={(event) => setName(event.target.value)} /></Field>
+          <Field fieldName="role" label="Papel" error={fields.role}>
             <select className="field" value={role} onChange={(event) => setRole(event.target.value as Role)}>
               {roleChoices.map((option) => (
                 <option key={option} value={option}>{roleLabel[option]}</option>
@@ -369,7 +370,7 @@ function PasswordDialog({
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     if (!parsed.data.password) {
@@ -378,7 +379,7 @@ function PasswordDialog({
         password: "Informe a nova senha",
         passwordConfirmation: "Repita a nova senha",
       });
-      setError("Verifique os campos.");
+      setError(reportFormErrors({ currentPassword: "Informe a senha atual", password: "Informe a nova senha", passwordConfirmation: "Repita a nova senha" }));
       return;
     }
     setSaving(true);
@@ -388,7 +389,7 @@ function PasswordDialog({
       onChanged();
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível alterar a senha.");
       setSaving(false);
@@ -403,13 +404,13 @@ function PasswordDialog({
           <p className="mt-2 text-sm leading-6 text-ink/70">Informe a senha atual de {employee.name} e, em seguida, a nova senha duas vezes.</p>
         </div>
         {error ? <Banner tone="error">{error}</Banner> : null}
-        <Field label="1. Senha atual" error={fields.currentPassword}>
+        <Field fieldName="currentPassword" label="1. Senha atual" error={fields.currentPassword}>
           <input className="field" type="password" autoComplete="current-password" autoFocus value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
         </Field>
-        <Field label="2. Nova senha" error={fields.password}>
+        <Field fieldName="password" label="2. Nova senha" error={fields.password}>
           <input className="field" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </Field>
-        <Field label="3. Repetir a nova senha" error={fields.passwordConfirmation}>
+        <Field fieldName="passwordConfirmation" label="3. Repetir a nova senha" error={fields.passwordConfirmation}>
           <input className="field" type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} />
         </Field>
         <div className="flex justify-end gap-2">

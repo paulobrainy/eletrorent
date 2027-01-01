@@ -1,5 +1,13 @@
 import { contractStatusLabel, type ContractStatus } from "@eletrorent/shared";
-import type { ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  dismissFieldError,
+  getValidationReport,
+  serverValidationReport,
+  serverValidationVersion,
+  subscribeValidation,
+  validationVersion,
+} from "../lib/formValidationDom";
 import { Link } from "react-router-dom";
 
 export function PageHeader({
@@ -28,15 +36,63 @@ export function PageHeader({
 export function Banner({ tone = "info", children }: { tone?: "info" | "error" | "ok"; children: ReactNode }) {
   const toneClass =
     tone === "error" ? "border-ink bg-ink text-white" : tone === "ok" ? "border-limebrand bg-limebrand/30 text-forest" : "border-mist bg-white text-ink";
-  return <div className={`rounded-2xl border px-4 py-3 text-sm leading-6 ${toneClass}`}>{children}</div>;
+  const report = useSyncExternalStore(subscribeValidation, getValidationReport, serverValidationReport);
+  const content =
+    tone === "error" && typeof children === "string" && report && children === report.initial && report.form?.isConnected
+      ? report.current
+      : children;
+  if (tone === "error" && content === "") return null;
+  return <div role={tone === "error" ? "alert" : undefined} className={`rounded-2xl border px-4 py-3 text-sm leading-6 ${toneClass}`}>{content}</div>;
 }
 
-export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+
+export function Field({ label, error, children, fieldName }: { label: string; error?: string; children: ReactNode; fieldName?: string }) {
+  const id = useId();
+  const ref = useRef<HTMLLabelElement>(null);
+  const version = useSyncExternalStore(subscribeValidation, validationVersion, serverValidationVersion);
+  const [dismissed, setDismissed] = useState<{ version: number; error: string } | null>(null);
+  const activeError = error && !(dismissed && dismissed.error === error && dismissed.version === version) ? error : undefined;
+  const invalid = Boolean(activeError);
+
+  useLayoutEffect(() => {
+    if (!error) setDismissed(null);
+  }, [error]);
+
+  useLayoutEffect(() => {
+    const controls = Array.from(ref.current?.querySelectorAll<HTMLElement>("input:not([type=hidden]), select, textarea") ?? []);
+    for (const control of controls) {
+      if (invalid) {
+        control.setAttribute("aria-invalid", "true");
+        control.setAttribute("aria-describedby", id);
+      } else {
+        control.removeAttribute("aria-invalid");
+        if (control.getAttribute("aria-describedby") === id) control.removeAttribute("aria-describedby");
+      }
+    }
+  }, [invalid, id, children]);
+
+  function onEdit() {
+    if (!activeError) return;
+    setDismissed({ version, error: activeError });
+    dismissFieldError(ref.current);
+  }
+
   return (
-    <label className="block">
+    <label
+      ref={ref}
+      className="block"
+      data-field={fieldName ?? ""}
+      data-field-label={label}
+      data-field-invalid={invalid ? "true" : undefined}
+      onInput={onEdit}
+      onChange={onEdit}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("li > button[type=button]")) onEdit();
+      }}
+    >
       <span className="label">{label}</span>
       {children}
-      {error ? <span className="mt-1 block text-xs font-medium text-ink">{error}</span> : null}
+      {activeError ? <span id={id} className="mt-1 block text-sm font-medium text-red-700">{activeError}</span> : null}
     </label>
   );
 }

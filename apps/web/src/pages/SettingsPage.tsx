@@ -1,4 +1,5 @@
 import { formatCnpj, formatCpf, formatPhone, storeProfileSchema } from "@eletrorent/shared";
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { PhoneInput } from "../components/PhoneInput";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, zodFields } from "../lib/api";
@@ -101,7 +102,7 @@ export function SettingsPage() {
     const parsed = storeProfileSchema.safeParse(form);
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -112,7 +113,7 @@ export function SettingsPage() {
       notice.open("Os dados foram alterados.");
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível salvar.");
     } finally {
@@ -133,16 +134,16 @@ export function SettingsPage() {
         <div className="space-y-4">
           <h2 className="font-bold">Dados da locadora</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Razão social" error={fields.legalName}><input className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
-            <Field label="Nome fantasia" error={fields.tradeName}><input className="field" disabled={!isAdmin} value={form.tradeName} onChange={(event) => set("tradeName", event.target.value)} /></Field>
-            <Field label="CNPJ" error={fields.cnpj}><input className="field" disabled={!isAdmin} value={form.cnpj} onChange={(event) => set("cnpj", event.target.value)} /></Field>
-            <Field label="Telefone / WhatsApp" error={fields.phone}><PhoneInput className="field" disabled={!isAdmin} value={form.phone} onValueChange={(value) => set("phone", value)} /></Field>
-            <Field label="Endereço" error={fields.address}><input className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
-            <Field label="Cidade" error={fields.city}><input className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
-            <Field label="E-mail (contato / privacidade LGPD, opcional)" error={fields.email}><input className="field" type="email" disabled={!isAdmin} value={form.email} onChange={(event) => set("email", event.target.value)} placeholder="contato@eletrorent.com.br" /></Field>
-            <Field label="Outros municípios autorizados além de Praia Grande/SP (opcional)" error={fields.authorizedMunicipalities}><input className="field" disabled={!isAdmin} value={form.authorizedMunicipalities} onChange={(event) => set("authorizedMunicipalities", event.target.value)} placeholder="Ex.: São Vicente/SP, Santos/SP" /></Field>
-            <Field label="Representante legal (opcional)" error={fields.representativeName}><input className="field" disabled={!isAdmin} value={form.representativeName} onChange={(event) => set("representativeName", event.target.value)} /></Field>
-            <Field label="CPF do representante (opcional)" error={fields.representativeCpf}><input className="field" disabled={!isAdmin} value={form.representativeCpf} onChange={(event) => set("representativeCpf", event.target.value)} /></Field>
+            <Field fieldName="legalName" label="Razão social" error={fields.legalName}><input name="store-legal-name" autoComplete="organization" className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
+            <Field fieldName="tradeName" label="Nome fantasia" error={fields.tradeName}><input className="field" disabled={!isAdmin} value={form.tradeName} onChange={(event) => set("tradeName", event.target.value)} /></Field>
+            <Field fieldName="cnpj" label="CNPJ" error={fields.cnpj}><input name="store-cnpj" autoComplete="off" className="field" disabled={!isAdmin} value={form.cnpj} onChange={(event) => set("cnpj", event.target.value)} /></Field>
+            <Field fieldName="phone" label="Telefone / WhatsApp" error={fields.phone}><PhoneInput className="field" disabled={!isAdmin} value={form.phone} onValueChange={(value) => set("phone", value)} /></Field>
+            <Field fieldName="address" label="Endereço" error={fields.address}><input name="store-address" autoComplete="street-address" className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
+            <Field fieldName="city" label="Cidade" error={fields.city}><input name="store-city" autoComplete="address-level2" className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
+            <Field fieldName="email" label="E-mail (contato / privacidade LGPD, opcional)" error={fields.email}><input name="store-email" autoComplete="email" className="field" type="email" disabled={!isAdmin} value={form.email} onChange={(event) => set("email", event.target.value)} placeholder="contato@eletrorent.com.br" /></Field>
+            <Field fieldName="authorizedMunicipalities" label="Outros municípios autorizados além de Praia Grande/SP (opcional)" error={fields.authorizedMunicipalities}><input className="field" disabled={!isAdmin} value={form.authorizedMunicipalities} onChange={(event) => set("authorizedMunicipalities", event.target.value)} placeholder="Ex.: São Vicente/SP, Santos/SP" /></Field>
+            <Field fieldName="representativeName" label="Representante legal (opcional)" error={fields.representativeName}><input className="field" disabled={!isAdmin} value={form.representativeName} onChange={(event) => set("representativeName", event.target.value)} /></Field>
+            <Field fieldName="representativeCpf" label="CPF do representante (opcional)" error={fields.representativeCpf}><input name="store-representative-cpf" autoComplete="off" className="field" disabled={!isAdmin} value={form.representativeCpf} onChange={(event) => set("representativeCpf", event.target.value)} /></Field>
           </div>
         </div>
 
@@ -154,16 +155,16 @@ export function SettingsPage() {
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Seguradora / prestador" error={fields.insuranceProvider}><input className="field" disabled={!isAdmin} value={form.insuranceProvider} onChange={(event) => set("insuranceProvider", event.target.value)} /></Field>
-            <Field label="Instrumento / apólice" error={fields.insurancePolicy}><input className="field" disabled={!isAdmin} value={form.insurancePolicy} onChange={(event) => set("insurancePolicy", event.target.value)} /></Field>
-            <Field label="Vigência" error={fields.insuranceValidity}><input className="field" disabled={!isAdmin} value={form.insuranceValidity} onChange={(event) => set("insuranceValidity", event.target.value)} placeholder="Ex.: 01/01/2026 a 31/12/2026" /></Field>
-            <Field label="Franquia" error={fields.insuranceDeductible}><input className="field" disabled={!isAdmin} value={form.insuranceDeductible} onChange={(event) => set("insuranceDeductible", event.target.value)} placeholder="Ex.: R$ 500,00 em sinistro imputável" /></Field>
+            <Field fieldName="insuranceProvider" label="Seguradora / prestador" error={fields.insuranceProvider}><input className="field" disabled={!isAdmin} value={form.insuranceProvider} onChange={(event) => set("insuranceProvider", event.target.value)} /></Field>
+            <Field fieldName="insurancePolicy" label="Instrumento / apólice" error={fields.insurancePolicy}><input className="field" disabled={!isAdmin} value={form.insurancePolicy} onChange={(event) => set("insurancePolicy", event.target.value)} /></Field>
+            <Field fieldName="insuranceValidity" label="Vigência" error={fields.insuranceValidity}><input className="field" disabled={!isAdmin} value={form.insuranceValidity} onChange={(event) => set("insuranceValidity", event.target.value)} placeholder="Ex.: 01/01/2026 a 31/12/2026" /></Field>
+            <Field fieldName="insuranceDeductible" label="Franquia" error={fields.insuranceDeductible}><input className="field" disabled={!isAdmin} value={form.insuranceDeductible} onChange={(event) => set("insuranceDeductible", event.target.value)} placeholder="Ex.: R$ 500,00 em sinistro imputável" /></Field>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Cobertura" error={fields.insuranceCoverage}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceCoverage} onChange={(event) => set("insuranceCoverage", event.target.value)} placeholder="Eventos cobertos, inclusive entregas com EMAP" /></Field>
-            <Field label="Exclusões" error={fields.insuranceExclusions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceExclusions} onChange={(event) => set("insuranceExclusions", event.target.value)} placeholder="Principais exclusões da apólice" /></Field>
+            <Field fieldName="insuranceCoverage" label="Cobertura" error={fields.insuranceCoverage}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceCoverage} onChange={(event) => set("insuranceCoverage", event.target.value)} placeholder="Eventos cobertos, inclusive entregas com EMAP" /></Field>
+            <Field fieldName="insuranceExclusions" label="Exclusões" error={fields.insuranceExclusions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceExclusions} onChange={(event) => set("insuranceExclusions", event.target.value)} placeholder="Principais exclusões da apólice" /></Field>
           </div>
-          <Field label="Como acionar" error={fields.insuranceClaimInstructions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceClaimInstructions} onChange={(event) => set("insuranceClaimInstructions", event.target.value)} placeholder="Canais, prazos e passo a passo para acionamento" /></Field>
+          <Field fieldName="insuranceClaimInstructions" label="Como acionar" error={fields.insuranceClaimInstructions}><textarea className="area min-h-20" disabled={!isAdmin} value={form.insuranceClaimInstructions} onChange={(event) => set("insuranceClaimInstructions", event.target.value)} placeholder="Canais, prazos e passo a passo para acionamento" /></Field>
         </div>
 
         {isAdmin ? <button className="btn-primary" disabled={saving || notice.active}>{saving ? "Salvando" : "Salvar dados da loja"}</button> : null}

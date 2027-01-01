@@ -1,4 +1,5 @@
 import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, isAddressProofRecent, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, todayIsoInTimeZone, weeklyPaymentText, type PlanBillingCycle } from "@eletrorent/shared";
+import { reportApiErrors, reportFormErrors } from "../lib/formValidationDom";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -308,17 +309,17 @@ export function ContractFormPage() {
     if (!editor) return;
     if (!motorcycleId) {
       setFields({ motorcycleIds: "Selecione a motocicleta" });
-      setError("Verifique os campos.");
+      setError(reportFormErrors({ motorcycleIds: "Selecione a motocicleta" }));
       return;
     }
     if (takenIds.includes(motorcycleId)) {
       setFields({ motorcycleIds: "Esta motocicleta já foi incluída." });
-      setError("Verifique os campos.");
+      setError(reportFormErrors({ motorcycleIds: "Esta motocicleta já foi incluída." }));
       return;
     }
     if (!billingMode) {
       setFields({ billingMode: "Selecione o período" });
-      setError("Verifique os campos.");
+      setError(reportFormErrors({ billingMode: "Selecione o período" }));
       return;
     }
     const dailyRateCents = reaisToCents(dailyRate);
@@ -339,7 +340,7 @@ export function ContractFormPage() {
     });
     if (!parsed.success) {
       setFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     const days = rentalDays(parsed.data.startDate, parsed.data.expectedEndDate);
@@ -401,7 +402,7 @@ export function ContractFormPage() {
       notice.open(reservationNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setFields(err.fields ?? {});
       } else setError("Não foi possível abrir a locação.");
       setSaving(false);
@@ -597,7 +598,7 @@ export function ContractFormPage() {
     });
     if (!parsed.success) {
       setMFields(zodFields(parsed.error.issues));
-      setError("Verifique os campos do contrato mensal.");
+      setError(reportFormErrors(zodFields(parsed.error.issues)));
       return;
     }
     setSaving(true);
@@ -617,7 +618,7 @@ export function ContractFormPage() {
       notice.open(reservationNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.message);
+        setError(reportApiErrors(err));
         setMFields(err.fields ?? {});
       } else setError("Não foi possível criar o contrato mensal.");
       setSaving(false);
@@ -685,7 +686,7 @@ export function ContractFormPage() {
         ) : (
           <form onSubmit={submitMonthly} className="card space-y-5 p-6">
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Cliente" error={mFields.customerId}>
+              <Field fieldName="customerId" label="Cliente" error={mFields.customerId}>
                 <select className="field" value={mCustomerId} onChange={(e) => setMCustomerId(e.target.value)}>
                   <option value="">Selecione o cliente</option>
                   {customers.map((c) => (
@@ -695,7 +696,7 @@ export function ContractFormPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Motocicleta disponível" error={mFields.motorcycleIds}>
+              <Field fieldName="motorcycleIds" label="Motocicleta disponível" error={mFields.motorcycleIds}>
                 <select className="field" value={mMotorcycleId} onChange={(e) => setMMotorcycleId(e.target.value)}>
                   <option value="">Selecione a motocicleta</option>
                   {motorcycles.map((item) => (
@@ -705,7 +706,7 @@ export function ContractFormPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Plano de locação mensal" error={mFields.rentalPlanId}>
+              <Field fieldName="rentalPlanId" label="Plano de locação mensal" error={mFields.rentalPlanId}>
                 <select className="field" value={mPlanId} onChange={(e) => onSelectPlan(e.target.value)}>
                   <option value="">Selecione o plano</option>
                   {plans.map((p) => (
@@ -715,7 +716,7 @@ export function ContractFormPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Caução" error={mFields.depositCents}>
+              <Field fieldName="depositCents" label="Caução" error={mFields.depositCents}>
                 <input
                   className="field"
                   inputMode="numeric"
@@ -724,7 +725,7 @@ export function ContractFormPage() {
                   placeholder="R$ 400,00"
                 />
               </Field>
-              <Field label="Data de início" error={mFields.startDate}>
+              <Field fieldName="startDate" label="Data de início" error={mFields.startDate}>
                 <input
                   className="field"
                   type="date"
@@ -739,7 +740,7 @@ export function ContractFormPage() {
                   }}
                 />
               </Field>
-              <Field label={`Data de término mínimo (mín. ${monthlyMinMonths} meses)`} error={mFields.expectedEndDate}>
+              <Field fieldName="expectedEndDate" label={`Data de término mínimo (mín. ${monthlyMinMonths} meses)`} error={mFields.expectedEndDate}>
                 <input
                   className="field"
                   type="date"
@@ -749,7 +750,7 @@ export function ContractFormPage() {
                 />
               </Field>
               {selectedPlan?.billingCycle === "MONTHLY" ? (
-                <Field label="Dia de vencimento preferencial (opcional, 1–31)" error={mFields.planDueDay}>
+                <Field fieldName="planDueDay" label="Dia de vencimento preferencial (opcional, 1–31)" error={mFields.planDueDay}>
                   <input
                     className="field"
                     type="number"
@@ -796,7 +797,7 @@ export function ContractFormPage() {
               </Banner>
             ) : null}
 
-            <Field label="Observações" error={mFields.notes}>
+            <Field fieldName="notes" label="Observações" error={mFields.notes}>
               <textarea className="area min-h-20" value={mNotes} onChange={(e) => setMNotes(e.target.value)} />
             </Field>
 
@@ -813,10 +814,10 @@ export function ContractFormPage() {
                 <p className="text-xs text-ink/70">PDF, JPG ou PNG de até 5 MB, emitido nos últimos 3 meses em relação à data de início.</p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Arquivo do comprovante" error={mProofError}>
+                <Field fieldName="addressProof" label="Arquivo do comprovante" error={mProofError || Object.entries(mFields).find(([key]) => key === "addressProof" || (key.startsWith("addressProof.") && key !== "addressProof.issuedAt"))?.[1]}>
                   <FilePicker accept="application/pdf,image/jpeg,image/png" fileName={mProofFile?.fileName} sizeBytes={mProofFile?.sizeBytes} onSelect={(file) => void onSelectProofFile(file)} />
                 </Field>
-                <Field label="Data de emissão do comprovante">
+                <Field fieldName="addressProof.issuedAt" label="Data de emissão do comprovante" error={mFields["addressProof.issuedAt"]}>
                   <input
                     className="field"
                     type="date"
@@ -944,7 +945,7 @@ export function ContractFormPage() {
             <h2 id="item-dialog-title" className="text-lg font-bold">{editor.id ? "Editar item" : "Adicionar Item"}</h2>
             {error ? <Banner tone="error">{error}</Banner> : null}
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Cliente" error={fields.customerId}>
+              <Field fieldName="customerId" label="Cliente" error={fields.customerId}>
                 <div className="relative" ref={customerAnchor}>
                   <input
                     ref={customerInput}
@@ -1019,7 +1020,7 @@ export function ContractFormPage() {
                     )
                   : null}
               </Field>
-              <Field label="Motocicleta disponível" error={fields.motorcycleIds}>
+              <Field fieldName="motorcycleIds" label="Motocicleta disponível" error={fields.motorcycleIds}>
                 <select className="field" value={motorcycleId} onChange={(event) => setMotorcycleId(event.target.value)}>
                   <option value="">Selecione</option>
                   {motorcycles.filter((item) => item.id === motorcycleId || !takenIds.includes(item.id)).map((item) => (
@@ -1027,7 +1028,7 @@ export function ContractFormPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Período" error={fields.billingMode}>
+              <Field fieldName="billingMode" label="Período" error={fields.billingMode}>
                 <select className="field" value={billingMode} onChange={(event) => {
                   const mode = event.target.value as BillingMode;
                   setBillingMode(mode);
@@ -1052,7 +1053,7 @@ export function ContractFormPage() {
                   <option value="DAILY">Diária</option>
                 </select>
               </Field>
-              <Field label="Pacote" error={fields.packageId}>
+              <Field fieldName="packageId" label="Pacote" error={fields.packageId}>
                 <select className="field" value={packageId} onChange={(event) => applyPackage(event.target.value)}>
                   <option value="">Selecione</option>
                   {visiblePackages.map((item) => (
@@ -1062,7 +1063,7 @@ export function ContractFormPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Data Retirada" error={fields.startDate}>
+              <Field fieldName="startDate" label="Data Retirada" error={fields.startDate}>
                 <input className="field" type="date" value={startDate} onChange={(event) => {
                   const day = event.target.value;
                   setStartDate(day);
@@ -1074,7 +1075,7 @@ export function ContractFormPage() {
                   if (billingMode === "DAILY" && expectedEndDate) applyDailyBracket(day, expectedEndDate);
                 }} />
               </Field>
-              <Field label="Data Devolução" error={fields.expectedEndDate}>
+              <Field fieldName="expectedEndDate" label="Data Devolução" error={fields.expectedEndDate}>
                 <input className="field" type="date" value={expectedEndDate} readOnly={billingMode === "HOURS"} onChange={(event) => {
                   const day = event.target.value;
                   setExpectedEndDate(day);
@@ -1083,7 +1084,7 @@ export function ContractFormPage() {
               </Field>
               {billingMode === "HOURS" ? (
                 <>
-                  <Field label="Hora inicial" error={fields.startTime}>
+                  <Field fieldName="startTime" label="Hora inicial" error={fields.startTime}>
                     <input className="field" type="time" value={startTime} onChange={(event) => {
                       const time = event.target.value;
                       setStartTime(time);
@@ -1094,19 +1095,19 @@ export function ContractFormPage() {
                       }
                     }} />
                   </Field>
-                  <Field label="Hora final" error={fields.endTime}>
+                  <Field fieldName="endTime" label="Hora final" error={fields.endTime}>
                     <input className="field" type="time" value={endTime} readOnly />
                   </Field>
                 </>
               ) : null}
-              <Field label={billingMode === "HOURS" ? "Valor Pacote (R$)" : billingMode === "DAILY" ? "Valor Diária (R$)" : "Valor (R$)"} error={fields.dailyRateCents}>
+              <Field fieldName="dailyRateCents" label={billingMode === "HOURS" ? "Valor Pacote (R$)" : billingMode === "DAILY" ? "Valor Diária (R$)" : "Valor (R$)"} error={fields.dailyRateCents}>
                 <input className="field" value={dailyRate} onChange={(event) => setDailyRate(event.target.value)} />
               </Field>
-              <Field label="Caução (R$)" error={fields.depositCents}>
+              <Field fieldName="depositCents" label="Caução (R$)" error={fields.depositCents}>
                 <input className="field" value={deposit} onChange={(event) => setDeposit(event.target.value)} />
               </Field>
             </div>
-            <Field label="Observação interna" error={fields.notes}>
+            <Field fieldName="notes" label="Observação interna" error={fields.notes}>
               <textarea className="area min-h-24" value={notes} onChange={(event) => setNotes(event.target.value)} />
             </Field>
             {selectedCustomer && !selectedCustomer.cnh ? <p className="text-sm text-ink/70">Este cliente está sem CNH no cadastro.</p> : null}
