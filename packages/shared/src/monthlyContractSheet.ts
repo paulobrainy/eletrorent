@@ -1,8 +1,8 @@
 import type { TextRun } from "./contractSheet";
 import { formatCnpj, formatCpf } from "./documents";
 import { formatBRL } from "./money";
-import { formatPhone } from "./phone";
-import { contractNumber, formatDateBR, monthlyContractBillingPeriods } from "./text";
+import { ELETRORENT_WHATSAPP_DISPLAY, formatPhone } from "./phone";
+import { contractNumber, formatDateBR, monthlyContractBillingPeriods, weeklyPaymentText } from "./text";
 
 export type MonthlyLessorInfo = {
   legalName: string;
@@ -62,6 +62,8 @@ export type MonthlyContractSheetData = {
   lesseeAddress: string | null;
   startDate: string;
   expectedEndDate: string;
+  /** Dia de criação do contrato em America/Sao_Paulo. */
+  generatedDate: string;
   startTime?: string | null;
   vehicles: MonthlyVehicleInfo[];
   plan: MonthlyPlanSnapshot;
@@ -131,8 +133,6 @@ export type MonthlyContractBuilt = {
   placeAndDate: string;
   annexI: MonthlyContractAnnex;
 };
-
-const DEFAULT_WHATSAPP = "(11) 4863-5501";
 
 function numberInWordsPt(n: number): string {
   const words: Record<number, string> = {
@@ -259,17 +259,18 @@ export function buildMonthlyContractSheet(data: MonthlyContractSheetData): Month
     : "Todos os planos incluem carregador, rastreamento GPS, suporte de celular e manutenção preventiva.";
   const planFootnote = `¹ Soma da primeira ${isWeekly ? "semana" : "mensalidade"} e caução, sem incluir despesas eventuais. ${includedBase} A energia de recarga é paga pelo LOCATÁRIO.`;
 
-  const dueDayText = data.plan.dueDay ? `dia de vencimento ${data.plan.dueDay}; ` : "";
-  const paymentLine = `PIX; ${dueDayText}primeira cobrança ${formatDateBR(data.startDate)}; total-base do período mínimo ${formatBRL(data.totalCents)} (${periodsCount} ${cyclePlural}), conforme número efetivo de dias.`;
+  const dueDayText = isWeekly || !data.plan.dueDay ? "" : `dia de vencimento ${data.plan.dueDay}; `;
+  const paymentStart = isWeekly
+    ? weeklyPaymentText(data.generatedDate)
+    : `${dueDayText}primeira cobrança ${formatDateBR(data.startDate)}`;
+  const paymentLine = `PIX; ${paymentStart}; total-base do período mínimo ${formatBRL(data.totalCents)} (${periodsCount} ${cyclePlural}), conforme número efetivo de dias.`;
 
   const insuranceLine = buildInsuranceLine(data.lessor);
 
   const extraCities = data.lessor.authorizedMunicipalities?.trim();
   const areaLine = extraCities ? `Praia Grande/SP e ${extraCities}.` : "Praia Grande/SP.";
 
-  const storePhone = data.lessor.phone?.trim() ? formatPhone(data.lessor.phone) : DEFAULT_WHATSAPP;
-  const privacyChannel = data.lessor.email?.trim() ? data.lessor.email.trim() : `WhatsApp ${storePhone}`;
-  const contactLine = `WhatsApp ${storePhone}; privacidade: ${privacyChannel}.`;
+  const contactLine = `WhatsApp ${ELETRORENT_WHATSAPP_DISPLAY}.`;
 
   const introParagraph =
     "As partes celebram este contrato de locação de bem móvel, regido pelas cláusulas seguintes e pelos arts. 565 e seguintes do Código Civil, sem prejuízo das normas obrigatórias aplicáveis.";
@@ -303,7 +304,7 @@ export function buildMonthlyContractSheet(data: MonthlyContractSheetData): Month
         [
           {
             text: isWeekly
-              ? "O aluguel é pago antecipadamente a cada sete dias contados da retirada, com preço fixo durante o prazo mínimo. A caução e a primeira semanal são pagas antes da entrega. Se o último ciclo for incompleto, a cobrança será proporcional aos dias restantes. Cada cobrança discriminará aluguel, excedentes do ciclo encerrado e demais débitos comprovados."
+              ? "O aluguel é pago antecipadamente a cada sete dias contados da geração do contrato, com preço fixo durante o prazo mínimo. A caução e a primeira semanal são pagas na geração do contrato, antes da entrega. Se o último ciclo for incompleto, a cobrança será proporcional aos dias restantes. Cada cobrança discriminará aluguel, excedentes do ciclo encerrado e demais débitos comprovados."
               : "O aluguel é pago antecipadamente a cada ciclo mensal contado da retirada, com preço fixo durante o prazo mínimo. A caução e a primeira mensalidade são pagas antes da entrega. Se o último ciclo for incompleto, a cobrança será proporcional aos dias restantes. Cada cobrança discriminará aluguel, excedentes do ciclo encerrado e demais débitos comprovados.",
           },
         ],

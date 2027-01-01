@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
-import { buildMonthlyContractSheet, type MonthlyContractSheetData } from "@eletrorent/shared";
+import { buildMonthlyContractSheet, formatCpf, formatDateBR, type MonthlyContractSheetData } from "@eletrorent/shared";
 
 const MARGIN = 56.7; // ~2 cm
 const FOOTER_SAFE_HEIGHT = 36;
@@ -23,6 +23,14 @@ function resolveFontsDir(): string {
 }
 
 export async function generateMonthlyContractPdf(data: MonthlyContractSheetData): Promise<Buffer> {
+  return generatePdf(data, "contract");
+}
+
+export async function generateInspectionPdf(data: MonthlyContractSheetData): Promise<Buffer> {
+  return generatePdf(data, "inspection");
+}
+
+async function generatePdf(data: MonthlyContractSheetData, mode: "contract" | "inspection"): Promise<Buffer> {
   const built = buildMonthlyContractSheet(data);
   const fontsDir = resolveFontsDir();
 
@@ -32,7 +40,7 @@ export async function generateMonthlyContractPdf(data: MonthlyContractSheetData)
       margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
       bufferPages: true,
       info: {
-        Title: `${built.title} - ${built.contractCode}`,
+        Title: `${mode === "inspection" ? "ANEXO I: TERMO DE VISTORIA" : built.title} - ${built.contractCode}`,
         Author: built.lessorLabel,
         Subject: `Contrato de Locação Mensal ${built.contractCode}`,
       },
@@ -130,6 +138,7 @@ export async function generateMonthlyContractPdf(data: MonthlyContractSheetData)
       doc.y = baseY + 50;
     }
 
+    if (mode === "contract") {
     // ==================== HEADER ====================
     doc.font("Bold").fontSize(13).fillColor("#000000").text(built.title, MARGIN, MARGIN, {
       width: contentWidth,
@@ -285,8 +294,8 @@ export async function generateMonthlyContractPdf(data: MonthlyContractSheetData)
       data.lesseeName,
     );
 
+    } else {
     // ==================== ANEXO I: TERMO DE VISTORIA ====================
-    doc.addPage();
     const annex = built.annexI;
 
     doc.font("Bold").fontSize(12).fillColor("#000000").text(annex.title, MARGIN, MARGIN, {
@@ -303,6 +312,34 @@ export async function generateMonthlyContractPdf(data: MonthlyContractSheetData)
         align: "center",
       });
     doc.moveDown(0.45);
+
+    const identification: [string, string][] = [
+      ["LOCADORA", data.lessor.legalName || data.lessor.tradeName || "EletroRent"],
+      ["LOCATÁRIO(A)", data.lesseeName + (data.lesseeCpf ? " — CPF: " + formatCpf(data.lesseeCpf) : "")],
+    ];
+    for (const vehicle of data.vehicles) {
+      const parts = [
+        [vehicle.brand, vehicle.model].filter(Boolean).join(" ") || "Scooter elétrica",
+        "Código: " + vehicle.code,
+      ];
+      if (vehicle.year) parts.push("Ano: " + vehicle.year);
+      if (vehicle.color?.trim()) parts.push("Cor: " + vehicle.color.trim());
+      if (vehicle.plate?.trim()) parts.push("Placa: " + vehicle.plate.trim());
+      if (vehicle.chassis?.trim()) parts.push("Série/chassi: " + vehicle.chassis.trim());
+      identification.push(["Moto", parts.join(" · ")]);
+    }
+    if (data.vehicles.length === 0) identification.push(["Moto", "Não informada"]);
+    identification.push(["Geração do contrato", formatDateBR(data.generatedDate)]);
+    for (const [label, value] of identification) {
+      drawTableRow(
+        [
+          { text: label, width: 112, font: "Bold" },
+          { text: value, width: contentWidth - 112, font: "Regular" },
+        ],
+        { fontSize: 8, padX: 6, padY: 4 },
+      );
+    }
+    doc.moveDown(0.4);
 
     // Annex metadata block
     const metaLines = [
@@ -369,6 +406,8 @@ export async function generateMonthlyContractPdf(data: MonthlyContractSheetData)
     doc.moveDown(0.3);
 
     drawSignatureBlock("RESPONSÁVEL ELETRORENT", "LOCATÁRIO(A)", undefined, data.lesseeName);
+
+    }
 
     // ==================== PAGE NUMBERS FOOTER ====================
     const range = doc.bufferedPageRange();

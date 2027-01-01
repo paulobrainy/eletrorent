@@ -23,7 +23,7 @@ import {
   issueContract,
   sendContractWhatsapp,
 } from "../services/contracts";
-import { generateMonthlyContractPdf } from "../services/contractPdf";
+import { generateInspectionPdf, generateMonthlyContractPdf } from "../services/contractPdf";
 import { getStoreProfile, profileIsComplete } from "../services/store";
 
 const router = Router();
@@ -310,6 +310,20 @@ router.get(
     const pdfBuffer = await generateMonthlyContractPdf(sheetData);
     const customerSlug = slugifyFilenamePart(contract.lesseeName || contract.customer.name);
     const fileName = `contrato-locacao-mensal-${contract.number}-${customerSlug}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Length", String(pdfBuffer.length));
+    res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+    res.send(pdfBuffer);
+  }),
+);
+
+router.get(
+  "/:id/inspection-pdf",
+  asyncHandler(async (req, res) => {
+    const { contract, sheetData } = await getMonthlyContractSheetDataForPdf(req.params.id);
+    const pdfBuffer = await generateInspectionPdf(sheetData);
+    const customerSlug = slugifyFilenamePart(contract.lesseeName || contract.customer.name);
+    const fileName = `termo-vistoria-${contract.number}-${customerSlug}.pdf`;
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Length", String(pdfBuffer.length));
     res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);

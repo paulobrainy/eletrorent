@@ -493,6 +493,26 @@ Confirmados no código ou no `README.md`:
 
 Nesta sessão de 2026-11-07, `npm run typecheck` passou depois da última alteração de código. O browser local conferiu popups, papéis da equipe, pacotes, ordem, rótulos e o valor só depois do pacote. Não foi conferido no browser o horário atual da diária nem a frase de roubo com o valor da moto. O conteúdo de `apps/api/.env`, deploy e proteção da branch `main` não foram investigados.
 
+## Telas de detalhe dos contratos
+
+A rota /contratos/:id carrega o contrato em ContractDetailPage. Contratos com contractType MONTHLY abrem WorkContractDetail; os demais (passeio, por hora ou diária) abrem LeisureContractDetail, com a mesma apresentação anterior. Os dois compartilham as ações operacionais: assinatura, comprovante, devolução, despesas e cancelamento.
+
+Na tela de trabalho, a folha do contrato não é exibida. Há dois downloads: "Baixar contrato de locação" (GET /api/contracts/:id/pdf) e "Baixar termo de vistoria" (GET /api/contracts/:id/inspection-pdf). O segundo gera separadamente o Anexo I, que antes fazia parte do mesmo PDF. Ambos exigem sessão e as mesmas condições do comprovante de endereço. A separação ocorre somente na geração dos PDFs: o texto congelado na emissão, seu hash e a folha exibida na página pública de assinatura continuam incluindo o Anexo I.
+
+Entre o cartão de downloads e os campos, a tela de trabalho exibe os PDFs incorporados com PDF.js, carregado sob demanda. As abas "Contrato de locação" (padrão) e "Termo de vistoria" alternam os documentos. Cada PDF é buscado com a sessão do usuário somente quando aberto pela primeira vez e fica em memória até os dados do contrato mudarem ou a tela ser fechada.
+
+Os campos do contrato de trabalho, em ordem, são: Data Assinatura (signature.signedAt ou signedAt, em America/Sao_Paulo), Data Início do Contrato (startDate), Data Término Contrato (expectedEndDate), Status (workContractStatusLabel), Plano, Valor previsto (totalCents), Adicional (soma de charges), Desconto (discountCents), Valor total (previsto + adicional − desconto, mínimo zero) e Caução (depositCents, separada do valor total).
+
+## Vencimento dos contratos de locação mensal
+
+O ciclo vem de `RentalPlan.billingCycle` (`WEEKLY` ou `MONTHLY`, padrão `WEEKLY`) e fica gravado em `Contract.planBillingCycle`. Nos planos semanais, o formulário não mostra o dia de vencimento preferencial e não envia `planDueDay`; a API grava `null`, mesmo que receba um valor.
+
+A primeira cobrança semanal (primeira semana e caução) acontece na geração do contrato. As demais parcelas vencem 7, 14, 21 dias depois, e assim por diante, sempre no mesmo dia da semana. A contagem começa no dia seguinte à geração. A âncora é o dia de `Contract.createdAt` em `America/Sao_Paulo` (`dateIsoInTimeZone`), e não a data de início da locação nem a data de emissão do link. Como o link pode ser reemitido, o texto congelado, a prévia do rascunho, o PDF, a assinatura e o detalhe usam sempre o mesmo `createdAt`. Antes de salvar, a prévia do formulário usa o dia de hoje em `America/Sao_Paulo`. Contratos semanais anteriores que tenham `planDueDay` preenchido ignoram esse valor no texto. Nos planos de cobrança mensal, o campo continua opcional (1–31) e aparece no contrato quando informado. A coluna `Contract.planDueDay` permanece no banco. `ContractCharge` registra apenas cobranças adicionais por atraso e retirada; o sistema não gera parcelas semanais no banco.
+
+## Contato da EletroRent no contrato
+
+No contrato de locação mensal, a linha "Contato da EletroRent" é sempre `WhatsApp (11) 4863-5501.`, no texto emitido, no PDF, na assinatura e no detalhe. O número oficial fica em `ELETRORENT_WHATSAPP_DISPLAY` e `ELETRORENT_WHATSAPP_PHONE` (`packages/shared/src/phone.ts`), também usados pelo site. O telefone e o e-mail das Configurações não alteram essa linha.
+
 ## Validação do comprovante de endereço por IA
 
 Na locação mensal, o comprovante de endereço é obrigatório: PDF, JPG ou PNG de até 5 MB. `ADDRESS_PROOF_AI_PROVIDER` aceita `off`, `openai` ou `gemini`. O padrão é `off`, também quando a variável não está definida.

@@ -2,6 +2,7 @@ import type { ContractType, Motorcycle, PlanBillingCycle, StoreProfile } from "@
 import {
   computeContractRentalCents,
   contractSheetPlainText,
+  dateIsoInTimeZone,
   equipmentSheet,
   formatDateAtTime,
   monthlyContractSheetPlainText,
@@ -46,6 +47,7 @@ export type RenderContractTextInput = {
   planMinMonths?: number | null;
   planDueDay?: number | null;
   planTerminationFeePct?: number | null;
+  createdAt: Date;
   issuedAt: Date;
 };
 
@@ -119,6 +121,7 @@ export function buildMonthlySheetDataFromInput(input: RenderContractTextInput): 
       dueDay: input.planDueDay ?? null,
     },
     totalCents,
+    generatedDate: dateIsoInTimeZone(input.createdAt),
     signatureDate: dateToIso(input.issuedAt),
   };
 }

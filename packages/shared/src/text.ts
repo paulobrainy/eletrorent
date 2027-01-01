@@ -86,6 +86,38 @@ export function formatDateBR(isoDate: string): string {
   return `${day}/${month}/${year}`;
 }
 
+export function formatWeeklyRecurrenceBR(isoDate: string): string {
+  const date = isoDate.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const parsed = new Date(date + "T00:00:00Z");
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return "";
+  const weekdays = [
+    "todo domingo",
+    "toda segunda-feira",
+    "toda terça-feira",
+    "toda quarta-feira",
+    "toda quinta-feira",
+    "toda sexta-feira",
+    "todo sábado",
+  ];
+  return weekdays[parsed.getUTCDay()] ?? "";
+}
+
+export function addDaysIso(isoDate: string, days: number): string {
+  const date = isoDate.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return isoDate;
+  const parsed = new Date(date + "T00:00:00Z");
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  parsed.setUTCDate(parsed.getUTCDate() + days);
+  return parsed.toISOString().slice(0, 10);
+}
+
+export function weeklyPaymentText(generatedDate: string): string {
+  const recurrence = formatWeeklyRecurrenceBR(generatedDate);
+  const nextDue = addDaysIso(generatedDate, 7);
+  return `primeira cobrança na geração do contrato (${formatDateBR(generatedDate)}); demais parcelas com vencimento semanal, ${recurrence ? recurrence + ", " : ""}a cada 7 dias a partir de ${formatDateBR(nextDue)}`;
+}
+
 export function formatDateTimeBR(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -174,15 +206,19 @@ export function computeContractRentalCents(input: {
   return contractRentalCents(input.billingMode, days, input.dailyRateCents, input.itemCount);
 }
 
-export function todayIsoInTimeZone(timeZone = STORE_TIME_ZONE): string {
+export function dateIsoInTimeZone(value: Date | string, timeZone = STORE_TIME_ZONE): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(typeof value === "string" ? new Date(value) : value);
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function todayIsoInTimeZone(timeZone = STORE_TIME_ZONE): string {
+  return dateIsoInTimeZone(new Date(), timeZone);
 }
 
 export function calculateAge(birthDateIso: string | null | undefined, referenceDateIso?: string): number | null {
