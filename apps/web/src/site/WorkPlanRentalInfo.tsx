@@ -1,4 +1,4 @@
-import { Check, Info, X } from "lucide-react";
+import { Check, Download, Info, LoaderCircle, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -15,6 +15,9 @@ interface DialogProps {
 
 function WorkPlanRentalDialog({ plan, trigger, onClose }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const generatingRef = useRef(false);
+  const [generating, setGenerating] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const pressedOutside = useRef(false);
   const titleId = useId();
   const info = getWorkPlanRentalInfo(plan);
@@ -94,6 +97,23 @@ function WorkPlanRentalDialog({ plan, trigger, onClose }: DialogProps) {
     };
   }, [trigger, onClose]);
 
+  async function handleDownloadPdf() {
+    const dialog = dialogRef.current;
+    if (!dialog || generatingRef.current) return;
+    generatingRef.current = true;
+    setGenerating(true);
+    setPdfError(null);
+    try {
+      const { downloadRentalPdf } = await import("../lib/rentalPdf");
+      await downloadRentalPdf(dialog, plan.name);
+    } catch {
+      setPdfError("Não foi possível gerar o PDF. Tente novamente.");
+    } finally {
+      generatingRef.current = false;
+      setGenerating(false);
+    }
+  }
+
   return createPortal(
     <div
       className="fixed inset-0 flex items-center justify-center bg-black/75 p-2 sm:p-6"
@@ -120,6 +140,7 @@ function WorkPlanRentalDialog({ plan, trigger, onClose }: DialogProps) {
           </h2>
           <button
             type="button"
+            data-pdf-exclude
             onClick={onClose}
             aria-label={workPlanRentalLabels.close}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 text-white transition hover:border-[#B2F25C]/70 hover:text-[#B2F25C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B2F25C]"
@@ -130,6 +151,7 @@ function WorkPlanRentalDialog({ plan, trigger, onClose }: DialogProps) {
 
         <div
           tabIndex={0}
+          data-pdf-scroll
           role="region"
           aria-labelledby={titleId}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain break-words px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#B2F25C] sm:px-6 sm:py-5"
@@ -178,11 +200,30 @@ function WorkPlanRentalDialog({ plan, trigger, onClose }: DialogProps) {
           </section>
         </div>
 
-        <div className="flex shrink-0 justify-end border-t border-white/10 px-4 py-3 sm:px-6 sm:py-4">
+        <div data-pdf-exclude className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-white/10 px-4 py-3 sm:px-6 sm:py-4">
+          {pdfError ? (
+            <p role="alert" className="w-full text-xs text-red-300 sm:text-sm">
+              {pdfError}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={generating}
+            aria-busy={generating}
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#B2F25C]/60 px-4 py-2.5 text-sm font-semibold text-[#B2F25C] transition hover:bg-[#B2F25C]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B2F25C] disabled:cursor-wait disabled:opacity-60 sm:flex-none sm:px-6"
+          >
+            {generating ? (
+              <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            {generating ? "Gerando PDF..." : "Baixar PDF"}
+          </button>
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-full bg-[#B2F25C] px-6 py-2.5 text-sm font-bold text-[#02080E] transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B2F25C] sm:w-auto"
+            className="min-w-0 flex-1 rounded-full bg-[#B2F25C] px-6 py-2.5 text-sm font-bold text-[#02080E] transition hover:brightness-95 sm:flex-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B2F25C] sm:w-auto"
           >
             {workPlanRentalLabels.close}
           </button>

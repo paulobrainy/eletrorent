@@ -530,3 +530,7 @@ Na locação mensal, o comprovante de endereço é obrigatório: PDF, JPG ou PNG
 - A leitura da IA fica em cache de memória por sha256 do arquivo, provedor e modelo, por 30 minutos. A pré-análise do formulário (`POST /api/address-proof/analyze`) e o salvamento usam esse cache, mas a decisão é sempre recalculada no servidor. Falhas não entram no cache.
 - Com `openai` ou `gemini`, o contrato mensal só é criado, e o PDF formal só é gerado, com o comprovante `APPROVED` ou `OVERRIDDEN`. A liberação manual é só de `ADMIN`, com motivo de pelo menos 10 caracteres, e grava quem liberou, quando e o motivo, além de `AuditLog`.
 - Com a validação ligada, contratos mensais anteriores à validação ou criados com `off` ficam `PENDING` ("Não validado") e precisam de revalidação ou liberação antes do PDF.
+
+## PDF do popup Como alugar
+
+No site público, o popup "Como alugar o plano <Nome>" (apps/web/src/site/WorkPlanRentalInfo.tsx) tem o botão "Baixar PDF" ao lado de "Fechar". O botão captura uma cópia expandida de todo o conteúdo, sem o X de fechamento e sem o rodapé, e gera um PDF A4 em imagem com o visual escuro do site. O download usa o nome como-alugar-<plano>.pdf. html-to-image 1.11.11 e jspdf 4.2.1 são carregados somente no clique (apps/web/src/lib/rentalPdf.ts). O conteúdo continua em outras páginas quando necessário, preferencialmente entre as etapas.
