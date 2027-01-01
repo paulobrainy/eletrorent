@@ -1,4 +1,4 @@
-import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, isAddressProofRecent, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, type PlanBillingCycle } from "@eletrorent/shared";
+import { addHours, addMonthsIso, calculateAge, centsToInput, contractRentalCents, contractSchema, dailyBracket, formatBRL, formatDateBR, isAddressProofRecent, maskBRLInput, meetsMinimumMonths, monthlyContractBillingPeriods, monthlyContractTotalCents, planBillingCycleLabel, rentalDays, reaisToCents, todayIsoInTimeZone, weeklyPaymentText, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -103,6 +103,11 @@ export function ContractFormPage() {
   const [mEndDate, setMEndDate] = useState(() => addMonthsIso(todayIso(), 3));
   const [mDeposit, setMDeposit] = useState("");
   const [mDueDay, setMDueDay] = useState("");
+  const [weeklyPreviewDate, setWeeklyPreviewDate] = useState(() => todayIsoInTimeZone());
+  useEffect(() => {
+    const timer = window.setInterval(() => setWeeklyPreviewDate(todayIsoInTimeZone()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [mNotes, setMNotes] = useState("");
   const [mFields, setMFields] = useState<Record<string, string>>({});
   const [mProofFile, setMProofFile] = useState<{ fileName: string; mimeType: "application/pdf" | "image/jpeg" | "image/png"; dataBase64: string; sizeBytes: number } | null>(null);
@@ -571,7 +576,7 @@ export function ContractFormPage() {
     const parsed = contractSchema.safeParse({
       contractType: "MONTHLY",
       rentalPlanId: mPlanId,
-      planDueDay: dueDayNum,
+      ...(plan?.billingCycle === "MONTHLY" ? { planDueDay: dueDayNum } : {}),
       planMinMonths: plan?.minMonths ?? 3,
       customerId: mCustomerId,
       motorcycleIds: mMotorcycleId ? [mMotorcycleId] : [],
@@ -743,17 +748,19 @@ export function ContractFormPage() {
                   onChange={(e) => setMEndDate(e.target.value)}
                 />
               </Field>
-              <Field label="Dia de vencimento preferencial (opcional, 1–31)" error={mFields.planDueDay}>
-                <input
-                  className="field"
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={mDueDay}
-                  onChange={(e) => setMDueDay(e.target.value)}
-                  placeholder="Ex.: 10"
-                />
-              </Field>
+              {selectedPlan?.billingCycle === "MONTHLY" ? (
+                <Field label="Dia de vencimento preferencial (opcional, 1–31)" error={mFields.planDueDay}>
+                  <input
+                    className="field"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={mDueDay}
+                    onChange={(e) => setMDueDay(e.target.value)}
+                    placeholder="Ex.: 10"
+                  />
+                </Field>
+              ) : null}
             </div>
 
             {selectedPlan ? (
@@ -772,6 +779,11 @@ export function ContractFormPage() {
                   <p><strong>KM excedente:</strong> {formatBRL(selectedPlan.extraKmCents)}/km</p>
                   <p><strong>Baterias:</strong> {selectedPlan.batteriesCount}</p>
                 </div>
+                {selectedPlan.billingCycle === "WEEKLY" ? (
+                  <p className="mt-2 text-xs text-ink/70">
+                    <strong>Pagamento:</strong> PIX; {weeklyPaymentText(weeklyPreviewDate)}.
+                  </p>
+                ) : null}
                 {selectedPlan.includedItems ? (
                   <p className="mt-2 text-xs text-ink/70"><strong>Itens inclusos:</strong> {selectedPlan.includedItems}</p>
                 ) : null}

@@ -38,10 +38,10 @@ export async function readAddressProofFile(
   };
 }
 
-export async function downloadContractPdf(contractId: string, fallbackName: string): Promise<void> {
+export async function fetchContractPdfResponse(contractId: string, endpoint: "pdf" | "inspection-pdf", signal?: AbortSignal): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api/contracts/${contractId}/pdf`, { credentials: "include" });
+    response = await fetch(`/api/contracts/${contractId}/${endpoint}`, { credentials: "include", signal });
   } catch {
     throw new ApiError(0, "NETWORK", "Sem conexão com o servidor.");
   }
@@ -59,6 +59,16 @@ export async function downloadContractPdf(contractId: string, fallbackName: stri
     throw new ApiError(response.status, code, message);
   }
 
+  return response;
+}
+
+export async function fetchContractPdf(contractId: string, endpoint: "pdf" | "inspection-pdf", signal?: AbortSignal): Promise<Blob> {
+  const response = await fetchContractPdfResponse(contractId, endpoint, signal);
+  return response.blob();
+}
+
+async function downloadPdf(contractId: string, endpoint: "pdf" | "inspection-pdf", fallbackName: string): Promise<void> {
+  const response = await fetchContractPdfResponse(contractId, endpoint);
   const blob = await response.blob();
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const match = disposition.match(/filename="?([^";\n]+)"?/i);
@@ -71,4 +81,12 @@ export async function downloadContractPdf(contractId: string, fallbackName: stri
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export function downloadContractPdf(contractId: string, fallbackName: string): Promise<void> {
+  return downloadPdf(contractId, "pdf", fallbackName);
+}
+
+export function downloadInspectionPdf(contractId: string, fallbackName: string): Promise<void> {
+  return downloadPdf(contractId, "inspection-pdf", fallbackName);
 }

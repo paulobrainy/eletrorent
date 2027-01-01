@@ -6,6 +6,14 @@ export const contractStatusLabel = {
   CANCELLED: "Cancelada",
 } as const;
 
+export const workContractStatusLabel = {
+  DRAFT: "Rascunho",
+  AWAITING_SIGNATURE: "Aguardando assinatura",
+  ACTIVE: "Em Locação",
+  COMPLETED: "Encerrado",
+  CANCELLED: "Cancelado",
+} as const satisfies Record<keyof typeof contractStatusLabel, string>;
+
 export const motorcycleStatusLabel = {
   AVAILABLE: "Disponível",
   RESERVED: "Reservada",

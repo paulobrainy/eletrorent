@@ -252,6 +252,7 @@ export function presentPublicContract(contract: ContractRecord, storeProfile?: S
     lesseeCnh: contract.customer.cnh,
     lesseeCnhExpiry: contract.customer.cnhExpiry ? dateToIso(contract.customer.cnhExpiry) : null,
     address: customerAddressLine(contract.customer),
+    createdAt: contract.createdAt.toISOString(),
     terms: contract.termsSnapshot,
     tokenExpiresAt: contract.tokenExpiresAt?.toISOString() ?? null,
     signatureDueAt: contract.signatureDueAt?.toISOString() ?? null,

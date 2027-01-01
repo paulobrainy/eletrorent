@@ -1,7 +1,10 @@
+import { ELETRORENT_WHATSAPP_DISPLAY, ELETRORENT_WHATSAPP_PHONE } from "@eletrorent/shared";
+
 export const SITE_ORIGIN = "https://www.eletrorent.com.br";
 
-export const WHATSAPP_PHONE = "551148635501";
-export const WHATSAPP_DISPLAY = "11 4863-5501";
+export const WHATSAPP_PHONE = ELETRORENT_WHATSAPP_PHONE;
+// O site mantém a exibição anterior, sem os parênteses no DDD.
+export const WHATSAPP_DISPLAY = ELETRORENT_WHATSAPP_DISPLAY.replace(/[()]/g, "");
 
 export const whatsappMessages = {
   home: "Olá! Gostaria de saber como funciona a locação de scooters elétricas da EletroRent em Praia Grande.",
@@ -288,7 +291,7 @@ export const workFaq = [
   {
     question: "Como funciona o pagamento semanal?",
     answer:
-      "Os planos têm cobrança semanal conforme o plano escolhido (Delivery, Delivery Plus ou Delivery Pro). As datas de vencimento e formas de pagamento aceitas são confirmadas pela equipe no momento da contratação.",
+      "Os planos têm cobrança semanal conforme o plano escolhido (Delivery, Delivery Plus ou Delivery Pro). A primeira cobrança é feita na contratação. As demais parcelas vencem a cada 7 dias, contando a partir do dia seguinte à contratação, sempre no mesmo dia da semana. As formas de pagamento aceitas são confirmadas pela equipe no momento da contratação.",
   },
   {
     question: "O que é a caução?",

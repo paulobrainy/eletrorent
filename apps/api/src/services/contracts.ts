@@ -426,7 +426,7 @@ export async function createContract(employeeId: string, input: ContractInput, a
         planBatteriesCount: selectedPlan?.batteriesCount ?? null,
         planIncludedItems: selectedPlan?.includedItems ?? null,
         planMinMonths: selectedPlan?.minMonths ?? null,
-        planDueDay: isMonthly ? (input.planDueDay ?? null) : null,
+        planDueDay: isMonthly && selectedPlan?.billingCycle !== "WEEKLY" ? (input.planDueDay ?? null) : null,
         planTerminationFeePct: selectedPlan?.earlyTerminationFeePct ?? null,
         customerId: customer.id,
         motorcycleId: motorcycleIds[0],
@@ -558,6 +558,7 @@ export async function issueContract(id: string, employeeId: string) {
       planMinMonths: contract.planMinMonths,
       planDueDay: contract.planDueDay,
       planTerminationFeePct: contract.planTerminationFeePct,
+      createdAt: contract.createdAt,
       issuedAt,
     });
 
@@ -852,6 +853,7 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
     planMinMonths: contract.planMinMonths,
     planDueDay: contract.planDueDay,
     planTerminationFeePct: contract.planTerminationFeePct,
+    createdAt: contract.createdAt,
     issuedAt: new Date(),
   });
 }
@@ -1159,6 +1161,7 @@ export async function getMonthlyContractSheetDataForPdf(contractId: string) {
     planMinMonths: contract.planMinMonths,
     planDueDay: contract.planDueDay,
     planTerminationFeePct: contract.planTerminationFeePct,
+    createdAt: contract.createdAt,
     issuedAt: contract.signedAt ?? contract.createdAt,
   });
   return { contract, sheetData };

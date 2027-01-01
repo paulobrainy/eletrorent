@@ -21,3 +21,6 @@ export function toWhatsappNumber(value: string): string {
   if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) return digits;
   return `55${digits}`;
 }
+
+export const ELETRORENT_WHATSAPP_DISPLAY = "(11) 4863-5501";
+export const ELETRORENT_WHATSAPP_PHONE = toWhatsappNumber(ELETRORENT_WHATSAPP_DISPLAY);

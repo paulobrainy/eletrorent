@@ -1,4 +1,4 @@
-import { contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, monthlyContractSheetMatchesSnapshot, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData, type MonthlyContractSheetData, type PlanBillingCycle } from "@eletrorent/shared";
+import { dateIsoInTimeZone, contractSheetMatchesSnapshot, equipmentSheet, formatDateAtTime, monthlyContractSheetMatchesSnapshot, onlyDigits, rentalPackageLabel, SIGNATURE_WINDOW_MINUTES, signatureSchema, type ContractSheetData, type MonthlyContractSheetData, type PlanBillingCycle } from "@eletrorent/shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { SignaturePad } from "../components/SignaturePad";
@@ -61,6 +61,7 @@ type PublicContract = {
   lesseeEmail?: string | null;
   lesseePhone?: string | null;
   address: string | null;
+  createdAt: string;
   terms: string | null;
   tokenExpiresAt: string | null;
   signatureDueAt: string | null;
@@ -367,6 +368,7 @@ function monthlySheetData(contract: PublicContract): MonthlyContractSheetData {
       dueDay: contract.planDueDay ?? null,
     },
     totalCents: contract.totalCents,
+    generatedDate: dateIsoInTimeZone(contract.createdAt),
   };
 }
 
