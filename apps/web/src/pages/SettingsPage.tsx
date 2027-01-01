@@ -1,4 +1,5 @@
 import { formatCnpj, formatCpf, formatPhone, storeProfileSchema } from "@eletrorent/shared";
+import { PhoneInput } from "../components/PhoneInput";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, zodFields } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -135,7 +136,7 @@ export function SettingsPage() {
             <Field label="Razão social" error={fields.legalName}><input className="field" disabled={!isAdmin} value={form.legalName} onChange={(event) => set("legalName", event.target.value)} /></Field>
             <Field label="Nome fantasia" error={fields.tradeName}><input className="field" disabled={!isAdmin} value={form.tradeName} onChange={(event) => set("tradeName", event.target.value)} /></Field>
             <Field label="CNPJ" error={fields.cnpj}><input className="field" disabled={!isAdmin} value={form.cnpj} onChange={(event) => set("cnpj", event.target.value)} /></Field>
-            <Field label="Telefone / WhatsApp" error={fields.phone}><input className="field" disabled={!isAdmin} value={form.phone} onChange={(event) => set("phone", event.target.value)} /></Field>
+            <Field label="Telefone / WhatsApp" error={fields.phone}><PhoneInput className="field" disabled={!isAdmin} value={form.phone} onValueChange={(value) => set("phone", value)} /></Field>
             <Field label="Endereço" error={fields.address}><input className="field" disabled={!isAdmin} value={form.address} onChange={(event) => set("address", event.target.value)} /></Field>
             <Field label="Cidade" error={fields.city}><input className="field" disabled={!isAdmin} value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
             <Field label="E-mail (contato / privacidade LGPD, opcional)" error={fields.email}><input className="field" type="email" disabled={!isAdmin} value={form.email} onChange={(event) => set("email", event.target.value)} placeholder="contato@eletrorent.com.br" /></Field>

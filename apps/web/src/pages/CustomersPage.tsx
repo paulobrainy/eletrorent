@@ -83,7 +83,7 @@ export function CustomersPage() {
                   </td>
                   <td className="px-5 py-4">{formatCpf(customer.cpf)}</td>
                   <td className="px-5 py-4">{customer.rg || "—"}</td>
-                  <td className="px-5 py-4">{customer.age != null ? `${customer.age} anos` : "—"}</td>
+                  <td className="px-5 py-4">{customer.age != null ? String(customer.age) : "—"}</td>
                   <td className="px-5 py-4">{formatPhone(customer.phone)}</td>
                 </tr>
               ))}
