@@ -166,6 +166,7 @@ beforeEach(() => {
     const doc = data.documents?.create;
     return { id: "contract-1", ...data, documents: doc ? [{ id: "doc-1", ...doc }] : [] };
   });
+  patch(db.contract, "findUniqueOrThrow", async ({ where }: any) => ({ id: where.id, ...created.at(-1) }));
   patch(db.contract, "findUnique", async () => {
     const data = created[0] ?? {};
     return {

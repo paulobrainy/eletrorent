@@ -66,6 +66,7 @@ beforeEach(() => {
     created.push(data);
     return { id: "contract-1", ...data, documents: [] };
   });
+  patch(db.contract, "findUniqueOrThrow", async ({ where }: any) => ({ id: where.id, ...created.at(-1) }));
   patch(db.auditLog, "create", async ({ data }: any) => data);
 });
 
@@ -115,6 +116,32 @@ describe("dia de vencimento na criação do contrato", () => {
     await contracts.createContract("admin-1", input());
     assert.deepEqual(created.map((data) => data.planDueDay), [10, null, null]);
     assert.ok(created.every((data) => data.planBillingCycle === "MONTHLY"));
+  });
+
+  it("relê o contrato completo só depois de encerrar a transação", async () => {
+    let open = false;
+    const reads: boolean[] = [];
+    patch(db, "$transaction", async (fn: AnyFn) => {
+      open = true;
+      try {
+        return await fn(db);
+      } finally {
+        open = false;
+      }
+    });
+    patch(db.contract, "create", async ({ data, include }: any) => {
+      assert.equal(include, undefined);
+      created.push(data);
+      return { id: "contract-1", documents: [] };
+    });
+    patch(db.contract, "findUniqueOrThrow", async ({ where, include }: any) => {
+      reads.push(open);
+      assert.ok(include.customer && include.documents);
+      return { id: where.id };
+    });
+    const saved = await contracts.createContract("admin-1", input());
+    assert.equal(saved.id, "contract-1");
+    assert.deepEqual(reads, [false]);
   });
 
   it("mantém null para contrato padrão", async () => {
@@ -235,6 +262,7 @@ describe("mesma data de geração em todas as versões do contrato", () => {
       };
       patch(db.storeProfile, "upsert", async () => profile);
       patch(db.contract, "findUnique", async () => contract);
+      patch(db.contract, "findUniqueOrThrow", async () => contract);
       patch(db.contract, "update", async ({ data }: any) => {
         contract = { ...contract, ...data };
         return contract;
