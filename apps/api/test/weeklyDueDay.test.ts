@@ -202,7 +202,7 @@ describe("texto emitido e PDF", () => {
 });
 
 describe("mesma data de geração em todas as versões do contrato", () => {
-  it("usa createdAt na prévia, na emissão, na reemissão, no PDF, no detalhe e na assinatura", async () => {
+  it("usa createdAt na prévia, no início do contrato, no PDF, no detalhe e na assinatura", async () => {
     const env = (await import("../src/env")).env;
     const previousToken = env.WHATSAPP_TOKEN;
     env.WHATSAPP_TOKEN = "";
@@ -263,6 +263,10 @@ describe("mesma data de geração em todas as versões do contrato", () => {
       patch(db.storeProfile, "upsert", async () => profile);
       patch(db.contract, "findUnique", async () => contract);
       patch(db.contract, "findUniqueOrThrow", async () => contract);
+      patch(db.contract, "updateMany", async ({ data }: any) => {
+        contract = { ...contract, ...data };
+        return { count: 1 };
+      });
       patch(db.contract, "update", async ({ data }: any) => {
         contract = { ...contract, ...data };
         return contract;
@@ -273,9 +277,10 @@ describe("mesma data de geração em todas as versões do contrato", () => {
       const preview = await contracts.contractPreview(contract);
       assert.ok(preview?.includes("Pagamento: " + expected));
 
-      await contracts.issueContract(contract.id, "admin-1");
+      await assert.rejects(contracts.issueContract(contract.id, "admin-1"), /não usa link de assinatura/);
+      assert.equal(contract.termsSnapshot, null);
+      await contracts.startContract(contract.id, "admin-1");
       assert.ok(contract.termsSnapshot.includes("Pagamento: " + expected));
-      await contracts.issueContract(contract.id, "admin-1");
       const frozen = contract.termsSnapshot;
       assert.equal(frozen, preview);
 

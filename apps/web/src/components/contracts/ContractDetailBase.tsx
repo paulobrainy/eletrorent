@@ -34,6 +34,7 @@ import { api, ApiError } from "../../lib/api";
 import { downloadContractPdf, downloadInspectionPdf, formatFileSize, readAddressProofFile } from "../../lib/files";
 import { useAddressProofValidation } from "../../lib/addressProofValidation";
 import { FilePicker } from "../FilePicker";
+import { ContractEmailCard } from "./ContractEmailCard";
 import { IdentityDocumentCard } from "./IdentityDocumentCard";
 import {
   AddressProofValidationCard,
@@ -153,7 +154,7 @@ export type ContractDetailData = {
   createdAt: string;
   createdBy: { name: string };
   signature: { signerName: string; signedAt: string; signaturePng: string; contentHash: string } | null;
-  messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
+  messages: { id: string; channel?: string; to?: string; status: MessageStatus; error: string | null; createdAt: string }[];
   documents?: {
     id: string;
     kind: "ADDRESS_PROOF" | "CPF" | "RG";
@@ -266,6 +267,14 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
       });
       setContract(result.contract);
       return deliveryNotice(result.delivery);
+    });
+  }
+
+  async function startMonthly() {
+    await run(async () => {
+      const next = await api<Contract>(`/api/contracts/${id}/start`, { method: "POST" });
+      setContract(next);
+      return { message: "Contrato iniciado. A locação está em andamento." };
     });
   }
 
@@ -565,7 +574,7 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
       {error ? <Banner tone="error">{error}</Banner> : null}
       {isMonthly && !proofCleared ? <Banner>{pdfBlockedReason}</Banner> : null}
       {late ? <Banner>A devolução prevista era {formatDateBR(contract.expectedEndDate)}. Nenhuma diária extra foi lançada automaticamente.</Banner> : null}
-      {contract.status === "AWAITING_SIGNATURE" && staleSnapshot ? (
+      {!isMonthly && contract.status === "AWAITING_SIGNATURE" && staleSnapshot ? (
         <Banner tone="error">Este link ainda congela o texto anterior. Gere um novo link para que a assinatura use este contrato.</Banner>
       ) : null}
         </>
@@ -579,7 +588,7 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
         {contract.cancelReason ? <p className="text-sm">Motivo do cancelamento: {contract.cancelReason}</p> : null}
         {!contract.profileReady && !contract.termsSnapshot ? (
           <Banner>
-            Cadastre os dados da loja antes de emitir o link. <Link className="font-semibold underline" to="/configuracoes">Abrir configurações</Link>
+            {isMonthly ? "Cadastre os dados da loja antes de enviar ou iniciar o contrato." : "Cadastre os dados da loja antes de emitir o link."} <Link className="font-semibold underline" to="/configuracoes">Abrir configurações</Link>
           </Banner>
         ) : null}
         {contract.contentHash ? <p className="break-all text-xs text-ink/50">SHA-256 {contract.contentHash}</p> : null}
@@ -755,7 +764,18 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
         </>
       ) : null}
 
-      {contract.status === "AWAITING_SIGNATURE" && contract.signingUrl ? (
+      {isMonthly && canOperate ? (
+        <ContractEmailCard
+          key={contract.id}
+          contract={contract}
+          blockedReason={proofCleared ? null : pdfBlockedReason}
+          locked={busy || notice.active}
+          onSent={setContract}
+          onNotice={(message, title) => notice.open(message, { title })}
+        />
+      ) : null}
+
+      {!isMonthly && contract.status === "AWAITING_SIGNATURE" && contract.signingUrl ? (
         <section className="card space-y-3 p-5">
           <h2 className="font-bold">Link de assinatura</h2>
           <input className="field" readOnly value={contract.signingUrl} onFocus={(event) => event.currentTarget.select()} />
@@ -779,7 +799,7 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
         </section>
       ) : null}
 
-      {canIssue ? (
+      {canIssue && !isMonthly ? (
         <form onSubmit={issue} className="card space-y-3 p-5">
           <h2 className="font-bold">{contract.status === "DRAFT" ? "Emitir para assinatura" : "Gerar novo link"}</h2>
           <p className="text-sm text-ink/70">
@@ -791,7 +811,7 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
         </form>
       ) : null}
 
-      {contract.status === "AWAITING_SIGNATURE" ? (
+      {!isMonthly && contract.status === "AWAITING_SIGNATURE" ? (
         <div className="card p-5">
           <h2 className="font-bold">Reenviar o link atual</h2>
           <p className="mt-2 text-sm text-ink/70">Usa o mesmo link. Se a integração não estiver configurada, o histórico registra que nada foi enviado.</p>
@@ -816,7 +836,10 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
           <ul className="mt-3 space-y-3">
             {contract.messages.map((message) => (
               <li key={message.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>{formatDateTimeBR(message.createdAt)}</span>
+                <span>
+                  {formatDateTimeBR(message.createdAt)}
+                  {message.channel === "email" ? ` · E-mail para ${message.to}` : ""}
+                </span>
                 <StatusPill value={message.status} label={messageStatusLabel[message.status]} />
                 {message.error ? <span className="w-full text-ink/70">{message.error}</span> : null}
               </li>
@@ -869,6 +892,16 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
             <button type="button" className="btn-secondary" onClick={() => setConfirmCancel(true)}>Cancelar contrato</button>
           )}
         </form>
+      ) : null}
+
+      {isMonthly && canIssue ? (
+        <section className="card space-y-3 p-5">
+          <h2 className="font-bold">Iniciar contrato</h2>
+          <p className="text-sm text-ink/70">A locação passa para "Em Locação" e a motocicleta fica locada.</p>
+          <button type="button" className="btn-primary" disabled={busy || notice.active} onClick={() => void startMonthly()}>
+            {busy ? "Processando" : "Iniciar Contrato"}
+          </button>
+        </section>
       ) : null}
 
       {contract.signedAt ? <p className="text-sm text-ink/60">Assinado em {formatDateTimeBR(contract.signedAt)}.</p> : null}

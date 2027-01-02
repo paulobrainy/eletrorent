@@ -20,6 +20,8 @@ const schema = z.object({
   WHATSAPP_TOKEN: z.string().default(""),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
   WHATSAPP_API_VERSION: z.string().default("v21.0"),
+  RESEND_API_KEY: z.string().trim().default(""),
+  EMAIL_FROM: z.string().trim().default(""),
   ADDRESS_PROOF_AI_PROVIDER: z
     .string()
     .default("off")
@@ -51,6 +53,10 @@ export const COOKIE_NAME = "eletrorent_session";
 
 export function whatsappConfigured(): boolean {
   return Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
+}
+
+export function emailConfigured(): boolean {
+  return Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
 }
 
 export function signingUrl(token: string): string {

@@ -67,14 +67,15 @@ Há dois tipos, que divergem em tela, texto e cobrança:
 |---|---|---|
 | Preço | `RentalPackage`, por horas ou diária | `RentalPlan`, copiado para os campos `plan*` do contrato |
 | Texto | `shared/contractSheet.ts` | `shared/monthlyContractSheet.ts` |
+| Ativação | assinatura pelo link público | envio por e-mail (`services/email.ts`, Resend) e botão **Iniciar Contrato** (`startContract`); não gera link |
 | Detalhe no painel | `LeisureContractDetail` | `WorkContractDetail` |
 | Extras | cobranças de atraso e retirada | RG, maioridade e comprovante de endereço obrigatórios; PDF de contrato e de vistoria (`services/contractPdf.ts`) |
 
-Ciclo: `DRAFT` → `AWAITING_SIGNATURE` → `ACTIVE` → `COMPLETED`, ou `CANCELLED`. O status da moto é efeito do contrato (`RESERVED` ao criar, `RENTED` ao assinar, liberada no fim) e não pode ser trocado à mão enquanto estiver presa. Um contrato pode ter várias motos em `ContractItem`; `Contract.motorcycleId` é a primeira, e contratos antigos só têm ela.
+Ciclo: `DRAFT` → `AWAITING_SIGNATURE` → `ACTIVE` → `COMPLETED`, ou `CANCELLED`. A mensal vai de `DRAFT` direto para `ACTIVE`. O status da moto é efeito do contrato (`RESERVED` ao criar, `RENTED` ao assinar ou iniciar, liberada no fim) e não pode ser trocado à mão enquanto estiver presa. Um contrato pode ter várias motos em `ContractItem`; `Contract.motorcycleId` é a primeira, e contratos antigos só têm ela.
 
-- **Texto congelado:** a emissão grava `termsSnapshot` e o hash SHA-256. O detalhe e a página de assinatura remontam o texto com o `shared` atual e comparam com o snapshot. Portanto, mudar qualquer frase ou dado do texto invalida os links pendentes até serem gerados de novo.
+- **Texto congelado:** a emissão (ou o início, na mensal) grava `termsSnapshot` e o hash SHA-256. O detalhe e a página de assinatura remontam o texto com o `shared` atual e comparam com o snapshot. Portanto, mudar qualquer frase ou dado do texto invalida os links pendentes até serem gerados de novo.
 - **Prazo de assinatura:** 10 minutos (`SIGNATURE_WINDOW_MINUTES`). `expireUnsignedContracts` roda a cada 15 s e antes das operações de contrato, cancelando e liberando as motos.
-- **WhatsApp:** sem credenciais da Meta a mensagem fica `NOT_CONFIGURED`; nunca marcar como enviada.
+- **WhatsApp e e-mail:** sem credenciais da Meta ou do Resend a mensagem fica `NOT_CONFIGURED`; nunca marcar como enviada.
 - **Comprovante de endereço:** a validação por IA é controlada por `ADDRESS_PROOF_AI_PROVIDER`. Em `off` (padrão), o arquivo é só anexado. Ligada, um comprovante não aprovado bloqueia, e só `ADMIN` pode liberar.
 
 ### Convenções de domínio

@@ -72,6 +72,12 @@ function nowTime() {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
+function monthlyNotice(saved: { profileReady: boolean | null }) {
+  return saved.profileReady
+    ? "Locação mensal criada e moto reservada. Na próxima tela, envie o contrato por e-mail e clique em Iniciar Contrato para começar a locação."
+    : "Locação mensal criada e moto reservada. Cadastre os dados da loja em Configurações para enviar e iniciar o contrato.";
+}
+
 function reservationNotice(saved: {
   profileReady: boolean | null;
   delivery: { status: "SENT" | "FAILED" | "NOT_CONFIGURED" | "PENDING"; error: string | null } | null;
@@ -615,7 +621,7 @@ export function ContractFormPage() {
         body: JSON.stringify(parsed.data),
       });
       setSaving(false);
-      notice.open(reservationNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
+      notice.open(monthlyNotice(saved), { then: () => navigate(`/contratos/${saved.id}`) });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(reportApiErrors(err));
@@ -643,7 +649,11 @@ export function ContractFormPage() {
     <div>
       <PageHeader
         title="Nova locação"
-        description="A moto fica reservada ao salvar. Com a loja configurada, o link de assinatura é gerado e enviado pelo WhatsApp do cliente."
+        description={
+          contractType === "MONTHLY"
+            ? "A moto fica reservada ao salvar. Depois, envie o contrato por e-mail e inicie a locação na tela do contrato."
+            : "A moto fica reservada ao salvar. Com a loja configurada, o link de assinatura é gerado e enviado pelo WhatsApp do cliente."
+        }
         action={
           contractType === "STANDARD" ? (
             <button type="button" className="btn-primary" disabled={lines.length >= Math.min(10, motorcycles.length)} onClick={openCreate}>

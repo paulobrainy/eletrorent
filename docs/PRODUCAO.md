@@ -31,6 +31,8 @@ No Railway, grave as variáveis no serviço. O processo lê o ambiente em `apps/
 | `WHATSAPP_TOKEN` | vazio até existirem credenciais da WhatsApp Cloud API |
 | `WHATSAPP_PHONE_NUMBER_ID` | vazio nas mesmas condições |
 | `WHATSAPP_API_VERSION` | `v21.0` |
+| `RESEND_API_KEY` | chave da API do Resend, usada para enviar o contrato mensal por e-mail. Vazia, nada é enviado |
+| `EMAIL_FROM` | remetente, em um domínio validado no Resend. Exemplo: `EletroRent <contratos@eletrorent.com.br>` |
 
 `APP_PUBLIC_URL` entra no link `/assinatura/:token` e no CORS. O cookie `eletrorent_session` não define domínio: o login acompanha o host que entregou a página. Escolha um host, com ou sem `www`, grave esse host em `APP_PUBLIC_URL` e faça o outro redirecionar para ele.
 
