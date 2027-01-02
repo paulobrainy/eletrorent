@@ -176,7 +176,7 @@ export function presentContract(
       fileName: doc.fileName,
       mimeType: doc.mimeType,
       sizeBytes: doc.sizeBytes,
-      issuedAt: dateToIso(doc.issuedAt),
+      issuedAt: doc.issuedAt ? dateToIso(doc.issuedAt) : null,
       uploadedBy: doc.uploadedBy,
       createdAt: doc.createdAt.toISOString(),
       sha256: doc.sha256,

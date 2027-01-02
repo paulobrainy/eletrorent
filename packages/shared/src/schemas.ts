@@ -153,6 +153,12 @@ export const contractDocumentUploadSchema = z.object({
     .or(z.literal("")),
 });
 
+export const identityDocumentUploadSchema = contractDocumentUploadSchema
+  .pick({ fileName: true, mimeType: true, dataBase64: true })
+  .extend({ kind: z.enum(["CPF", "RG"]) });
+
+export type IdentityDocumentUploadInput = z.infer<typeof identityDocumentUploadSchema>;
+
 export const contractSchema = z
   .object({
     contractType: z.enum(["STANDARD", "MONTHLY"]).default("STANDARD"),

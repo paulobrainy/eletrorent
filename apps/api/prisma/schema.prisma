@@ -57,6 +57,8 @@ enum PlanBillingCycle {
 
 enum ContractDocumentKind {
   ADDRESS_PROOF
+  CPF
+  RG
 }
 
 enum AddressProofValidationStatus {
@@ -263,7 +265,7 @@ model ContractDocument {
   mimeType   String
   sizeBytes  Int
   data       Bytes
-  issuedAt   DateTime             @db.Date
+  issuedAt   DateTime?            @db.Date
   uploadedBy String?
   createdAt  DateTime             @default(now())
   sha256            String?

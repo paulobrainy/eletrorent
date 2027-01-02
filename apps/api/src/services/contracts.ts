@@ -18,6 +18,7 @@ import {
   SIGNATURE_WINDOW_MINUTES,
   signatureTimeoutReason,
   type ContractDocumentUploadInput,
+  type IdentityDocumentUploadInput,
   type ContractInput,
   type SignatureInput,
 } from "@eletrorent/shared";
@@ -73,7 +74,7 @@ type DocumentSummaryRow = {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  issuedAt: Date;
+  issuedAt: Date | null;
   uploadedBy: string | null;
   createdAt: Date;
   sha256: string | null;
@@ -95,7 +96,7 @@ export function presentContractDocument(doc: DocumentSummaryRow) {
     fileName: doc.fileName,
     mimeType: doc.mimeType,
     sizeBytes: doc.sizeBytes,
-    issuedAt: dateToIso(doc.issuedAt),
+    issuedAt: doc.issuedAt ? dateToIso(doc.issuedAt) : null,
     uploadedBy: doc.uploadedBy,
     createdAt: doc.createdAt.toISOString(),
     sha256: doc.sha256,
@@ -267,38 +268,49 @@ async function recordSend(contractId: string, to: string, body: string) {
   });
 }
 
-export function decodeAddressProofUpload(
-  input: ContractDocumentUploadInput,
-  contractStartDate?: string,
-): { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date } {
+function decodeContractFile(
+  input: Pick<ContractDocumentUploadInput, "fileName" | "mimeType" | "dataBase64">,
+  label: string,
+  fallbackName: string,
+  checkDate?: () => void,
+) {
   const allowed = CONTRACT_DOCUMENT_ALLOWED_MIMES as readonly string[];
   if (!allowed.includes(input.mimeType)) {
-    throw new AppError(422, "VALIDATION", "O comprovante de endereço deve ser PDF, JPG ou PNG.");
+    throw new AppError(422, "VALIDATION", "O " + label + " deve ser PDF, JPG ou PNG.");
   }
-  // Sem IA, vale a data de emissão informada manualmente, como antes da validação automática.
-  if (!addressProofValidationEnabled() && contractStartDate !== undefined && !isAddressProofRecent(input.issuedAt, contractStartDate, 3)) {
-    throw new AppError(
-      422,
-      "ADDRESS_PROOF_EXPIRED",
-      "O comprovante de endereço precisa ter sido emitido nos últimos 3 meses em relação à data de início do contrato.",
-    );
-  }
+  checkDate?.();
   const cleanBase64 = input.dataBase64.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
   const buffer = Buffer.from(cleanBase64, "base64");
   if (buffer.length === 0) {
-    throw new AppError(422, "VALIDATION", "O arquivo do comprovante de endereço está vazio.");
+    throw new AppError(422, "VALIDATION", "O arquivo do " + label + " está vazio.");
   }
   if (buffer.length > CONTRACT_DOCUMENT_MAX_BYTES) {
-    throw new AppError(422, "FILE_TOO_LARGE", "O comprovante de endereço deve ter no máximo 5 MB.");
+    throw new AppError(422, "FILE_TOO_LARGE", "O " + label + " deve ter no máximo 5 MB.");
   }
-  const safeName = input.fileName.replace(/[\\/\r\n]+/g, "_").trim().slice(0, 200) || "comprovante-endereco";
+  const safeName = input.fileName.replace(/[\\/\r\n]+/g, "_").trim().slice(0, 200) || fallbackName;
   return {
     fileName: safeName,
     mimeType: input.mimeType,
     data: new Uint8Array(buffer),
     sizeBytes: buffer.length,
-    issuedAt: parseDate(input.issuedAt),
   };
+}
+
+export function decodeAddressProofUpload(
+  input: ContractDocumentUploadInput,
+  contractStartDate?: string,
+): { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date } {
+  const decoded = decodeContractFile(input, "comprovante de endereço", "comprovante-endereco", () => {
+    // Sem IA, vale a data de emissão informada manualmente, como antes da validação automática.
+    if (!addressProofValidationEnabled() && contractStartDate !== undefined && !isAddressProofRecent(input.issuedAt, contractStartDate, 3)) {
+      throw new AppError(
+        422,
+        "ADDRESS_PROOF_EXPIRED",
+        "O comprovante de endereço precisa ter sido emitido nos últimos 3 meses em relação à data de início do contrato.",
+      );
+    }
+  });
+  return { ...decoded, issuedAt: parseDate(input.issuedAt) };
 }
 
 export async function createContract(employeeId: string, input: ContractInput, actorRole = "ATTENDANT") {
@@ -881,7 +893,7 @@ function customerNameForProof(contract: { lesseeName: string; customer: { name: 
 export async function uploadContractDocument(
   contractId: string,
   actor: DocumentActor,
-  input: ContractDocumentUploadInput,
+  input: ContractDocumentUploadInput | IdentityDocumentUploadInput,
 ) {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
@@ -894,6 +906,17 @@ export async function uploadContractDocument(
     },
   });
   if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  if (input.kind === "CPF" || input.kind === "RG") {
+    if (contract.contractType !== "MONTHLY") {
+      throw new AppError(400, "INVALID_CONTRACT_TYPE", "Os anexos de CPF e RG estão disponíveis apenas para contratos de locação mensal.");
+    }
+    const identity = decodeContractFile(input, input.kind, input.kind.toLowerCase());
+    return saveContractDocument(contractId, actor, input.kind, { ...identity, issuedAt: null }, "PENDING", {}, null, null);
+  }
+
+  if (input.kind !== "ADDRESS_PROOF") {
+    throw new AppError(422, "VALIDATION", "Tipo de documento inválido.");
+  }
   const decoded = decodeAddressProofUpload(input, dateToIso(contract.startDate));
 
   let columns: ReturnType<typeof validationColumns> | Record<string, never> = {};
@@ -919,14 +942,27 @@ export async function uploadContractDocument(
     columns = validationColumns(analysis, status === "OVERRIDDEN" ? "OVERRIDDEN" : "APPROVED", override);
   }
 
+  return saveContractDocument(contractId, actor, input.kind, decoded, status, columns, analysis, override);
+}
+
+async function saveContractDocument(
+  contractId: string,
+  actor: DocumentActor,
+  kind: "ADDRESS_PROOF" | "CPF" | "RG",
+  decoded: { fileName: string; mimeType: string; data: Uint8Array<ArrayBuffer>; sizeBytes: number; issuedAt: Date | null },
+  status: DocumentSummaryRow["validationStatus"],
+  columns: ReturnType<typeof validationColumns> | Record<string, never>,
+  analysis: AddressProofAnalysis | null,
+  override: { reason: string; byId: string; byName: string } | null,
+) {
   const created = await prisma.$transaction(async (tx) => {
     await tx.contractDocument.deleteMany({
-      where: { contractId, kind: input.kind },
+      where: { contractId, kind },
     });
     const doc = await tx.contractDocument.create({
       data: {
         contractId,
-        kind: input.kind,
+        kind,
         fileName: decoded.fileName,
         mimeType: decoded.mimeType,
         sizeBytes: decoded.sizeBytes,
@@ -980,6 +1016,9 @@ export async function revalidateContractDocument(contractId: string, docId: stri
     },
   });
   if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  if (doc.kind !== "ADDRESS_PROOF" || !doc.issuedAt) {
+    throw new AppError(409, "DOCUMENT_VALIDATION_NOT_APPLICABLE", "Somente o comprovante de endereço passa por validação.");
+  }
   const analysis = await analyzeAddressProof(
     {
       mimeType: doc.mimeType,
@@ -1036,9 +1075,12 @@ export async function overrideContractDocument(
   assertAddressProofValidationEnabled();
   const doc = await prisma.contractDocument.findFirst({
     where: { id: docId, contractId },
-    select: { id: true, validationStatus: true },
+    select: { id: true, kind: true, validationStatus: true },
   });
   if (!doc) throw new AppError(404, "NOT_FOUND", "Documento não encontrado.");
+  if (doc.kind !== "ADDRESS_PROOF") {
+    throw new AppError(409, "DOCUMENT_VALIDATION_NOT_APPLICABLE", "Somente o comprovante de endereço passa por validação.");
+  }
   if (doc.validationStatus === "APPROVED") {
     throw new AppError(409, "ALREADY_APPROVED", "Este comprovante já foi aprovado na validação automática.");
   }

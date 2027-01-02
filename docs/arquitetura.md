@@ -517,6 +517,12 @@ A primeira cobrança semanal (primeira semana e caução) acontece na geração 
 
 No contrato de locação mensal, a linha "Contato da EletroRent" é sempre `WhatsApp (11) 4863-5501.`, no texto emitido, no PDF, na assinatura e no detalhe. O número oficial fica em `ELETRORENT_WHATSAPP_DISPLAY` e `ELETRORENT_WHATSAPP_PHONE` (`packages/shared/src/phone.ts`), também usados pelo site. O telefone e o e-mail das Configurações não alteram essa linha.
 
+## Anexos opcionais de CPF e RG
+
+Na tela de detalhe do contrato de trabalho, a área "Documentos do cliente" reúne o comprovante de endereço e os anexos opcionais de CPF e RG. CPF e RG aceitam PDF, JPG ou PNG de até 5 MB e podem ser enviados, visualizados, baixados, substituídos e excluídos. Há um arquivo de cada tipo por contrato.
+
+Os três tipos usam a tabela ContractDocument, diferenciados por kind (ADDRESS_PROOF, CPF ou RG), e os mesmos endpoints /api/contracts/:id/documents. CPF e RG não têm data de emissão (issuedAt fica nulo), não passam por validação de IA e não bloqueiam a criação, a emissão ou a geração dos PDFs. O envio e a exclusão registram em AuditLog as ações contract.document_uploaded e contract.document_deleted, com o tipo do documento. A revalidação e a liberação manual continuam exclusivas do comprovante de endereço.
+
 ## Validação do comprovante de endereço por IA
 
 Na locação mensal, o comprovante de endereço é obrigatório: PDF, JPG ou PNG de até 5 MB. `ADDRESS_PROOF_AI_PROVIDER` aceita `off`, `openai` ou `gemini`. O padrão é `off`, também quando a variável não está definida.

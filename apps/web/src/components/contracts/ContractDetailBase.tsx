@@ -34,6 +34,7 @@ import { api, ApiError } from "../../lib/api";
 import { downloadContractPdf, downloadInspectionPdf, formatFileSize, readAddressProofFile } from "../../lib/files";
 import { useAddressProofValidation } from "../../lib/addressProofValidation";
 import { FilePicker } from "../FilePicker";
+import { IdentityDocumentCard } from "./IdentityDocumentCard";
 import {
   AddressProofValidationCard,
   type AddressProofAnalysisView,
@@ -155,11 +156,11 @@ export type ContractDetailData = {
   messages: { id: string; status: MessageStatus; error: string | null; createdAt: string }[];
   documents?: {
     id: string;
-    kind: "ADDRESS_PROOF";
+    kind: "ADDRESS_PROOF" | "CPF" | "RG";
     fileName: string;
     mimeType: string;
     sizeBytes: number;
-    issuedAt: string;
+    issuedAt: string | null;
     uploadedBy: string | null;
     createdAt: string;
     validationStatus?: AddressProofValidationStatus;
@@ -585,10 +586,12 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
       </section>
 
       {isMonthly ? (
-        <section className="card space-y-3 p-5">
+        <>
+        <h2 className="pt-2 text-lg font-bold">Documentos do cliente</h2>
+        <section className="card space-y-3 p-5" aria-label="Comprovante de endereço">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-bold">Comprovante de endereço</h2>
+              <h3 className="font-bold">Comprovante de endereço</h3>
               <p className="text-xs text-ink/70">Anexado a este contrato mensal (emitido nos últimos 3 meses, PDF/JPG/PNG até 5 MB).</p>
             </div>
             {contract.documents?.some((d) => d.kind === "ADDRESS_PROOF") && !showReplaceProof ? (
@@ -614,7 +617,7 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
                 <div>
                   <p className="font-semibold">{proof.fileName}</p>
                   <p className="text-xs text-ink/70">
-                    Emissão: {formatDateBR(proof.issuedAt)} · {formatFileSize(proof.sizeBytes)} · Enviado em {formatDateTimeBR(proof.createdAt)}
+                    Emissão: {proof.issuedAt ? formatDateBR(proof.issuedAt) : "—"} · {formatFileSize(proof.sizeBytes)} · Enviado em {formatDateTimeBR(proof.createdAt)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -726,6 +729,30 @@ export function ContractDetailBase({ initialContract, View }: { initialContract:
             </form>
           ) : null}
         </section>
+        <div className="grid gap-5 md:grid-cols-2">
+          {(["CPF", "RG"] as const).map((kind) => (
+            <IdentityDocumentCard
+              key={contract.id + "-" + kind}
+              contractId={contract.id}
+              kind={kind}
+              document={contract.documents?.find((d) => d.kind === kind)}
+              onUploaded={(uploaded) =>
+                setContract((current) =>
+                  current
+                    ? { ...current, documents: [uploaded, ...(current.documents ?? []).filter((d) => d.kind !== uploaded.kind)] }
+                    : current,
+                )
+              }
+              onDeleted={(documentId) =>
+                setContract((current) =>
+                  current ? { ...current, documents: (current.documents ?? []).filter((d) => d.id !== documentId) } : current,
+                )
+              }
+              onNotice={(message) => notice.open(message)}
+            />
+          ))}
+        </div>
+        </>
       ) : null}
 
       {contract.status === "AWAITING_SIGNATURE" && contract.signingUrl ? (

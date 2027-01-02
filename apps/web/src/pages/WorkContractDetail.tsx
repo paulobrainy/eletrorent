@@ -21,7 +21,12 @@ function WorkView({
   operations,
 }: ContractDetailViewProps) {
   const signedAt = contract.signature?.signedAt ?? contract.signedAt;
-  const revision = useMemo(() => JSON.stringify(contract), [contract]);
+  // Anexos opcionais de CPF e RG não alteram os PDFs do contrato.
+  const revision = useMemo(() => {
+    if (!contract.documents) return JSON.stringify(contract);
+    const identityFree = { ...contract, documents: contract.documents.filter((d) => d.kind !== "CPF" && d.kind !== "RG") };
+    return JSON.stringify(identityFree);
+  }, [contract]);
   return (
     <div className="space-y-5">
       {dialog}
