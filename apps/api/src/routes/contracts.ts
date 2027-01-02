@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { addressProofOverrideSchema, cancelSchema, computeContractRentalCents, contractChargesSchema, contractDocumentUploadSchema, contractNumber, contractSchema, reaisToCents, rentalDays, slugifyFilenamePart } from "@eletrorent/shared";
+import { addressProofOverrideSchema, cancelSchema, computeContractRentalCents, contractChargesSchema, contractDocumentUploadSchema, contractNumber, identityDocumentUploadSchema, contractSchema, reaisToCents, rentalDays, slugifyFilenamePart } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -243,9 +243,16 @@ router.get(
   }),
 );
 
+const validateAddressProofUpload = validate(contractDocumentUploadSchema);
+const validateIdentityDocumentUpload = validate(identityDocumentUploadSchema);
+
 router.post(
   "/:id/documents",
-  validate(contractDocumentUploadSchema),
+  (req, res, next) => {
+    const kind = req.body?.kind;
+    if (kind === "CPF" || kind === "RG") validateIdentityDocumentUpload(req, res, next);
+    else validateAddressProofUpload(req, res, next);
+  },
   asyncHandler(async (req, res) => {
     const doc = await uploadContractDocument(
       req.params.id,
