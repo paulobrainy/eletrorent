@@ -178,6 +178,10 @@ async function releaseMotorcycles(
 
 export type ContractRecord = Prisma.ContractGetPayload<{ include: typeof contractInclude }>;
 
+function findContractRecord(id: string): Promise<ContractRecord> {
+  return prisma.contract.findUniqueOrThrow({ where: { id }, include: contractInclude });
+}
+
 function hashText(text: string): string {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -343,7 +347,7 @@ export async function createContract(employeeId: string, input: ContractInput, a
     );
     proofValidation = { analysis, status: resolved.status, override: resolved.override };
   }
-  return prisma.$transaction(async (tx) => {
+  const contractId = await prisma.$transaction(async (tx) => {
     const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
     const motorcycleIds = input.motorcycleIds;
     if (new Set(motorcycleIds).size !== motorcycleIds.length) {
@@ -474,7 +478,7 @@ export async function createContract(employeeId: string, input: ContractInput, a
         notes: emptyToNull(input.notes),
         status: "DRAFT",
       },
-      include: contractInclude,
+      select: { id: true, documents: { select: { id: true, kind: true } } },
     });
 
     await tx.auditLog.create({
@@ -504,8 +508,10 @@ export async function createContract(employeeId: string, input: ContractInput, a
         },
       });
     }
-    return contract;
+    return contract.id;
   });
+  // A leitura completa faz uma consulta por relação; fica fora para não gastar o tempo da transação.
+  return findContractRecord(contractId);
 }
 
 export async function issueContract(id: string, employeeId: string) {
@@ -574,7 +580,7 @@ export async function issueContract(id: string, employeeId: string) {
       issuedAt,
     });
 
-    const updated = await tx.contract.update({
+    await tx.contract.update({
       where: { id },
       data: {
         status: "AWAITING_SIGNATURE",
@@ -586,23 +592,24 @@ export async function issueContract(id: string, employeeId: string) {
         tokenExpiresAt: expiresAt,
         signatureDueAt,
       },
-      include: contractInclude,
+      select: { id: true },
     });
     await tx.auditLog.create({
       data: { employeeId, action: "contract.issued", entity: "Contract", entityId: id },
     });
-    return { contract: updated, token, expiresAt, signatureDueAt };
+    return { token, expiresAt, signatureDueAt };
   });
+  const contract = await findContractRecord(id);
 
   const body = messageBody(
-    issued.contract.lesseeName,
+    contract.lesseeName,
     profile.tradeName,
-    issued.contract.number,
+    contract.number,
     signingUrl(issued.token),
     issued.expiresAt,
     issued.signatureDueAt,
   );
-  const delivery = await recordSend(issued.contract.id, issued.contract.customer.phone, body);
+  const delivery = await recordSend(contract.id, contract.customer.phone, body);
   await prisma.auditLog.create({
     data: {
       employeeId,
@@ -613,7 +620,7 @@ export async function issueContract(id: string, employeeId: string) {
     },
   });
 
-  return { contract: issued.contract, delivery };
+  return { contract, delivery };
 }
 
 export async function sendContractWhatsapp(id: string, employeeId: string) {
