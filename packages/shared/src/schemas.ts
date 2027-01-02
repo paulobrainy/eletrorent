@@ -272,6 +272,25 @@ export const cancelSchema = z.object({
   reason: z.string().trim().min(3, "Informe o motivo").max(300),
 });
 
+/** Separa os endereços digitados em um campo só, por vírgula, ponto e vírgula ou espaço. */
+export function parseEmailList(value: string): string[] {
+  return [...new Set(value.split(/[\s,;]+/).map((item) => item.trim()).filter(Boolean))];
+}
+
+const emailAddress = z.string().trim().email("E-mail inválido").max(160);
+
+export const contractEmailSchema = z.object({
+  to: z.string().trim().min(1, "Informe o destinatário").pipe(emailAddress),
+  cc: z.array(emailAddress).max(10, "Use até 10 e-mails em cópia").default([]),
+  subject: z
+    .string()
+    .trim()
+    .min(1, "Informe o assunto")
+    .max(200, "Assunto muito longo")
+    .refine((value) => !/[\r\n]/.test(value), "O assunto precisa ter uma linha só"),
+  message: z.string().trim().min(1, "Escreva a mensagem").max(10_000, "Mensagem muito longa"),
+});
+
 export const contractChargesSchema = z
   .object({
     description: z.string().trim().max(2000),
@@ -300,6 +319,7 @@ export type MotorcycleInput = z.infer<typeof motorcycleSchema>;
 export type RentalPlanInput = z.infer<typeof rentalPlanSchema>;
 export type ContractInput = z.infer<typeof contractSchema>;
 export type StoreProfileInput = z.infer<typeof storeProfileSchema>;
+export type ContractEmailInput = z.infer<typeof contractEmailSchema>;
 export type SignatureInput = z.infer<typeof signatureSchema>;
 export type ContractDocumentUploadInput = z.infer<typeof contractDocumentUploadSchema>;
 

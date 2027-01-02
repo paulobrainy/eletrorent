@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
-import { addressProofOverrideSchema, cancelSchema, computeContractRentalCents, contractChargesSchema, contractDocumentUploadSchema, contractNumber, identityDocumentUploadSchema, contractSchema, reaisToCents, rentalDays, slugifyFilenamePart } from "@eletrorent/shared";
+import { addressProofOverrideSchema, cancelSchema, computeContractRentalCents, contractChargesSchema, contractDocumentUploadSchema, contractEmailSchema, contractNumber, identityDocumentUploadSchema, contractSchema, reaisToCents, rentalDays, slugifyFilenamePart } from "@eletrorent/shared";
 import { requireAuth } from "../lib/auth";
 import { AppError, dateToIso, parseDate } from "../lib/http";
 import { asyncHandler, validate } from "../lib/middleware";
@@ -21,7 +21,10 @@ import {
   contractPreview,
   createContract,
   issueContract,
+  monthlyContractFileName,
+  sendContractEmail,
   sendContractWhatsapp,
+  startContract,
 } from "../services/contracts";
 import { generateInspectionPdf, generateMonthlyContractPdf } from "../services/contractPdf";
 import { getStoreProfile, profileIsComplete } from "../services/store";
@@ -123,9 +126,11 @@ router.post(
   asyncHandler(async (req, res) => {
     const created = await createContract(req.employee!.id, req.body, req.employee!.role);
     const profile = await getStoreProfile();
-    if (!profileIsComplete(profile)) {
+    const profileReady = profileIsComplete(profile);
+    // A locação mensal não gera link: o contrato segue por e-mail, pela tela do contrato.
+    if (!profileReady || created.contractType === "MONTHLY") {
       res.status(201).json({
-        ...presentContract(created, { profileReady: false, storeProfile: profile }),
+        ...presentContract(created, { profileReady, storeProfile: profile }),
         delivery: null,
       });
       return;
@@ -196,6 +201,28 @@ router.post(
   asyncHandler(async (req, res) => {
     const delivery = await sendContractWhatsapp(req.params.id, req.employee!.id);
     res.json({ delivery });
+  }),
+);
+
+router.post(
+  "/:id/email",
+  validate(contractEmailSchema),
+  asyncHandler(async (req, res) => {
+    const { contract, delivery } = await sendContractEmail(req.params.id, req.employee!.id, req.body);
+    const profile = await getStoreProfile();
+    res.json({
+      contract: presentContract(contract, { profileReady: true, storeProfile: profile }),
+      delivery: { status: delivery.status, error: delivery.error },
+    });
+  }),
+);
+
+router.post(
+  "/:id/start",
+  asyncHandler(async (req, res) => {
+    const contract = await startContract(req.params.id, req.employee!.id);
+    const profile = await getStoreProfile();
+    res.json(presentContract(contract, { profileReady: true, storeProfile: profile }));
   }),
 );
 
@@ -315,8 +342,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const { contract, sheetData } = await getMonthlyContractSheetDataForPdf(req.params.id);
     const pdfBuffer = await generateMonthlyContractPdf(sheetData);
-    const customerSlug = slugifyFilenamePart(contract.lesseeName || contract.customer.name);
-    const fileName = `contrato-locacao-mensal-${contract.number}-${customerSlug}.pdf`;
+    const fileName = monthlyContractFileName(contract);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Length", String(pdfBuffer.length));
     res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);

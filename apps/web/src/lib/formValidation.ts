@@ -39,6 +39,10 @@ const fallbackLabels: Record<string, string> = {
   description: "Descrição",
   discountCents: "Desconto (R$)",
   planMinMonths: "Prazo mínimo (meses)",
+  to: "Destinatário",
+  cc: "C/c",
+  subject: "Assunto",
+  message: "Mensagem",
 };
 
 export function matchesField(errorKey: string, fieldName: string): boolean {

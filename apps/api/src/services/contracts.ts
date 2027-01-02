@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, StoreProfile } from "@prisma/client";
 import {
   calculateAge,
   canUseAddressProof,
@@ -19,6 +19,8 @@ import {
   signatureTimeoutReason,
   type ContractDocumentUploadInput,
   type IdentityDocumentUploadInput,
+  slugifyFilenamePart,
+  type ContractEmailInput,
   type ContractInput,
   type SignatureInput,
 } from "@eletrorent/shared";
@@ -32,7 +34,9 @@ import {
 import { addressProofValidationEnabled, env, signingUrl } from "../env";
 import { AppError, dateToIso, emptyToNull, parseDate } from "../lib/http";
 import { prisma } from "../lib/prisma";
+import { generateMonthlyContractPdf } from "./contractPdf";
 import { buildMonthlySheetDataFromInput, renderContractText } from "./contractText";
+import { sendEmail } from "./email";
 import { ensureDefaultRentalPlans } from "./plans";
 import { getStoreProfile, profileIsComplete } from "./store";
 import { sendWhatsappText } from "./whatsapp";
@@ -514,6 +518,50 @@ export async function createContract(employeeId: string, input: ContractInput, a
   return findContractRecord(contractId);
 }
 
+function contractTerms(
+  contract: Prisma.ContractGetPayload<{
+    include: { customer: true; motorcycle: true; items: { include: { motorcycle: true } } };
+  }>,
+  profile: StoreProfile,
+  issuedAt: Date,
+): string {
+  return renderContractText({
+    number: contract.number,
+    contractType: contract.contractType,
+    profile,
+    customerName: contract.customer.name,
+    customerCpf: contract.customer.cpf,
+    customerRg: contract.customer.rg,
+    customerBirthDate: contract.customer.birthDate,
+    customerEmail: contract.customer.email,
+    customerPhone: contract.customer.phone,
+    customerAddress: customerAddressLine(contract.customer),
+    cnh: contract.customer.cnh,
+    cnhExpiry: contract.customer.cnhExpiry,
+    motorcycles: contractBikes(contract),
+    startDate: dateToIso(contract.startDate),
+    expectedEndDate: dateToIso(contract.expectedEndDate),
+    billingMode: contract.billingMode,
+    packageName: contract.packageName,
+    startTime: contract.startTime,
+    endTime: contract.endTime,
+    dailyRateCents: contract.dailyRateCents,
+    depositCents: contract.depositCents,
+    planNameSnapshot: contract.planNameSnapshot,
+    planBillingCycle: contract.planBillingCycle,
+    planPriceCents: contract.planPriceCents,
+    planIncludedKm: contract.planIncludedKm,
+    planExtraKmCents: contract.planExtraKmCents,
+    planBatteriesCount: contract.planBatteriesCount,
+    planIncludedItems: contract.planIncludedItems,
+    planMinMonths: contract.planMinMonths,
+    planDueDay: contract.planDueDay,
+    planTerminationFeePct: contract.planTerminationFeePct,
+    createdAt: contract.createdAt,
+    issuedAt,
+  });
+}
+
 export async function issueContract(id: string, employeeId: string) {
   await expireUnsignedContracts();
   const profile = await getStoreProfile();
@@ -531,6 +579,9 @@ export async function issueContract(id: string, employeeId: string) {
       include: { customer: true, motorcycle: true, items: { orderBy: { sortOrder: "asc" }, include: { motorcycle: true } } },
     });
     if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    if (contract.contractType === "MONTHLY") {
+      throw new AppError(409, "INVALID_CONTRACT_TYPE", "A locação mensal não usa link de assinatura. Envie o contrato por e-mail.");
+    }
     if (contract.status === "CANCELLED" && contract.cancelReason === signatureTimeoutReason) {
       throw new AppError(409, "SIGNATURE_WINDOW_EXPIRED", signatureTimeoutReason);
     }
@@ -542,43 +593,7 @@ export async function issueContract(id: string, employeeId: string) {
     const issuedAt = new Date();
     const expiresAt = new Date(issuedAt.getTime() + env.TOKEN_TTL_HOURS * 60 * 60 * 1000);
     const signatureDueAt = new Date(issuedAt.getTime() + SIGNATURE_WINDOW_MINUTES * 60 * 1000);
-    const startDate = dateToIso(contract.startDate);
-    const expectedEndDate = dateToIso(contract.expectedEndDate);
-    const terms = renderContractText({
-      number: contract.number,
-      contractType: contract.contractType,
-      profile,
-      customerName: contract.customer.name,
-      customerCpf: contract.customer.cpf,
-      customerRg: contract.customer.rg,
-      customerBirthDate: contract.customer.birthDate,
-      customerEmail: contract.customer.email,
-      customerPhone: contract.customer.phone,
-      customerAddress: customerAddressLine(contract.customer),
-      cnh: contract.customer.cnh,
-      cnhExpiry: contract.customer.cnhExpiry,
-      motorcycles: contractBikes(contract),
-      startDate,
-      expectedEndDate,
-      billingMode: contract.billingMode,
-      packageName: contract.packageName,
-      startTime: contract.startTime,
-      endTime: contract.endTime,
-      dailyRateCents: contract.dailyRateCents,
-      depositCents: contract.depositCents,
-      planNameSnapshot: contract.planNameSnapshot,
-      planBillingCycle: contract.planBillingCycle,
-      planPriceCents: contract.planPriceCents,
-      planIncludedKm: contract.planIncludedKm,
-      planExtraKmCents: contract.planExtraKmCents,
-      planBatteriesCount: contract.planBatteriesCount,
-      planIncludedItems: contract.planIncludedItems,
-      planMinMonths: contract.planMinMonths,
-      planDueDay: contract.planDueDay,
-      planTerminationFeePct: contract.planTerminationFeePct,
-      createdAt: contract.createdAt,
-      issuedAt,
-    });
+    const terms = contractTerms(contract, profile, issuedAt);
 
     await tx.contract.update({
       where: { id },
@@ -659,6 +674,105 @@ export async function sendContractWhatsapp(id: string, employeeId: string) {
     },
   });
   return delivery;
+}
+
+export async function sendContractEmail(id: string, employeeId: string, input: ContractEmailInput) {
+  const profile = await getStoreProfile();
+  if (!profileIsComplete(profile)) {
+    throw new AppError(
+      409,
+      "PROFILE_INCOMPLETE",
+      "Cadastre os dados da loja em Configurações antes de enviar o contrato.",
+    );
+  }
+  const { contract, sheetData } = await getMonthlyContractSheetDataForPdf(id);
+  if (contract.status === "CANCELLED" || contract.status === "COMPLETED") {
+    throw new AppError(409, "INVALID_STATE", "Este contrato já foi encerrado e não pode ser enviado.");
+  }
+  const pdf = await generateMonthlyContractPdf(sheetData);
+  const cc = input.cc.filter((address) => address.toLowerCase() !== input.to.toLowerCase());
+  const result = await sendEmail({
+    to: input.to,
+    cc,
+    replyTo: profile.email || undefined,
+    subject: input.subject,
+    text: input.message,
+    attachments: [{ filename: monthlyContractFileName(contract), content: pdf }],
+  });
+  const delivery = await prisma.outboundMessage.create({
+    data: {
+      contractId: id,
+      channel: "email",
+      to: input.to,
+      body: input.message,
+      ...(result.ok
+        ? { status: "SENT" as const, providerId: result.id || null }
+        : result.code === "NOT_CONFIGURED"
+          ? { status: "NOT_CONFIGURED" as const, error: "O envio de e-mail não está configurado. Nenhuma mensagem foi enviada." }
+          : { status: "FAILED" as const, error: result.message.slice(0, 500) }),
+    },
+  });
+  await prisma.auditLog.create({
+    data: {
+      employeeId,
+      action: "contract.email",
+      entity: "Contract",
+      entityId: id,
+      metadata: { status: delivery.status, to: input.to, cc, subject: input.subject },
+    },
+  });
+  return { contract: await findContractRecord(id), delivery };
+}
+
+export function monthlyContractFileName(contract: { number: number; lesseeName: string; customer: { name: string } }): string {
+  return `contrato-locacao-mensal-${contract.number}-${slugifyFilenamePart(contract.lesseeName || contract.customer.name)}.pdf`;
+}
+
+/** A locação mensal não tem assinatura pelo link: a equipe inicia o contrato e o texto é congelado nesse momento. */
+export async function startContract(id: string, employeeId: string) {
+  const profile = await getStoreProfile();
+  if (!profileIsComplete(profile)) {
+    throw new AppError(
+      409,
+      "PROFILE_INCOMPLETE",
+      "Cadastre os dados da loja em Configurações antes de iniciar o contrato.",
+    );
+  }
+  await prisma.$transaction(async (tx) => {
+    const contract = await tx.contract.findUnique({
+      where: { id },
+      include: { customer: true, motorcycle: true, items: { orderBy: { sortOrder: "asc" }, include: { motorcycle: true } } },
+    });
+    if (!contract) throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    if (contract.contractType !== "MONTHLY") {
+      throw new AppError(409, "INVALID_CONTRACT_TYPE", "Só a locação mensal é iniciada sem a assinatura pelo link.");
+    }
+    const startedAt = new Date();
+    const terms = contractTerms(contract, profile, startedAt);
+    const claimed = await tx.contract.updateMany({
+      where: { id, status: { in: ["DRAFT", "AWAITING_SIGNATURE"] } },
+      data: {
+        status: "ACTIVE",
+        activatedAt: startedAt,
+        lesseeName: contract.customer.name,
+        lesseeCpf: contract.customer.cpf,
+        termsSnapshot: terms,
+        contentHash: hashText(terms),
+        publicToken: null,
+        tokenExpiresAt: null,
+        signatureDueAt: null,
+      },
+    });
+    if (claimed.count !== 1) throw new AppError(409, "INVALID_STATE", "Este contrato não pode ser iniciado.");
+    await tx.motorcycle.updateMany({
+      where: { id: { in: heldMotorcycleIds(contract) } },
+      data: { status: "RENTED" },
+    });
+    await tx.auditLog.create({
+      data: { employeeId, action: "contract.started", entity: "Contract", entityId: id },
+    });
+  });
+  return findContractRecord(id);
 }
 
 export async function cancelContract(id: string, employeeId: string, reason: string) {
@@ -840,41 +954,7 @@ export async function contractPreview(contract: ContractRecord): Promise<string 
   if (contract.termsSnapshot) return null;
   const profile = await getStoreProfile();
   if (!profileIsComplete(profile)) return null;
-  return renderContractText({
-    number: contract.number,
-    contractType: contract.contractType,
-    profile,
-    customerName: contract.customer.name,
-    customerCpf: contract.customer.cpf,
-    customerRg: contract.customer.rg,
-    customerBirthDate: contract.customer.birthDate,
-    customerEmail: contract.customer.email,
-    customerPhone: contract.customer.phone,
-    customerAddress: customerAddressLine(contract.customer),
-    cnh: contract.customer.cnh,
-    cnhExpiry: contract.customer.cnhExpiry,
-    motorcycles: contractBikes(contract),
-    startDate: dateToIso(contract.startDate),
-    expectedEndDate: dateToIso(contract.expectedEndDate),
-    billingMode: contract.billingMode,
-    packageName: contract.packageName,
-    startTime: contract.startTime,
-    endTime: contract.endTime,
-    dailyRateCents: contract.dailyRateCents,
-    depositCents: contract.depositCents,
-    planNameSnapshot: contract.planNameSnapshot,
-    planBillingCycle: contract.planBillingCycle,
-    planPriceCents: contract.planPriceCents,
-    planIncludedKm: contract.planIncludedKm,
-    planExtraKmCents: contract.planExtraKmCents,
-    planBatteriesCount: contract.planBatteriesCount,
-    planIncludedItems: contract.planIncludedItems,
-    planMinMonths: contract.planMinMonths,
-    planDueDay: contract.planDueDay,
-    planTerminationFeePct: contract.planTerminationFeePct,
-    createdAt: contract.createdAt,
-    issuedAt: new Date(),
-  });
+  return contractTerms(contract, profile, new Date());
 }
 
 export async function listContractDocuments(contractId: string) {
